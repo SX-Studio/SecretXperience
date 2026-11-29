@@ -75,7 +75,34 @@ def sfx_crack(d=0.5):  # ground cracking under power
     return out * 1.2
 def sfx_land(d=0.4):  # landing: thud + dust
     n, t = _t(d); th = np.sin(2 * np.pi * np.cumsum(80 * np.exp(-t * 12) + 40) / SR) * np.exp(-t * 14); du = bp(rng.standard_normal(n), 600, 4000) * np.exp(-t * 9) * 0.6; return th + du
-SFX = {"dash": (sfx_dash, -14), "zip": (sfx_zip, -13), "shing": (sfx_shing, -16), "slash": (sfx_slash, -12), "hit": (sfx_hit, -8), "stretch": (sfx_stretch, -12), "snap": (sfx_snap, -12),
+def sfx_blip(d=0.18):  # soft hospital-monitor blip (never a flatline)
+    n, t = _t(d); return np.sin(2 * np.pi * 980 * t) * np.exp(-t * 28) * 0.5 * np.minimum(1, t / 0.003)
+def sfx_glass(d=0.9):  # window smash: crack + many tinkling shards
+    n, t = _t(d); cr = lp(rng.standard_normal(n), 7000) * np.exp(-t * 30) * 1.3; sh = np.zeros(n)
+    for k in range(26): i = int(min(0.75, rng.exponential(0.12)) * n); f = rng.uniform(3000, 9000); m = min(n - i, int(0.12 * SR)); tt = np.arange(m) / SR; sh[i:i + m] += np.sin(2 * np.pi * f * tt) * np.exp(-tt * 40) * rng.uniform(0.1, 0.35)
+    return cr + sh
+def sfx_splash(d=0.6):  # liquid shadow pooling / rising
+    n, t = _t(d); x = rng.standard_normal(n); out = np.zeros(n)
+    for k in range(6): sg = slice(k * n // 6, (k + 1) * n // 6); out[sg] = bp(x, 200 + 150 * k, 900 + 300 * k)[sg]
+    return out * np.sin(np.pi * t / d) * 0.9 + np.sin(2 * np.pi * np.cumsum(90 - 40 * t / d) / SR) * np.exp(-t * 4) * 0.4
+def sfx_growl(d=0.9):  # low wolf growl
+    n, t = _t(d); am = 0.6 + 0.4 * np.sin(2 * np.pi * 23 * t) ** 2; x = lp(rng.standard_normal(n), 500) * am * 1.6 + np.sin(2 * np.pi * np.cumsum(75 + 10 * np.sin(2 * np.pi * 3 * t)) / SR) * 0.3 * am
+    return x * env(n, 0.08, 0.25)
+def sfx_chime(d=1.2):  # bright chime on a payoff word
+    n, t = _t(d); return sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * dc) for f, a, dc in [(1568, 0.5, 3), (2349, 0.3, 4), (3136, 0.2, 5)]) * np.minimum(1, t / 0.004)
+def sfx_clang(d=0.8):  # hammer hitting a concrete floor
+    n, t = _t(d); x = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t * dc) for f, a, dc in [(820, 0.5, 9), (1330, 0.4, 11), (2110, 0.3, 14), (3470, 0.2, 18)]); return x + lp(rng.standard_normal(n), 5000) * np.exp(-t * 60) * 0.8
+def sfx_tink(d=0.35):  # nail tapped into the straw doll
+    n, t = _t(d); return (np.sin(2 * np.pi * 4200 * t) * 0.5 + np.sin(2 * np.pi * 6300 * t) * 0.25) * np.exp(-t * 25)
+def sfx_heart(d=0.6):  # one deep heartbeat (lub-dub)
+    n, t = _t(d); b = lambda t0, a: np.sin(2 * np.pi * np.cumsum(np.where(t >= t0, 55 * np.exp(-(t - t0) * 8) + 35, 0)) / SR) * np.where(t >= t0, np.exp(-(t - t0) * 14), 0) * a
+    return b(0, 1.4) + b(0.18, 1.0)
+def sfx_creak(d=0.8):  # old building creak
+    n, t = _t(d); f = 140 + 60 * np.sin(2 * np.pi * 0.9 * t); x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.15; return bp(x, 300, 2500) * env(n, 0.1, 0.3)
+def sfx_thud(d=0.4):  # soft but heavy plush thud
+    n, t = _t(d); return np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t * 10) + 40) / SR) * np.exp(-t * 12) * 1.1 + lp(rng.standard_normal(n), 900) * np.exp(-t * 25) * 0.5
+SFX = {"blip": (sfx_blip, -22), "glass": (sfx_glass, -12), "splash": (sfx_splash, -14), "growl": (sfx_growl, -16), "chime": (sfx_chime, -20), "clang": (sfx_clang, -14), "tink": (sfx_tink, -18), "heart": (sfx_heart, -10), "creak": (sfx_creak, -20), "thud": (sfx_thud, -12),
+       "dash": (sfx_dash, -14), "zip": (sfx_zip, -13), "shing": (sfx_shing, -16), "slash": (sfx_slash, -12), "hit": (sfx_hit, -8), "stretch": (sfx_stretch, -12), "snap": (sfx_snap, -12),
        "powerup": (sfx_powerup, -9), "burst": (sfx_burst, -7), "aura": (sfx_aura, -14), "crack": (sfx_crack, -12), "land": (sfx_land, -10)}
 FOL = np.zeros((N, 2)); ACT = np.zeros((N, 2))  # ACT = action effects, kept on their own track so they duck under the voice
 for e in EV["events"]:
@@ -149,7 +176,7 @@ try:
     WDS = json.loads(src.split("window.WORDS = ")[1].rstrip().rstrip(";"))
     words = [(DT[i][0] + w["start"], DT[i][0] + w["end"], w["text"]) for i in WDS for w in WDS[i]]
     for e in EV["events"]:
-        if e["type"] in ("hit", "burst", "slam", "bigslam", "powerup", "crack", "land", "shing"):
+        if e["type"] in ("hit", "burst", "slam", "bigslam", "powerup", "crack", "land", "shing", "glass", "clang", "heart", "thud"):
             on = [w for w in words if w[0] - 0.05 < e["at"] < w[1]]
             if on and e["at"] > 0.1: print("warning: %s at %.2f lands on the word '%s' (move it to a gap)" % (e["type"], e["at"], on[0][2]))
 except Exception as ex: print("word check skipped:", ex)

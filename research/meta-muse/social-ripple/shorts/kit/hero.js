@@ -15,7 +15,7 @@
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
     let UID = 0;
     // ---------------------------------------------------------------- designs
-    const JJK = { collar: "#1A1F2C", outfit: "jjk", jacket: "#1E2433", jacketSh: "#121722", shirt: "#1E2433", shirtSh: "#121722", pants: "#1E2433", pantsSh: "#121722", strap: "#121722", button: "#D8B24A", shoe: "#2A2A30", sole: "#F0ECE4" };
+    const JJK = { collar: "#202030", outfit: "jjk", jacket: "#202030", jacketSh: "#14141F", shirt: "#202030", shirtSh: "#14141F", pants: "#202030", pantsSh: "#14141F", strap: "#121722", button: "#D8B24A", shoe: "#2A2A30", sole: "#F0ECE4" };
     const SCOUT = { outfit: "scout", jacket: "#C79B63", jacketSh: "#A27744", shirt: "#F3F0E8", shirtSh: "#D9D4C8", pants: "#F1EEE6", pantsSh: "#D2CDC0", boot: "#5B3A26", bootSh: "#3E2618", strap: "#4E3322", cloak: "#4E6E45", cloakSh: "#3B5634", odm: true };
     const D = {
       eren: Object.assign({}, SCOUT, { h: 1.0, sw: 60, hw: 38, skin: "#F4D2B0", skinSh: "#E0AE8A", hair: "#4C3527", hairSh: "#33231A", hairHi: "#7A5A44",
@@ -52,29 +52,41 @@
         hairFront: [[-0.98, -0.2, -0.04], [-1.06, -0.6], [-0.88, -1.04], [-0.42, -1.25], [0.0, -1.27], [0.42, -1.25], [0.88, -1.04], [1.06, -0.6], [0.98, -0.2, 0.04], [0.92, 0.0, 0.08], [0.78, -0.4, -0.08], [0.6, -0.08, 0.08], [0.46, -0.52, -0.08], [0.26, -0.18, 0.08], [0.1, -0.72, -0.04], [0.0, -0.84], [-0.1, -0.72, -0.04], [-0.26, -0.18, 0.08], [-0.46, -0.52, -0.08], [-0.6, -0.08, 0.08], [-0.78, -0.4, -0.08], [-0.92, 0.0, 0.08]],
         hiArcs: [[-0.66, -0.94, -0.12, -1.04], [0.12, -1.04, 0.66, -0.94]] }),
       // Jujutsu Kaisen (season 1 looks; Jujutsu High uniforms)
-      yuji: Object.assign({}, JJK, { h: 1.0, sw: 60, hw: 38, skin: "#F4D3B4", skinSh: "#E0B08E", hair: "#F08C8C", hairSh: "#3A2A26", backCol: "#D86E74", hairHi: "#FFC2BE", collar: "#C8323A", hood: "#C8323A", hoodSh: "#8E2028", shoe: "#C8323A", sole: "#F4F0E8", shoeStripe: "#F4F0E8", spiral: true,
-        eye: { w: 0.27, h: 0.22, peak: 0.58, slant: 2, iris: ["#B5743E", "#6A3E1E", "#E8B27A"], irisR: 0.5, cover: 0.08, lash: 0.3, lower: 0.6 },
+      yuji: Object.assign({}, JJK, { h: 1.0, sw: 60, hw: 38, skin: "#F8D0A8", skinSh: "#E2AE86", hair: "#D09890", hairSh: "#1A1A1A", backCol: "#B98078", hairHi: "#F2C4BC", collar: null, funnelHood: "#D03838", closure: "offset", buttons: [-150], slits: true, socks: "#101010", shoe: "#C03030", sole: "#F0ECE4", shoeStripe: "#F0ECE4",
+        eye: { w: 0.27, h: 0.22, peak: 0.58, slant: 2, iris: ["#8A643E", "#4E321C", "#D6A874"], irisR: 0.5, cover: 0.08, lash: 0.3, lower: 0.6 },
         brow: { thick: 0.07, ang: 6, y: -0.24, len: 0.34, arch: 0.02, col: "#3A2A26" }, face: { jaw: 0.76, jawV: 0.6, chin: 0.98, chinW: 0.16 }, ears: true,
         undercut: [[-0.94, 0.14], [-0.99, -0.24], [-0.95, -0.5], [-0.7, -0.44], [-0.72, 0.04]],
         hairBack: [[-0.96, -0.3, 0.1], [-1.12, -0.74, -0.12], [-1.1, -1.12, 0.16], [-0.74, -1.18, -0.14], [-0.6, -1.5, 0.16], [-0.24, -1.36, -0.14], [0.06, -1.62, 0.16], [0.3, -1.36, -0.14], [0.66, -1.5, 0.16], [0.76, -1.16, -0.14], [1.14, -1.1, 0.14], [1.12, -0.74, 0.1], [0.96, -0.3]],
         rootV: -0.72, cap: [[-1.02, -0.44], [-1.06, -0.82], [-0.82, -1.18], [-0.4, -1.36], [0.1, -1.4], [0.56, -1.3], [0.92, -1.06], [1.08, -0.8], [1.02, -0.44]],
         strands: [[0, 0, -0.98, -0.32, -0.06], [0, 0, -0.74, -0.18, -0.16], [0, 0, -0.46, -0.08, -0.1], [0, 0, -0.16, 0.06, -0.02], [0, 0, 0.14, -0.04, 0.06], [0, 0, 0.44, -0.12, 0.12], [0, 0, 0.74, -0.2, 0.16], [0, 0, 0.98, -0.34, 0.06]], dip: 0.3,
         hiArcs: [[-0.56, -1.0, 0.5, -1.06]] }),
-      megumi: Object.assign({}, JJK, { h: 0.99, sw: 56, hw: 36, skin: "#F2D6C2", skinSh: "#DDB49A", hair: "#1E2128", hairSh: "#101216", backCol: "#181A20", hairHi: "#45506A", collar: "#1C2030",
-        eye: { w: 0.26, h: 0.17, peak: 0.6, slant: 6, iris: ["#2C5E6E", "#17323C", "#6FA8B6"], irisR: 0.5, cover: 0.26, lash: 0.35, lower: 0.55 },
+      megumi: Object.assign({}, JJK, { h: 0.99, sw: 56, hw: 36, skin: "#F2D6C2", skinSh: "#DDB49A", hair: "#182030", hairSh: "#0E121C", backCol: "#141A26", hairHi: "#45506A", collarTall: -218, closure: "offset", buttons: [], socks: "#101010", shoe: "#705830", sole: "#4A3A20",
+        eye: { w: 0.26, h: 0.17, peak: 0.6, slant: 6, iris: ["#3A4A6A", "#1C2438", "#7C8EB8"], irisR: 0.5, cover: 0.26, lash: 0.35, lower: 0.55 },
         brow: { thick: 0.06, ang: 12, y: -0.2, len: 0.34, arch: -0.01 }, face: { jaw: 0.72, jawV: 0.6, chin: 0.97, chinW: 0.12 }, ears: true,
         hairBack: [[-0.96, 0.2, 0.12], [-1.36, -0.16, -0.14], [-1.12, -0.52, 0.14], [-1.48, -0.92, -0.14], [-1.0, -1.06, 0.16], [-1.06, -1.6, -0.14], [-0.56, -1.36, 0.16], [-0.3, -1.86, -0.12], [0.04, -1.44, 0.16], [0.4, -1.9, -0.12], [0.6, -1.36, 0.16], [1.12, -1.58, -0.14], [1.02, -1.04, 0.16], [1.5, -0.86, -0.14], [1.12, -0.5, 0.14], [1.38, -0.12, -0.12], [0.96, 0.2]],
         rootV: -0.74, cap: [[-1.04, -0.3], [-1.1, -0.74], [-0.86, -1.14], [-0.42, -1.34], [0.08, -1.38], [0.56, -1.3], [0.92, -1.08], [1.12, -0.74], [1.04, -0.3]],
         strands: [[0, 0, -1.02, 0.18, -0.08], [0, 0, -0.78, -0.08, -0.18], [0, 0, -0.5, 0.02, -0.12], [0, 0, -0.22, -0.16, -0.06], [0, 0, 0.04, 0.1, 0.02], [0, 0, 0.3, -0.14, 0.08], [0, 0, 0.56, 0.0, 0.14], [0, 0, 0.8, -0.1, 0.18], [0, 0, 1.02, 0.2, 0.08]], dip: 0.34,
         hiArcs: [[-0.6, -1.02, 0.56, -1.04]] }),
-      nobara: Object.assign({}, JJK, { h: 0.94, sw: 50, hw: 36, fem: true, skin: "#F6DCC6", skinSh: "#E4B898", hair: "#C9773A", hairSh: "#8A4A22", hairHi: "#F2AE72", skirt: "#1E2230", belt: "#5A3A26", pants: "#2A2A30", pantsSh: "#1E1E24", shoe: "#3A2A22", sole: "#1E1612", pouch: "#5A3A26", hammer: true,
+      nobara: Object.assign({}, JJK, { h: 0.94, sw: 50, hw: 36, fem: true, skin: "#F6DCC6", skinSh: "#E4B898", hair: "#B07040", hairSh: "#7A4422", backCol: "#A06040", hairHi: "#E2A070", skirt: "#202030", belt: "#3A2A20", pants: "#403028", pantsSh: "#2E2018", shoe: "#704018", sole: "#4A2A10", pouch: "#3A2A20", hammer: true, shirtCollar: true, buttons: [-150, -120, -90],
         eye: { w: 0.27, h: 0.21, peak: 0.6, slant: 6, iris: ["#9A5A2E", "#5A3216", "#D69A62"], irisR: 0.52, cover: 0.1, lash: 0.7, lower: 0.55 },
         brow: { thick: 0.05, ang: 6, y: -0.26, len: 0.34, arch: 0.04, col: "#8A4A22" }, face: { jaw: 0.7, jawV: 0.6, chin: 0.95, chinW: 0.12 }, ears: false,
         hairBack: [[-1.06, 0.62], [-1.16, 0.0], [-1.1, -0.62], [-0.82, -1.1], [-0.3, -1.27], [0.3, -1.27], [0.82, -1.1], [1.1, -0.62], [1.16, 0.0], [1.06, 0.62], [0.74, 0.56], [-0.74, 0.56]],
         rootV: -0.74, cap: [[-1.1, -0.2], [-1.1, -0.68], [-0.84, -1.1], [-0.36, -1.3], [0.14, -1.32], [0.58, -1.24], [0.94, -1.02], [1.12, -0.66], [1.1, -0.2]],
-        strands: [[0, 0, -1.04, 0.64, -0.03], [0, 0, -0.84, -0.18, -0.08], [0, 0, -0.6, -0.26, -0.06], [0, 0, -0.34, -0.22, -0.04], [0, 0, -0.08, -0.3, -0.02], [0, 0, 0.18, -0.22, 0.04], [0, 0, 0.44, -0.28, 0.06], [0, 0, 0.7, -0.2, 0.08], [0, 0, 1.04, 0.64, 0.03]], dip: 0.2,
+        strands: [[0, 0, -1.04, 0.62, -0.03], [0, 0, -0.8, -0.04, -0.2], [0, 0, -0.52, -0.16, -0.18], [0, 0, -0.22, -0.26, -0.16], [0, 0, 0.08, -0.36, -0.14], [0, 0, 0.36, -0.42, -0.12], [0, 0, 0.66, -0.36, -0.08], [0, 0, 1.04, 0.62, 0.03]], dip: 0.16, dip: 0.2,
         hiArcs: [[-0.62, -0.92, 0.58, -0.92]] }),
-      gojo: Object.assign({}, JJK, { h: 1.1, sw: 62, hw: 38, skin: "#F7E2D2", skinSh: "#E2C0A8", hair: "#F4F4F6", hairSh: "#B9C0CC", backCol: "#DDE2EA", hairHi: "#FFFFFF", jacket: "#16181E", jacketSh: "#0C0D11", pants: "#16181E", pantsSh: "#0C0D11", collar: "#16181E", acc: "blindfold",
+      wasuke: { h: 0.9, sw: 54, hw: 36, outfit: "gown", top: "#A8C0C0", topSh: "#88A0A2", shirt: "#A8C0C0", shirtSh: "#88A0A2", pants: "#A8C0C0", pantsSh: "#88A0A2", jacket: "#A8C0C0", jacketSh: "#88A0A2", shoe: "#C9C2B4", sole: "#A89E8C", skin: "#E8C2A0", skinSh: "#CFA180", hair: "#D8D8D0", hairSh: "#A8A8A0", hairHi: "#F2F2EE", old: true,
+        eye: { w: 0.22, h: 0.1, peak: 0.5, slant: -4, iris: ["#7A7A66", "#4A4A3C", "#B0B09C"], irisR: 0.42, cover: 0.4, lash: 0.1, lower: 0.6, bags: true, flat: true },
+        brow: { thick: 0.08, ang: 16, y: -0.16, len: 0.36, arch: -0.02, col: "#C8C8C0" }, face: { jaw: 0.74, jawV: 0.6, chin: 0.94, chinW: 0.16 }, ears: true,
+        hairBack: [[-0.94, -0.3, 0.1], [-1.06, -0.7, -0.1], [-0.82, -1.1, 0.12], [-0.4, -1.26, -0.1], [0.06, -1.32, 0.12], [0.46, -1.24, -0.1], [0.86, -1.08, 0.12], [1.06, -0.7, 0.1], [0.94, -0.3]],
+        rootV: -0.86, cap: [[-0.98, -0.5], [-1.0, -0.84], [-0.76, -1.14], [-0.3, -1.28], [0.2, -1.28], [0.66, -1.16], [0.96, -0.86], [0.98, -0.5]],
+        strands: [[0, 0, -0.96, -0.46, -0.06], [0, 0, -0.6, -0.62, -0.08], [0, 0, -0.2, -0.66, -0.04], [0, 0, 0.2, -0.64, 0.04], [0, 0, 0.6, -0.62, 0.08], [0, 0, 0.96, -0.46, 0.06]], dip: 0.14, hiArcs: [] },
+      boy: { h: 0.58, sw: 44, hw: 30, outfit: "tee", shortSleeve: true, shorts: true, top: "#B8CCD8", topSh: "#94AABA", shirt: "#B8CCD8", shirtSh: "#94AABA", jacket: "#B8CCD8", jacketSh: "#94AABA", pants: "#8A8A6A", pantsSh: "#6E6E52", shoe: "#8898AC", sole: "#5E6A7A", skin: "#F6D6BC", skinSh: "#E2B698", hair: "#2E2420", hairSh: "#1A1412", hairHi: "#5A4A40",
+        eye: { w: 0.3, h: 0.3, peak: 0.5, slant: 0, iris: ["#5A3A22", "#2E1E12", "#9A7050"], irisR: 0.6, cover: 0.0, lash: 0.2, lower: 0.6 },
+        brow: { thick: 0.05, ang: -4, y: -0.3, len: 0.3, arch: 0.04 }, face: { jaw: 0.74, jawV: 0.56, chin: 0.9, chinW: 0.2 }, ears: true,
+        hairBack: [[-1.02, 0.1], [-1.1, -0.5], [-0.8, -1.06], [-0.3, -1.24], [0.3, -1.24], [0.8, -1.06], [1.1, -0.5], [1.02, 0.1]],
+        rootV: -0.76, cap: [[-1.04, -0.2], [-1.06, -0.66], [-0.8, -1.08], [-0.3, -1.26], [0.3, -1.26], [0.8, -1.08], [1.06, -0.66], [1.04, -0.2]],
+        strands: [[0, 0, -1.0, 0.1, -0.04], [0, 0, -0.66, -0.3, -0.06], [0, 0, -0.3, -0.36, -0.04], [0, 0, 0.06, -0.38, 0.02], [0, 0, 0.42, -0.34, 0.05], [0, 0, 0.76, -0.3, 0.07], [0, 0, 1.0, 0.1, 0.04]], dip: 0.16, hiArcs: [[-0.5, -0.96, 0.46, -0.98]] },
+      gojo: Object.assign({}, JJK, { h: 1.1, sw: 62, hw: 38, skin: "#F7E2D2", skinSh: "#E2C0A8", hair: "#F0F0F0", hairSh: "#8880A8", backCol: "#D6D2E4", hairHi: "#FFFFFF", jacket: "#201828", jacketSh: "#120E18", pants: "#181820", pantsSh: "#0E0E14", collarTall: -206, collar: "#201828", buttons: [], zip: true, shoe: "#141418", sole: "#0A0A0C", acc: "blindfold",
         eye: { w: 0.27, h: 0.2, peak: 0.55, slant: 2, iris: ["#5CC8F2", "#1E7EC2", "#C8F2FF"], irisR: 0.55, cover: 0.12, lash: 0.6, lower: 0.6, lashCol: "#F4F4F6" },
         brow: { thick: 0.05, ang: 2, y: -0.26, len: 0.34, arch: 0.03, col: "#D9DDE4" }, face: { jaw: 0.74, jawV: 0.6, chin: 0.97, chinW: 0.14 }, ears: true,
         hairBack: [[-0.98, -0.1, 0.12], [-1.24, -0.52, -0.12], [-1.08, -0.84, 0.16], [-1.34, -1.24, -0.14], [-0.86, -1.26, 0.16], [-0.84, -1.78, -0.12], [-0.4, -1.5, 0.16], [-0.12, -2.02, -0.1], [0.14, -1.52, 0.16], [0.5, -1.96, -0.12], [0.6, -1.34, 0.16], [1.12, -1.6, -0.14], [0.98, -1.14, 0.16], [1.34, -0.9, -0.12], [1.12, -0.5, 0.12], [0.98, -0.1]],
@@ -82,6 +94,15 @@
         strands: [[0, 0, -1.0, -0.12, -0.04], [0, 0, -0.62, -0.36, -0.12], [0, 0, -0.22, -0.3, -0.04], [0, 0, 0.2, -0.34, 0.04], [0, 0, 0.6, -0.32, 0.12], [0, 0, 1.0, -0.12, 0.04]], dip: 0.14,
         hiArcs: [[-0.5, -1.1, 0.46, -1.14]] }),
     };
+    D.yujiEp1 = Object.assign({}, D.yuji, { outfit: "hoodie", top: "#E0D078", topSh: "#BFAE58", shirt: "#E0D078", shirtSh: "#BFAE58", jacket: "#E0D078", jacketSh: "#BFAE58", hood: "#E0D078", hoodSh: "#9C8E40", funnelHood: null, slits: false, socks: null, pants: "#3A5A8A", pantsSh: "#2C4670", shoe: "#C83030" });
+    D.yujiEp2 = Object.assign({}, D.yujiEp1, { top: "#3F8A80", topSh: "#2E6C64", shirt: "#3F8A80", shirtSh: "#2E6C64", jacket: "#3F8A80", jacketSh: "#2E6C64", hood: "#3F8A80", hoodSh: "#245852", rolled: true, pants: "#353C58", pantsSh: "#262B42", shoe: "#C02020", slits: true });
+    D.yaga = Object.assign({}, JJK, { h: 1.12, sw: 74, hw: 46, skin: "#B97A50", skinSh: "#9A5E3A", hair: "#4A3020", hairSh: "#2A1C12", backCol: "#3A2618", hairHi: "#6A4A34", jacket: "#1E1C22", jacketSh: "#121116", pants: "#1E1C22", pantsSh: "#121116", collar: "#1E1C22", zip: true, buttons: [], shoe: "#141416", sole: "#0A0A0C", beard: "#3A2618", acc: "rect",
+      eye: { w: 0.24, h: 0.14, peak: 0.5, slant: -2, iris: ["#4A3424", "#2A1C12", "#7A5A40"], irisR: 0.46, cover: 0.3, lash: 0.15, lower: 0.5 }, brow: { thick: 0.09, ang: 14, y: -0.16, len: 0.38, arch: -0.02 },
+      face: { jaw: 0.84, jawV: 0.64, chin: 0.98, chinW: 0.26 }, ears: true, undercut: [[-0.94, 0.12], [-0.99, -0.3], [-0.92, -0.56], [-0.7, -0.5], [-0.72, 0.04]],
+      hairBack: [[-0.9, -0.5, 0.1], [-0.98, -0.9, -0.1], [-0.6, -1.34, 0.14], [-0.3, -1.2, -0.12], [0.0, -1.42, 0.14], [0.3, -1.2, -0.12], [0.62, -1.34, 0.14], [0.98, -0.9, 0.1], [0.9, -0.5]],
+      rootV: -0.94, cap: [[-0.9, -0.66], [-0.94, -0.94], [-0.66, -1.2], [-0.24, -1.3], [0.24, -1.3], [0.66, -1.2], [0.94, -0.94], [0.9, -0.66]],
+      strands: [[0, 0, -0.88, -0.6, -0.04], [0, 0, -0.5, -0.74, -0.06], [0, 0, -0.12, -0.78, -0.02], [0, 0, 0.26, -0.76, 0.04], [0, 0, 0.62, -0.74, 0.06], [0, 0, 0.88, -0.6, 0.04]], dip: 0.12, hiArcs: [] });
+    D.yujiSukuna = Object.assign({}, D.yuji, { eye: Object.assign({}, D.yuji.eye, { iris: ["#B02030", "#5A0E18", "#E86070"] }) });
     // ---------------------------------------------------------------- poses (facing screen-right)
     const P0 = { root: 0, lift: 0, side: 0, torso: 0, head: 0, aL: 8, eL: -4, aR: -8, eR: 4, lL: 3, kL: 0, lR: -3, kR: 0, bL: -95, bR: -95, cape: 0, air: 0, drop: 0 };
     const POSES = {
@@ -98,6 +119,7 @@
       armsCross: { aL: -26, eL: -112, aR: 26, eR: 112, head: 4 },
       point: { aR: -96, eR: -2, head: -6 }, fist: { aR: -168, eR: 12, head: -6 }, wave: { aR: -150, eR: 26 },
       think: { aR: -40, eR: -120, head: 8 }, slump: { torso: 8, head: 20, aL: 4, eL: 0, aR: -4, eR: 0, drop: 6 },
+      dogs: { aL: 36, eL: -114, aR: -38, eR: 113, head: 8, torso: 4 }, // Megumi's Demon Dogs hand sign, held low in front
       ninja: { torso: 34, head: -30, aL: 128, eL: 6, aR: 118, eR: 4 }, // Naruto's run: lean in, arms swept straight back
       punch: { torso: 14, head: -8, lL: -34, kL: 34, lR: 26, kR: 6, aR: -90, eR: 0, aL: 40, eL: -100 },
       look: { head: -10, torso: -3 },
@@ -122,7 +144,7 @@
       const keys = [], moves = [{ t: -1, x, y, dur: 0, run: null }], faces = [[-1, "neutral"]], turns = [{ t: -1, v: 0.35, dur: 0 }], hand = [[-1, "relax", "relax"]], blade = [[-1, false]], talks = [], cries = [], accK = [[-1, c.acc || "none"]], markK = [];
       const K = 51, HY = -254, NECK = -180; // head unit, face centre, neck pivot (hip at 0,0; feet at +300)
       // ---------- layers
-      const Lcape = G(body), LarmF = G(body), LlegF = G(body), LlegN = G(body), Ltorso = G(body), Lneck = G(body), Lhead = G(body), LarmN = G(body);
+      const Lcape = G(body), LarmF = G(body), LlegF = G(body), LlegN = G(body), Ltorso = G(body), Lneck = G(body), Lhead = G(body), LneckF = G(body), LarmN = G(body);
       // ---------- cloak (behind) — rebuilt each frame from pose.cape and motion
       if (c.hood) { path(Lcape, `M${-c.sw + 4},-170 Q${-c.sw + 2},-206 -30,-214 Q0,-220 30,-214 Q${c.sw - 2},-206 ${c.sw - 4},-170 Q0,-150 ${-c.sw + 4},-170 Z`, c.hood, 4.5); el("path", { d: `M-34,-204 Q0,-212 34,-204`, fill: "none", stroke: c.hoodSh || INK, "stroke-width": 4 }, Lcape); }
       const capeP = c.cloak ? path(Lcape, "", c.cloak, 4.5) : null, capeS = c.cloak ? el("path", { d: "", fill: c.cloakSh }, Lcape) : null;
@@ -133,7 +155,7 @@
           const bx = G(th, { transform: `translate(${d * 30},10) rotate(${-d * 14})` }); path(bx, "M-11,-6 h22 v112 l-4,7 h-14 l-4,-7 z", "#8F969E", 3.6); el("path", { d: "M4,-2 v106", stroke: "#C9CED4", "stroke-width": 3.5 }, bx);
           el("path", { d: "M-11,26 h22 M-11,56 h22 M-11,86 h22", stroke: "#5E646C", "stroke-width": 2.6 }, bx); path(bx, "M-8,-17 h16 v13 h-16 z", "#4A4F57", 3); }
         sh.setAttribute("transform", "translate(0,146)"); el("circle", { cx: 0, cy: 0, r: 15.5, fill: c.pants }, th);
-        seg(sh, 140, 31, 22, c.pants, c.pantsSh);
+        seg(sh, 140, 31, 22, c.shorts ? c.skin : c.pants, c.shorts ? c.skinSh : c.pantsSh); if (c.shorts) path(th, "M-21,96 L21,96 L19,150 L-19,150 Z", c.pants, 4); if (c.socks) path(sh, "M-13,104 L13,104 L12,140 L-12,140 Z", c.socks, 3.5); if (c.cuffs) path(sh, "M-15,96 L15,96 L14,106 L-14,106 Z", c.pantsSh, 3);
         if (c.boot) { path(sh, "M-17,4 L17,4 L13,140 Q0,150 -13,140 Z", c.boot, 4.2); el("path", { d: "M8,8 L5,138", stroke: c.bootSh, "stroke-width": 7, "stroke-linecap": "round" }, sh); path(sh, "M-18,2 Q0,-6 18,2 L17,14 Q0,8 -17,14 Z", c.bootSh, 3.5); }
         const foot = G(sh, { transform: "translate(0,140)" }); path(foot, "M-12,-6 L14,-6 Q30,-2 34,10 L34,16 L-14,16 Q-17,4 -12,-6 Z", c.boot || c.shoe || "#333", 4); el("path", { d: "M-14,16 H34", stroke: c.bootSh || c.sole || "#222", "stroke-width": 5 }, foot);
         if (c.shoeStripe) el("path", { d: "M-6,4 Q8,0 22,8", fill: "none", stroke: c.shoeStripe, "stroke-width": 4 }, foot);
@@ -161,21 +183,30 @@
         if (c.odm) { // gas canisters and the central unit peek out at the hips
           [-1, 1].forEach((d) => { path(tG, `M${d * (hw + 2)},-26 l${d * 18},-4 l${d * 4},20 l${-d * 18},6 z`, "#5E646C", 3.5); el("circle", { cx: d * (hw + 14), cy: -16, r: 5, fill: "#C9CED4", stroke: INK, "stroke-width": 2.5 }, tG); }); }
       }
+      if (c.outfit === "hoodie") { const hd2 = `M${-hw - 6},26 L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},26 Q0,36 ${-hw - 6},26 Z`;
+        path(tG, hd2, c.top, 4.5); el("path", { d: `M${hw * 0.45},-180 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},26 L${hw * 0.5},30 Z`, fill: c.topSh, opacity: 0.85 }, tG);
+        path(tG, "M-30,-60 L30,-60 L36,-14 L-36,-14 Z", c.top, 3.5); el("path", { d: "M-8,-176 L-10,-120 M8,-176 L10,-124", stroke: "#1E1E22", "stroke-width": 3 }, tG); el("circle", { cx: -10, cy: -118, r: 3.5, fill: "#1E1E22" }, tG); el("circle", { cx: 10, cy: -122, r: 3.5, fill: "#1E1E22" }, tG);
+        path(tG, `M${-hw - 6},14 L${hw + 6},14 L${hw + 6},28 Q0,36 ${-hw - 6},28 Z`, c.topSh, 3.5); }
+      if (c.outfit === "tee") { path(tG, `M${-hw - 4},26 L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 4},26 Z`, c.top, 4.5);
+        path(tG, "M-16,-182 L0,-168 L-6,-160 L-22,-176 Z M16,-182 L0,-168 L6,-160 L22,-176 Z", c.topSh, 3); [-140, -110].forEach((yy) => el("circle", { cx: 0, cy: yy, r: 3.5, fill: "#F4F4F0", stroke: INK, "stroke-width": 1.6 }, tG)); }
+      if (c.outfit === "gown") { path(tG, `M${-hw - 10},30 L${-hw - 4},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 4},-40 L${hw + 10},30 Z`, c.top, 4.5); [-150, -120, -90].forEach((yy) => el("circle", { cx: 0, cy: yy, r: 4, fill: "#F4F4F0", stroke: INK, "stroke-width": 2 }, tG)); path(Lneck, "M-16,-206 L16,-206 L18,-180 L-18,-180 Z", c.top, 3.5); }
       if (c.outfit === "jjk") { // Jujutsu High uniform: dark, high collar, closed front with a line of buttons
         const jk = `M${-hw - 6},26 L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},26 Q0,36 ${-hw - 6},26 Z`;
         path(tG, jk, c.jacket, 4.5); el("path", { d: `M${hw * 0.45},-180 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},26 L${hw * 0.5},30 Z`, fill: c.jacketSh, opacity: 0.85 }, tG);
-        el("path", { d: "M0,-176 V24", stroke: "#0E1018", "stroke-width": 3 }, tG); [-150, -110, -70, -30].forEach((yy) => { el("circle", { cx: 0, cy: yy, r: 6.5, fill: c.button || "#D8B24A", stroke: INK, "stroke-width": 2.5 }, tG); if (c.spiral) el("path", { d: `M-3,${yy} a3,3 0 1,1 3,3`, fill: "none", stroke: "#8A6A20", "stroke-width": 1.6 }, tG); });
+        const cx0 = c.closure === "offset" ? sw * 0.3 : 0; el("path", { d: c.closure === "offset" ? `M${cx0 - 4},-178 Q${cx0 + 2},-90 ${cx0 - 6},26` : "M0,-176 V24", fill: "none", stroke: "#0E1018", "stroke-width": 3 }, tG); if (c.zip) el("path", { d: "M0,-176 V24", stroke: "#8A8698", "stroke-width": 2, "stroke-dasharray": "3 3" }, tG); (c.buttons || [-150, -110, -70, -30]).forEach((yy) => { el("circle", { cx: cx0, cy: yy, r: 6.5, fill: c.button || "#D8B24A", stroke: INK, "stroke-width": 2.5 }, tG); if (c.spiral) el("path", { d: `M${cx0 - 3},${yy} a3,3 0 1,1 3,3`, fill: "none", stroke: "#8A6A20", "stroke-width": 1.6 }, tG); });
         if (c.skirt) { path(tG, `M${-hw - 8},6 L${hw + 8},6 L${hw + 30},96 Q0,108 ${-hw - 30},96 Z`, c.skirt, 4.2); [-24, -8, 8, 24].forEach((xx) => el("path", { d: `M${xx * 0.8},12 L${xx * 1.3},98`, stroke: c.jacketSh, "stroke-width": 3 }, tG)); path(tG, `M${-hw - 8},-4 L${hw + 8},-4 L${hw + 8},10 L${-hw - 8},10 Z`, c.belt || "#3A2A22", 3); }
         if (c.pouch) path(tG, `M${hw - 4},-6 h22 v26 h-22 z`, c.pouch, 3); }
       // ---------- neck, scarf / cravat
       path(Lneck, "M-12,-236 L12,-236 L14,-172 L-14,-172 Z", c.skin, 4); el("path", { d: "M-12,-236 L12,-236 L13,-196 Q0,-188 -13,-196 Z", fill: c.skinSh }, Lneck);
-      if (c.outfit === "jjk" && c.collar) { path(Lneck, "M-25,-212 L25,-212 L28,-174 Q0,-166 -28,-174 Z", c.collar, 4.2); el("path", { d: "M-22,-206 L22,-206", stroke: c.jacketSh, "stroke-width": 2.5 }, Lneck); }
+      if (c.outfit === "jjk" && c.collar && !c.collarTall) { path(Lneck, "M-25,-212 L25,-212 L28,-174 Q0,-166 -28,-174 Z", c.collar, 4.2); el("path", { d: "M-22,-206 L22,-206", stroke: c.jacketSh, "stroke-width": 2.5 }, Lneck); if (c.shirtCollar) path(Lneck, "M-24,-212 L-6,-212 L-14,-200 Z M24,-212 L6,-212 L14,-200 Z", "#F4F1EA", 3); }
+      if (c.funnelHood) { path(LneckF, "M-33,-206 Q-40,-190 -32,-172 Q0,-160 32,-172 Q40,-190 33,-206 Q0,-196 -33,-206 Z", c.funnelHood, 4.5); el("path", { d: "M-30,-198 Q0,-188 30,-198", fill: "none", stroke: "#8E2028", "stroke-width": 3 }, LneckF); [-192, -180].forEach((yy) => el("circle", { cx: 20, cy: yy, r: 5, fill: "#D8B24A", stroke: INK, "stroke-width": 2.2 }, LneckF)); }
+      if (c.collarTall) { path(LneckF, `M-30,${c.collarTall} Q-34,-196 -28,-172 Q0,-162 30,-172 Q36,-200 34,${c.collarTall - 10} Q0,${c.collarTall + 4} -30,${c.collarTall} Z`, c.collar, 4.5); el("path", { d: `M10,${c.collarTall - 2} L12,-170`, stroke: c.jacketSh, "stroke-width": 3 }, LneckF); if (!c.zip) el("circle", { cx: 24, cy: -200, r: 5.5, fill: "#D8B24A", stroke: INK, "stroke-width": 2.2 }, LneckF); }
       if (c.cravat) { path(Lneck, "M-17,-188 Q0,-196 17,-188 L13,-170 Q22,-150 8,-136 Q0,-142 -8,-136 Q-22,-150 -13,-170 Z", "#F7F5F0", 3.5); el("path", { d: "M-4,-170 L-2,-140 M5,-168 L4,-142", stroke: "#CFCBC2", "stroke-width": 2.5 }, Lneck); }
       if (c.scarf) { path(Lneck, "M-40,-196 Q-46,-178 -34,-166 Q0,-150 34,-166 Q46,-178 40,-196 Q20,-206 0,-204 Q-20,-206 -40,-196 Z", c.scarf, 4.5);
         el("path", { d: "M-30,-172 Q0,-160 30,-172 M-34,-186 Q-10,-176 10,-186", fill: "none", stroke: c.scarfSh, "stroke-width": 4 }, Lneck); }
       // ---------- arms (shoulders at ±(sw-10), -168): upper 108, fore 100
       const mkArm = (p, d) => { const ua = G(p), fa = G(ua), hd = G(fa); seg(ua, 104, 31, 25, c.jacket || c.shirt, c.jacketSh || c.shirtSh);
-        fa.setAttribute("transform", "translate(0,104)"); el("circle", { r: 13, fill: c.jacket || c.shirt }, fa); seg(fa, 96, 25, 20, c.jacket || c.shirt, c.jacketSh || c.shirtSh);
+        fa.setAttribute("transform", "translate(0,104)"); el("circle", { r: 13, fill: c.jacket || c.shirt }, fa); seg(fa, 96, 25, 20, c.shortSleeve ? c.skin : (c.jacket || c.shirt), c.shortSleeve ? c.skinSh : (c.jacketSh || c.shirtSh)); if (c.rolled) path(fa, "M-14,20 L14,20 L13,34 L-13,34 Z", c.jacketSh, 3.5);
         if (c.outfit === "scout") el("path", { d: "M-10,92 L10,92", stroke: c.jacketSh, "stroke-width": 7 }, fa);
         hd.setAttribute("transform", "translate(0,96)"); const hs = {};
         hs.relax = G(hd); path(hs.relax, "M-9,0 L9,0 Q12,14 8,26 Q0,32 -6,26 Q-12,14 -9,0 Z", c.skin, 3.5); el("path", { d: "M-2,14 v10 M3,13 v10", stroke: c.skinSh, "stroke-width": 2 }, hs.relax);
@@ -186,8 +217,11 @@
         path(bl, "M-5,-6 h10 v20 h-10 z", "#4A4F57", 3); const bd = G(bl); path(bd, "M-6,12 L6,12 L5,196 L-1,206 L-5,196 Z", "#DCE2E8", 3.2); el("path", { d: "M2,16 L1.6,194", stroke: "#FFFFFF", "stroke-width": 2.5 }, bd); el("path", { d: "M-6,60 h12 M-6,110 h12 M-6,160 h12", stroke: "#AEB6BF", "stroke-width": 1.6 }, bd);
         path(hs.grip, "M-12,2 Q-14,22 -6,26 L8,26 Q15,22 13,2 Z", c.skin, 3.8); el("path", { d: "M-8,12 h18 M-8,19 h17", stroke: c.skinSh, "stroke-width": 2.2 }, hs.grip);
         hs.hammer = G(hd); path(hs.hammer, "M-3,-30 L3,-30 L4,40 L-4,40 Z", "#8A5A34", 3); path(hs.hammer, "M-16,-46 L16,-46 L18,-28 L-18,-28 Z", "#9AA2AC", 3.5); path(hs.hammer, "M-12,2 Q-14,22 -6,26 L8,26 Q15,22 13,2 Z", c.skin, 3.8);
+        hs.flowers = G(hd); el("path", { d: "M-2,10 L-14,-46 M2,10 L4,-54 M6,10 L20,-44", stroke: "#4E8A3E", "stroke-width": 4, fill: "none" }, hs.flowers); path(hs.flowers, "M-16,-4 L16,-4 L10,22 L-10,22 Z", "#F4EEE0", 3);
+        [[-14, -50, "#F4F4F0"], [4, -60, "#F2C230"], [20, -48, "#E88AA0"], [-4, -42, "#F4F4F0"]].forEach(([fx, fy, fc]) => { el("circle", { cx: fx, cy: fy, r: 10, fill: fc, stroke: INK, "stroke-width": 2.5 }, hs.flowers); el("circle", { cx: fx, cy: fy, r: 3, fill: "#D8A030" }, hs.flowers); });
+        path(hs.flowers, "M-12,2 Q-14,22 -6,26 L8,26 Q15,22 13,2 Z", c.skin, 3.8);
         hs.dog = G(hd); path(hs.dog, "M-13,0 Q-16,24 -4,30 L10,30 Q17,22 14,0 Z", c.skin, 3.8); path(hs.dog, "M-10,0 L-12,-22 L-4,-4 M4,-4 L10,-22 L12,0", c.skin, 3.2); el("path", { d: "M-6,16 h14", stroke: c.skinSh, "stroke-width": 2 }, hs.dog);
-        return { ua, fa, hs, bl, bd, d }; };
+        return { ua, fa, hs, bl, bd, d, hd }; };
       const arms = [mkArm(LarmF, -1), mkArm(LarmN, 1)];
       // ---------- head
       const hG = G(Lhead), hBack = G(hG), hFace = G(hG), hFront = G(hG);
@@ -208,9 +242,11 @@
       const nose = el("path", { d: "", fill: "none", stroke: "#B9806A", "stroke-width": 2.4, "stroke-linecap": "round" }, hFace);
       const mouth = el("path", { d: "", fill: "#6A2426", stroke: INK, "stroke-width": 3.2, "stroke-linejoin": "round", "stroke-linecap": "round" }, hFace);
       const teeth = el("path", { d: "", fill: "#FFFFFF" }, hFace), tongue = el("path", { d: "", fill: "#C9575A" }, hFace);
+      const slits = c.slits ? el("path", { d: "", fill: "none", stroke: "#2A2020", "stroke-width": 2.4, "stroke-linecap": "round" }, hFace) : null, wr = c.old ? el("path", { d: "", fill: "none", stroke: "#9A6E58", "stroke-width": 2.6, "stroke-linecap": "round" }, hFace) : null, spot = c.old ? el("ellipse", { rx: 5, ry: 4, fill: "#C8A888", opacity: 0.8 }, hFace) : null;
       const blush = [-1, 1].map(() => el("path", { d: "", fill: "none", stroke: "#E58A80", "stroke-width": 2, opacity: 0 }, hFace));
       const tears = el("path", { d: "", fill: "#BFE3F7", stroke: "#5A9CC6", "stroke-width": 2, opacity: 0 }, hFace);
       const marksG = G(hFace, { style: "display:none" }), markP = el("path", { d: "", fill: "none", stroke: "#1A1414", "stroke-width": 3.6, "stroke-linecap": "round" }, marksG), markE = el("path", { d: "", fill: "#B02A2A", stroke: INK, "stroke-width": 2 }, marksG);
+      const rectS = path(hFace, "", "#2A1818", 3.2); rectS.style.display = "none"; const beard = c.beard ? el("path", { d: "", fill: c.beard, stroke: INK, "stroke-width": 2.4 }, hFace) : null;
       const blind = path(hFace, "", "#141418", 4); blind.style.display = "none"; const shades = G(hFace, { style: "display:none" }); const shL = el("ellipse", { fill: "#141418", stroke: INK, "stroke-width": 3 }, shades), shR = el("ellipse", { fill: "#141418", stroke: INK, "stroke-width": 3 }, shades), shB = el("path", { d: "", fill: "none", stroke: INK, "stroke-width": 3 }, shades);
       parts.strands = (c.strands || []).map(() => path(hFront, "", c.hair, 3.6)); parts.capF = el("path", { d: "", fill: c.hair }, hFront); parts.capL = path(hFront, "", "none", 4.6);
       parts.front = c.strands ? null : path(hFront, "", c.hair, 4.5); parts.hi = (c.hiArcs || []).map(() => el("path", { d: "", fill: "none", stroke: c.hairHi ? c.hairHi : "#fff", "stroke-width": 9, "stroke-linecap": "round", "stroke-dasharray": "26 10", opacity: 0.95 }, hFront));
@@ -221,7 +257,7 @@
         shout: { o: 1.12, cv: -0.1, ir: 0.62, bd: 0.07, ba: 22, m: "shout" }, smirk: { o: 0.8, cv: 0.2, ir: 1, bd: 0.02, ba: 6, m: "smirk" },
         smile: { o: 0.95, cv: 0, ir: 1, bd: -0.02, ba: -4, m: "smile" }, grin: { o: 0, cv: 0, ir: 1, bd: -0.04, ba: -6, m: "grin" },
         sad: { o: 0.8, cv: 0.1, ir: 1, bd: -0.02, ba: -18, m: "sad" }, wow: { o: 1.25, cv: -0.25, ir: 0.55, bd: -0.08, ba: -8, m: "wow" },
-        tired: { o: 0.55, cv: 0.4, ir: 1, bd: 0.02, ba: 0, m: "line" }, cold: { o: 0.7, cv: 0.35, ir: 0.95, bd: 0.03, ba: 6, m: "line" },
+        tired: { o: 0.55, cv: 0.4, ir: 1, bd: 0.02, ba: 0, m: "line" }, closed: { o: 1, cv: 0, ir: 1, bd: 0.02, ba: 4, m: "line", shut: true }, gruff: { o: 0.7, cv: 0.3, ir: 0.9, bd: 0.05, ba: 16, m: "frown" }, cold: { o: 0.7, cv: 0.35, ir: 0.95, bd: 0.03, ba: 6, m: "line" },
         strain: { o: 0.7, cv: 0.2, ir: 0.8, bd: 0.06, ba: 16, m: "teeth" }, talk: { o: 1, cv: 0, ir: 1, bd: 0, ba: 0, m: "line" } };
       const drawHead = (tn, ex, talkO, blink, crying, acc, marks) => {
         const T = clamp(tn, -1, 1), wf = (u, v, k2 = 0.22) => u + T * k2 * (1 - u * u) * (v > -0.35 ? 1 : 0.6);
@@ -250,7 +286,7 @@
         if (parts.earL) { const ear = (d) => { const u = d * 0.9; return `M${UF(u, -0.12)} q${d * 0.22 * K},${-0.06 * K} ${d * 0.2 * K},${0.22 * K} q${-d * 0.02 * K},${0.2 * K} ${-d * 0.2 * K},${0.16 * K} z`; };
           parts.earL.setAttribute("d", ear(-1)); parts.earR.setAttribute("d", ear(1)); parts.earL.style.display = T < -0.35 ? "none" : "inline"; parts.earR.style.display = T > 0.35 ? "none" : "inline"; }
         // eyes
-        const E = EX[ex] || EX.neutral, e = c.eye, shut = blink || E.o === 0;
+        const E = EX[ex] || EX.neutral, e = c.eye, shut = blink || E.o === 0 || E.shut;
         eyes.forEach((q) => { const d = q.d, far = d * T > 0, wsc = far ? 1 - 0.42 * Math.abs(T) : 1 + 0.06 * Math.abs(T), w = e.w * wsc, h0 = e.h;
           const cu = wf(d * 0.4, 0.08), cv0 = 0.08, inX = cu - d * w, outX = cu + d * w, sl = e.slant * Math.PI / 180, inY = cv0 + Math.sin(sl) * w * 0.6, outY = cv0 - Math.sin(sl) * w * 0.6;
           const op = clamp(E.o, 0, 1.3), top = cv0 - h0 * op * (1 - clamp(e.cover + E.cv, -0.3, 0.8) * 0.5) * 1.0, bot = cv0 + h0 * 0.62 * Math.min(op, 1.1);
@@ -294,17 +330,21 @@
         mouth.setAttribute("d", md); mouth.setAttribute("fill", fill); teeth.setAttribute("d", td); teeth.setAttribute("fill", m === "teeth" ? "none" : "#FFFFFF"); teeth.setAttribute("stroke", m === "teeth" ? INK : "none"); teeth.setAttribute("stroke-width", 2); tongue.setAttribute("d", tg);
         const sh = ex === "shout" || ex === "strain"; blush.forEach((p, i) => { const d = i ? 1 : -1, u = wf(d * 0.52, 0.42); p.setAttribute("d", `M${U(u - 0.1, 0.4)} l${0.05 * K},${-0.06 * K} M${U(u, 0.4)} l${0.05 * K},${-0.06 * K}`); p.setAttribute("opacity", ex === "smile" || ex === "grin" ? 0.7 : 0); });
         tears.setAttribute("opacity", crying ? 1 : 0); if (crying) { const u = wf(-0.42, 0.24), u2 = wf(0.42, 0.24); tears.setAttribute("d", `M${U(u, 0.24)} q${-0.06 * K},${0.3 * K} 0,${0.4 * K} q${0.06 * K},${-0.1 * K} 0,${-0.4 * K} Z M${U(u2, 0.24)} q${-0.06 * K},${0.3 * K} 0,${0.4 * K} q${0.06 * K},${-0.1 * K} 0,${-0.4 * K} Z`); }
+        if (slits) { let sd = ""; [-1, 1].forEach((d) => { const u = wf(d * 0.46, 0.3); sd += `M${U(u - 0.07, 0.3)} Q${U(u, 0.33)} ${U(u + 0.08, 0.29)} `; }); slits.setAttribute("d", sd); }
+        if (wr) { let wd = `M${UF(-0.3, -0.36)} Q${UF(0, -0.4)} ${UF(0.3, -0.36)} M${UF(-0.24, -0.27)} Q${UF(0, -0.3)} ${UF(0.24, -0.27)} `; [-1, 1].forEach((d) => { wd += `M${UF(d * 0.2, 0.42)} Q${UF(d * 0.3, 0.6)} ${UF(d * 0.24, 0.74)} M${UF(d * 0.68, 0.06)} l${d * 0.1 * K},${-0.04 * K} M${UF(d * 0.68, 0.14)} l${d * 0.1 * K},${0.03 * K} `; }); wr.setAttribute("d", wd); const [sx2, sy2] = UF(0.5, -0.5); spot.setAttribute("cx", sx2); spot.setAttribute("cy", sy2); }
         // accessories over the eyes, and Sukuna's markings
         blind.style.display = acc === "blindfold" ? "inline" : "none"; shades.style.display = acc === "shades" ? "inline" : "none";
         if (acc === "blindfold") { blind.setAttribute("d", `M${UF(-1.0, -0.12)} Q${UF(0, -0.2)} ${UF(1.0, -0.12)} L${UF(0.98, 0.24)} Q${UF(0, 0.18)} ${UF(-0.98, 0.24)} Z`); eyes.forEach((q) => q.g.style.display = "none"); brows.forEach((b) => b.style.display = "none"); }
         else brows.forEach((b) => b.style.display = "inline");
+        if (acc === "rect") { const [lx, ly] = UF(-0.4, 0.08), [rx, ry] = UF(0.4, 0.08); rectS.setAttribute("d", `M${lx - 0.26 * K},${ly - 0.09 * K} h${0.52 * K} v${0.18 * K} h${-0.52 * K} z M${rx - 0.26 * K},${ry - 0.09 * K} h${0.52 * K} v${0.18 * K} h${-0.52 * K} z M${lx + 0.26 * K},${ly} L${rx - 0.26 * K},${ry}`); rectS.style.display = "inline"; } else rectS.style.display = "none";
+        if (beard) { beard.setAttribute("d", `M${U(wf(-0.22, 0.56), 0.56)} Q${U(wf(0, 0.5), 0.5)} ${U(wf(0.22, 0.56), 0.56)} L${U(wf(0.2, 0.62), 0.62)} Q${U(wf(0, 0.57), 0.57)} ${U(wf(-0.2, 0.62), 0.62)} Z M${U(wf(-0.14, 0.76), 0.76)} Q${U(wf(0, 0.72), 0.72)} ${U(wf(0.14, 0.76), 0.76)} L${U(wf(0.1, 0.98), 0.98)} Q${U(wf(0, 1.04), 1.04)} ${U(wf(-0.1, 0.98), 0.98)} Z`); }
         if (acc === "shades") { const [lx, ly] = UF(-0.4, 0.1), [rx, ry] = UF(0.4, 0.1); [[shL, lx, ly], [shR, rx, ry]].forEach(([e2, x2, y2]) => { e2.setAttribute("cx", x2); e2.setAttribute("cy", y2); e2.setAttribute("rx", 0.25 * K); e2.setAttribute("ry", 0.22 * K); }); shB.setAttribute("d", `M${lx + 0.25 * K},${ly} L${rx - 0.25 * K},${ry}`); }
         marksG.style.display = marks ? "inline" : "none";
         if (marks) { let md2 = "", me = ""; [-1, 1].forEach((d) => { const u = wf(d * 0.4, 0.3); md2 += `M${U(u - 0.16, 0.3)} L${U(u + 0.16, 0.3)} M${U(u - 0.13, 0.37)} L${U(u + 0.13, 0.37)} `; me += `M${U(u - 0.12, 0.45)} Q${U(u, 0.39)} ${U(u + 0.12, 0.45)} Q${U(u, 0.5)} ${U(u - 0.12, 0.45)} Z `; md2 += `M${U(wf(d * 0.62, 0.55), 0.55)} l${d * 0.08 * K},${0.1 * K} `; });
           markP.setAttribute("d", md2); markE.setAttribute("d", me); }
       };
       // ---------- API
-      const h = { root, name, design: c, hip: (t) => { const r = xAt(t); return [r[0], r[3] - 300 * S]; },
+      const h = { root, name, design: c, handAt: (t, i, ref) => { h.update(t); const m = arms[i].hd.getCTM(), r = (ref || root.parentNode).getCTM().inverse().multiply(m); return [r.e + r.a * 0 + r.c * 14, r.f + r.d * 14]; }, hip: (t) => { const r = xAt(t); return [r[0], r[3] - 300 * S]; },
         key(t, p, dur = 0.35) { keys.push({ t, p: typeof p === "string" ? Object.assign({}, POSES[p]) : p, dur }); keys.sort((a, b) => a.t - b.t); return h; },
         move(t, nx, dur, o = {}) { moves.push({ t, x: nx, y: o.y, dur, run: o.run === undefined ? "run" : o.run, ez: o.ease || "inout" }); moves.sort((a, b) => a.t - b.t); return h; },
         face(t, e) { faces.push([t, e]); faces.sort((a, b) => a[0] - b[0]); return h; },
@@ -337,7 +377,7 @@
         if (side !== lastSide) { lastSide = side; if (side) { body.insertBefore(LarmF, Lcape.nextSibling); body.insertBefore(LlegF, LarmF.nextSibling); } }
         const sq = 1 - 0.36 * clamp((T - 0.2) / 0.7, 0, 1);
         Ltorso.setAttribute("transform", `rotate(${q.torso.toFixed(2)}) scale(${sq.toFixed(3)},1) translate(0,${breath.toFixed(2)})`);
-        Lneck.setAttribute("transform", `rotate(${q.torso.toFixed(2)}) translate(${(T * 6).toFixed(1)},${breath.toFixed(2)})`);
+        Lneck.setAttribute("transform", `rotate(${q.torso.toFixed(2)}) translate(${(T * 6).toFixed(1)},${breath.toFixed(2)})`); LneckF.setAttribute("transform", Lneck.getAttribute("transform"));
         legs.forEach((lg, i) => { const a = i ? q.lR : q.lL, k = i ? q.kR : q.kL; tr(lg.th, (i ? 1 : -1) * c.hw * 0.52 * sq, 4, a); tr(lg.sh, 0, 146, k); });
         // arms ride the torso
         const ta = q.torso * Math.PI / 180;

@@ -10,6 +10,12 @@ case $WHO in
   levi)     V=bm_george;  S=0.92; P=-1.5; FX=flat;;    # low, flat, clipped calm
   mikasa)   V=af_sky;     S=0.95; P=-1.0; FX=plain;;   # quiet, steady
   armin)    V=am_adam;    S=1.02; P=3.0;  FX=plain;;   # soft, young
+  wasuke)   V=bm_george;  S=0.86; P=-3.0; FX=old;;     # elderly, gravelly, gruff, turned away
+  megumi)   V=am_adam;    S=0.98; P=-1.5; FX=shadow;;  # low-mid, flat, cool; crisp command
+  nobara)   V=af_nova;    S=1.05; P=0.5;  FX=fierce;;  # sharp, confident battle cry
+  yaga)     V=bm_george;  S=0.9;  P=-4.0; FX=harsh;;   # deep, gruff, stern
+  gojo)     V=am_michael; S=1.0;  P=-0.5; FX=plain;;   # smooth, playful
+  yuji)     V=am_michael; S=1.02; P=2.0;  FX=shout;;   # light tenor, raw when shouting
   luffy)    V=am_michael; S=1.1;  P=3.5;  FX=bright;;  # bright, loud, boyish
   naruto)   V=am_adam;    S=1.1;  P=3.0;  FX=shout;;   # raspy, loud, young
   goku)     V=am_michael; S=1.0;  P=1.0;  FX=bright;;  # cheerful; FX=shout for transformations
@@ -23,6 +29,9 @@ case $FX in
   bright) AF="highpass=f=120,equalizer=f=3000:t=q:w=1:g=4,acompressor=threshold=-20dB:ratio=4:makeup=4";;
   flat)   AF="highpass=f=80,lowpass=f=7000,acompressor=threshold=-22dB:ratio=3:makeup=3";;
   harsh)  AF="highpass=f=120,acompressor=threshold=-22dB:ratio=5:makeup=5,asoftclip=type=tanh:threshold=0.7,equalizer=f=1800:t=q:w=1:g=4";;
+  old)    AF="highpass=f=110,lowpass=f=6500,acompressor=threshold=-22dB:ratio=4:makeup=4,asoftclip=type=tanh:threshold=0.8,tremolo=f=6:d=0.12";;
+  shadow) AF="highpass=f=90,acompressor=threshold=-20dB:ratio=4:makeup=4,aecho=0.8:0.6:90|160:0.25|0.15";;
+  fierce) AF="highpass=f=150,acompressor=threshold=-24dB:ratio=6:attack=3:makeup=6,asoftclip=type=tanh:threshold=0.7,equalizer=f=3200:t=q:w=1:g=4,aecho=0.8:0.4:35:0.2";;
   *)      AF="highpass=f=90,acompressor=threshold=-20dB:ratio=3:makeup=3";;
 esac
 ffmpeg -v error -y -i $T/raw.wav -af "rubberband=pitch=$R,$AF,silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse" -ar 48000 -ac 1 "$OUT" && rm -rf $T && echo "voice $WHO -> $OUT"
