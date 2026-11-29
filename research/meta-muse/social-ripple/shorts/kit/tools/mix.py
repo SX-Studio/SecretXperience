@@ -77,22 +77,22 @@ def sfx_land(d=0.4):  # landing: thud + dust
     n, t = _t(d); th = np.sin(2 * np.pi * np.cumsum(80 * np.exp(-t * 12) + 40) / SR) * np.exp(-t * 14); du = bp(rng.standard_normal(n), 600, 4000) * np.exp(-t * 9) * 0.6; return th + du
 SFX = {"dash": (sfx_dash, -14), "zip": (sfx_zip, -13), "shing": (sfx_shing, -16), "slash": (sfx_slash, -12), "hit": (sfx_hit, -8), "stretch": (sfx_stretch, -12), "snap": (sfx_snap, -12),
        "powerup": (sfx_powerup, -9), "burst": (sfx_burst, -7), "aura": (sfx_aura, -14), "crack": (sfx_crack, -12), "land": (sfx_land, -10)}
-FOL = np.zeros((N, 2))
+FOL = np.zeros((N, 2)); ACT = np.zeros((N, 2))  # ACT = action effects, kept on their own track so they duck under the voice
 for e in EV["events"]:
     ty = e["type"]; at = e["at"]; pan = float(rng.uniform(-0.25, 0.25))
     if ty == "draw": put(FOL, scribble(e.get("dur", 0.4), e.get("loud", 1.0)), at, -20, pan)
-    elif ty == "pop": put(FOL, pop(), at, -22, pan)
-    elif ty == "swish": put(FOL, swish(), at, -20, pan)
-    elif ty == "slap": put(FOL, slap(), at, -16, 0.2)
-    elif ty == "whoosh": put(FOL, whoosh(), at, -22)
-    elif ty == "slam": put(FOL, slam(), at, -10)
-    elif ty == "bigslam": put(FOL, slam(True), at, -7)
+    elif ty == "pop": put(ACT, pop(), at, -22, pan)
+    elif ty == "swish": put(ACT, swish(), at, -20, pan)
+    elif ty == "slap": put(ACT, slap(), at, -16, 0.2)
+    elif ty == "whoosh": put(ACT, whoosh(), at, -22)
+    elif ty == "slam": put(ACT, slam(), at, -10)
+    elif ty == "bigslam": put(ACT, slam(True), at, -7)
     elif ty in SFX:
-        fn, gdb = SFX[ty]; x = fn(e["dur"]) if e.get("dur") else fn(); put(FOL, x, at, gdb + e.get("gain", 0), e.get("pan", pan * 0.5))
+        fn, gdb = SFX[ty]; x = fn(e["dur"]) if e.get("dur") else fn(); put(ACT, x, at, gdb - 3 + e.get("gain", 0), e.get("pan", pan * 0.5))
     elif ty == "riser":
         n = int(0.7 * SR); t = np.arange(n) / SR; x = rng.standard_normal(n); out_ = np.zeros(n)
         for k in range(7): seg = slice(k * n // 7, (k + 1) * n // 7); out_[seg] = bp(x, 400 + 700 * k, 1400 + 1100 * k)[seg]
-        put(FOL, out_ * (t / t[-1]) ** 2 * 0.5, max(0, at - 0.7), -20)
+        put(ACT, out_ * (t / t[-1]) ** 2 * 0.5, max(0, at - 0.7), -20)
 # paper bed: soft room tone with faint paper rustle
 room = lp(rng.standard_normal(N), 900) * 0.02; put(FOL, room, 0, -18)
 # ---- music: soft lo-fi keys, Am F C G at 76 BPM ----
@@ -140,7 +140,23 @@ for e in EV["events"]:  # character voice lines (tools/voice.sh) sit with the na
         put(VO, a, e["at"], e.get("gain", -1), e.get("pan", 0.0))
 v = np.abs(VO).mean(1); e = np.convolve(v, np.ones(int(0.12 * SR)) / int(0.12 * SR), "same"); ev_ = e[e > 1e-4]; e = e / (np.percentile(ev_, 90) + 1e-9) if len(ev_) else e * 0
 duck = np.convolve(np.clip(e * 3, 0, 1), np.ones(int(0.3 * SR)) / int(0.3 * SR), "same"); MUS *= db(-7 * duck)[:, None]
-full = VO + FOL + MUS; nD = int(D * SR)
+# the script always wins: effects dip under the voice (action -12 dB, pencil foley -8 dB), then a soft limiter keeps effect peaks below the voice
+ACT *= db(-12 * duck)[:, None]; FOL *= db(-8 * duck)[:, None]
+vpk = np.percentile(np.abs(VO[np.abs(VO).mean(1) > 1e-3]), 99) if (np.abs(VO).mean(1) > 1e-3).any() else 0.5
+lim = 0.8 * vpk; ACT = np.tanh(ACT / lim) * lim
+sp = duck > 0.5
+try:
+    WDS = json.loads(src.split("window.WORDS = ")[1].rstrip().rstrip(";"))
+    words = [(DT[i][0] + w["start"], DT[i][0] + w["end"], w["text"]) for i in WDS for w in WDS[i]]
+    for e in EV["events"]:
+        if e["type"] in ("hit", "burst", "slam", "bigslam", "powerup", "crack", "land", "shing"):
+            on = [w for w in words if w[0] - 0.05 < e["at"] < w[1]]
+            if on and e["at"] > 0.1: print("warning: %s at %.2f lands on the word '%s' (move it to a gap)" % (e["type"], e["at"], on[0][2]))
+except Exception as ex: print("word check skipped:", ex)
+if sp.any():
+    rv = np.sqrt((VO[sp] ** 2).mean()); rf = np.sqrt(((ACT + FOL)[sp] ** 2).mean()) + 1e-9; rm = np.sqrt((MUS[sp] ** 2).mean()) + 1e-9
+    print("balance: voice over effects %.1f dB, over music %.1f dB (targets: 12+ and 15+)" % (20 * np.log10(rv / rf), 20 * np.log10(rv / rm)))
+full = VO + FOL + ACT + MUS; nD = int(D * SR)
 if LOOP: tail = full[nD:]; full[: len(tail)] += tail  # ring-out of the last notes carries over the loop point
 out = full[:nD]
 sf.write(os.path.join(ROOT, "assets/mix_raw.wav"), out.astype(np.float32), SR, subtype="FLOAT"); print("ok peak", round(float(np.abs(out).max()), 3), "len", round(len(out) / SR, 2))

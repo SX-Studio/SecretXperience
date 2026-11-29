@@ -15,6 +15,7 @@
     const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ease = (u) => (u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2);
     let UID = 0;
     // ---------------------------------------------------------------- designs
+    const JJK = { collar: "#1A1F2C", outfit: "jjk", jacket: "#1E2433", jacketSh: "#121722", shirt: "#1E2433", shirtSh: "#121722", pants: "#1E2433", pantsSh: "#121722", strap: "#121722", button: "#D8B24A", shoe: "#2A2A30", sole: "#F0ECE4" };
     const SCOUT = { outfit: "scout", jacket: "#C79B63", jacketSh: "#A27744", shirt: "#F3F0E8", shirtSh: "#D9D4C8", pants: "#F1EEE6", pantsSh: "#D2CDC0", boot: "#5B3A26", bootSh: "#3E2618", strap: "#4E3322", cloak: "#4E6E45", cloakSh: "#3B5634", odm: true };
     const D = {
       eren: Object.assign({}, SCOUT, { h: 1.0, sw: 60, hw: 38, skin: "#F4D2B0", skinSh: "#E0AE8A", hair: "#4C3527", hairSh: "#33231A", hairHi: "#7A5A44",
@@ -50,6 +51,36 @@
         strands: [[0, 0, -0.98, -0.12, -0.06], [0, 0, -0.8, 0.06, -0.14], [0, 0, -0.56, 0.0, -0.2], [0, 0, -0.3, -0.24, -0.16], [0, 0, 0.3, -0.24, 0.16], [0, 0, 0.56, 0.0, 0.2], [0, 0, 0.8, 0.06, 0.14], [0, 0, 0.98, -0.12, 0.06]], dip: 0.3, valleys: { 3: -0.86 },
         hairFront: [[-0.98, -0.2, -0.04], [-1.06, -0.6], [-0.88, -1.04], [-0.42, -1.25], [0.0, -1.27], [0.42, -1.25], [0.88, -1.04], [1.06, -0.6], [0.98, -0.2, 0.04], [0.92, 0.0, 0.08], [0.78, -0.4, -0.08], [0.6, -0.08, 0.08], [0.46, -0.52, -0.08], [0.26, -0.18, 0.08], [0.1, -0.72, -0.04], [0.0, -0.84], [-0.1, -0.72, -0.04], [-0.26, -0.18, 0.08], [-0.46, -0.52, -0.08], [-0.6, -0.08, 0.08], [-0.78, -0.4, -0.08], [-0.92, 0.0, 0.08]],
         hiArcs: [[-0.66, -0.94, -0.12, -1.04], [0.12, -1.04, 0.66, -0.94]] }),
+      // Jujutsu Kaisen (season 1 looks; Jujutsu High uniforms)
+      yuji: Object.assign({}, JJK, { h: 1.0, sw: 60, hw: 38, skin: "#F4D3B4", skinSh: "#E0B08E", hair: "#F08C8C", hairSh: "#3A2A26", backCol: "#D86E74", hairHi: "#FFC2BE", collar: "#C8323A", hood: "#C8323A", hoodSh: "#8E2028", shoe: "#C8323A", sole: "#F4F0E8", shoeStripe: "#F4F0E8", spiral: true,
+        eye: { w: 0.27, h: 0.22, peak: 0.58, slant: 2, iris: ["#B5743E", "#6A3E1E", "#E8B27A"], irisR: 0.5, cover: 0.08, lash: 0.3, lower: 0.6 },
+        brow: { thick: 0.07, ang: 6, y: -0.24, len: 0.34, arch: 0.02, col: "#3A2A26" }, face: { jaw: 0.76, jawV: 0.6, chin: 0.98, chinW: 0.16 }, ears: true,
+        undercut: [[-0.94, 0.14], [-0.99, -0.24], [-0.95, -0.5], [-0.7, -0.44], [-0.72, 0.04]],
+        hairBack: [[-0.96, -0.3, 0.1], [-1.12, -0.74, -0.12], [-1.1, -1.12, 0.16], [-0.74, -1.18, -0.14], [-0.6, -1.5, 0.16], [-0.24, -1.36, -0.14], [0.06, -1.62, 0.16], [0.3, -1.36, -0.14], [0.66, -1.5, 0.16], [0.76, -1.16, -0.14], [1.14, -1.1, 0.14], [1.12, -0.74, 0.1], [0.96, -0.3]],
+        rootV: -0.72, cap: [[-1.02, -0.44], [-1.06, -0.82], [-0.82, -1.18], [-0.4, -1.36], [0.1, -1.4], [0.56, -1.3], [0.92, -1.06], [1.08, -0.8], [1.02, -0.44]],
+        strands: [[0, 0, -0.98, -0.32, -0.06], [0, 0, -0.74, -0.18, -0.16], [0, 0, -0.46, -0.08, -0.1], [0, 0, -0.16, 0.06, -0.02], [0, 0, 0.14, -0.04, 0.06], [0, 0, 0.44, -0.12, 0.12], [0, 0, 0.74, -0.2, 0.16], [0, 0, 0.98, -0.34, 0.06]], dip: 0.3,
+        hiArcs: [[-0.56, -1.0, 0.5, -1.06]] }),
+      megumi: Object.assign({}, JJK, { h: 0.99, sw: 56, hw: 36, skin: "#F2D6C2", skinSh: "#DDB49A", hair: "#1E2128", hairSh: "#101216", backCol: "#181A20", hairHi: "#45506A", collar: "#1C2030",
+        eye: { w: 0.26, h: 0.17, peak: 0.6, slant: 6, iris: ["#2C5E6E", "#17323C", "#6FA8B6"], irisR: 0.5, cover: 0.26, lash: 0.35, lower: 0.55 },
+        brow: { thick: 0.06, ang: 12, y: -0.2, len: 0.34, arch: -0.01 }, face: { jaw: 0.72, jawV: 0.6, chin: 0.97, chinW: 0.12 }, ears: true,
+        hairBack: [[-0.96, 0.2, 0.12], [-1.36, -0.16, -0.14], [-1.12, -0.52, 0.14], [-1.48, -0.92, -0.14], [-1.0, -1.06, 0.16], [-1.06, -1.6, -0.14], [-0.56, -1.36, 0.16], [-0.3, -1.86, -0.12], [0.04, -1.44, 0.16], [0.4, -1.9, -0.12], [0.6, -1.36, 0.16], [1.12, -1.58, -0.14], [1.02, -1.04, 0.16], [1.5, -0.86, -0.14], [1.12, -0.5, 0.14], [1.38, -0.12, -0.12], [0.96, 0.2]],
+        rootV: -0.74, cap: [[-1.04, -0.3], [-1.1, -0.74], [-0.86, -1.14], [-0.42, -1.34], [0.08, -1.38], [0.56, -1.3], [0.92, -1.08], [1.12, -0.74], [1.04, -0.3]],
+        strands: [[0, 0, -1.02, 0.18, -0.08], [0, 0, -0.78, -0.08, -0.18], [0, 0, -0.5, 0.02, -0.12], [0, 0, -0.22, -0.16, -0.06], [0, 0, 0.04, 0.1, 0.02], [0, 0, 0.3, -0.14, 0.08], [0, 0, 0.56, 0.0, 0.14], [0, 0, 0.8, -0.1, 0.18], [0, 0, 1.02, 0.2, 0.08]], dip: 0.34,
+        hiArcs: [[-0.6, -1.02, 0.56, -1.04]] }),
+      nobara: Object.assign({}, JJK, { h: 0.94, sw: 50, hw: 36, fem: true, skin: "#F6DCC6", skinSh: "#E4B898", hair: "#C9773A", hairSh: "#8A4A22", hairHi: "#F2AE72", skirt: "#1E2230", belt: "#5A3A26", pants: "#2A2A30", pantsSh: "#1E1E24", shoe: "#3A2A22", sole: "#1E1612", pouch: "#5A3A26", hammer: true,
+        eye: { w: 0.27, h: 0.21, peak: 0.6, slant: 6, iris: ["#9A5A2E", "#5A3216", "#D69A62"], irisR: 0.52, cover: 0.1, lash: 0.7, lower: 0.55 },
+        brow: { thick: 0.05, ang: 6, y: -0.26, len: 0.34, arch: 0.04, col: "#8A4A22" }, face: { jaw: 0.7, jawV: 0.6, chin: 0.95, chinW: 0.12 }, ears: false,
+        hairBack: [[-1.06, 0.62], [-1.16, 0.0], [-1.1, -0.62], [-0.82, -1.1], [-0.3, -1.27], [0.3, -1.27], [0.82, -1.1], [1.1, -0.62], [1.16, 0.0], [1.06, 0.62], [0.74, 0.56], [-0.74, 0.56]],
+        rootV: -0.74, cap: [[-1.1, -0.2], [-1.1, -0.68], [-0.84, -1.1], [-0.36, -1.3], [0.14, -1.32], [0.58, -1.24], [0.94, -1.02], [1.12, -0.66], [1.1, -0.2]],
+        strands: [[0, 0, -1.04, 0.64, -0.03], [0, 0, -0.84, -0.18, -0.08], [0, 0, -0.6, -0.26, -0.06], [0, 0, -0.34, -0.22, -0.04], [0, 0, -0.08, -0.3, -0.02], [0, 0, 0.18, -0.22, 0.04], [0, 0, 0.44, -0.28, 0.06], [0, 0, 0.7, -0.2, 0.08], [0, 0, 1.04, 0.64, 0.03]], dip: 0.2,
+        hiArcs: [[-0.62, -0.92, 0.58, -0.92]] }),
+      gojo: Object.assign({}, JJK, { h: 1.1, sw: 62, hw: 38, skin: "#F7E2D2", skinSh: "#E2C0A8", hair: "#F4F4F6", hairSh: "#B9C0CC", backCol: "#DDE2EA", hairHi: "#FFFFFF", jacket: "#16181E", jacketSh: "#0C0D11", pants: "#16181E", pantsSh: "#0C0D11", collar: "#16181E", acc: "blindfold",
+        eye: { w: 0.27, h: 0.2, peak: 0.55, slant: 2, iris: ["#5CC8F2", "#1E7EC2", "#C8F2FF"], irisR: 0.55, cover: 0.12, lash: 0.6, lower: 0.6, lashCol: "#F4F4F6" },
+        brow: { thick: 0.05, ang: 2, y: -0.26, len: 0.34, arch: 0.03, col: "#D9DDE4" }, face: { jaw: 0.74, jawV: 0.6, chin: 0.97, chinW: 0.14 }, ears: true,
+        hairBack: [[-0.98, -0.1, 0.12], [-1.24, -0.52, -0.12], [-1.08, -0.84, 0.16], [-1.34, -1.24, -0.14], [-0.86, -1.26, 0.16], [-0.84, -1.78, -0.12], [-0.4, -1.5, 0.16], [-0.12, -2.02, -0.1], [0.14, -1.52, 0.16], [0.5, -1.96, -0.12], [0.6, -1.34, 0.16], [1.12, -1.6, -0.14], [0.98, -1.14, 0.16], [1.34, -0.9, -0.12], [1.12, -0.5, 0.12], [0.98, -0.1]],
+        rootV: -0.5, cap: [[-1.02, -0.16], [-1.08, -0.6], [-0.86, -1.08], [-0.42, -1.32], [0.1, -1.36], [0.56, -1.28], [0.92, -1.04], [1.1, -0.6], [1.02, -0.16]],
+        strands: [[0, 0, -1.0, -0.12, -0.04], [0, 0, -0.62, -0.36, -0.12], [0, 0, -0.22, -0.3, -0.04], [0, 0, 0.2, -0.34, 0.04], [0, 0, 0.6, -0.32, 0.12], [0, 0, 1.0, -0.12, 0.04]], dip: 0.14,
+        hiArcs: [[-0.5, -1.1, 0.46, -1.14]] }),
     };
     // ---------------------------------------------------------------- poses (facing screen-right)
     const P0 = { root: 0, lift: 0, side: 0, torso: 0, head: 0, aL: 8, eL: -4, aR: -8, eR: 4, lL: 3, kL: 0, lR: -3, kR: 0, bL: -95, bR: -95, cape: 0, air: 0, drop: 0 };
@@ -88,11 +119,12 @@
     function make(parent, name, x, y, s, at = 0) {
       const c = D[name]; if (!c) throw new Error("hero: no design " + name); const uid = "h" + (UID++) + name;
       const S = s * c.h, root = G(parent, { opacity: 0 }), body = G(root);
-      const keys = [], moves = [{ t: -1, x, y, dur: 0, run: null }], faces = [[-1, "neutral"]], turns = [{ t: -1, v: 0.35, dur: 0 }], hand = [[-1, "relax", "relax"]], blade = [[-1, false]], talks = [], cries = [];
+      const keys = [], moves = [{ t: -1, x, y, dur: 0, run: null }], faces = [[-1, "neutral"]], turns = [{ t: -1, v: 0.35, dur: 0 }], hand = [[-1, "relax", "relax"]], blade = [[-1, false]], talks = [], cries = [], accK = [[-1, c.acc || "none"]], markK = [];
       const K = 51, HY = -254, NECK = -180; // head unit, face centre, neck pivot (hip at 0,0; feet at +300)
       // ---------- layers
       const Lcape = G(body), LarmF = G(body), LlegF = G(body), LlegN = G(body), Ltorso = G(body), Lneck = G(body), Lhead = G(body), LarmN = G(body);
       // ---------- cloak (behind) — rebuilt each frame from pose.cape and motion
+      if (c.hood) { path(Lcape, `M${-c.sw + 4},-170 Q${-c.sw + 2},-206 -30,-214 Q0,-220 30,-214 Q${c.sw - 2},-206 ${c.sw - 4},-170 Q0,-150 ${-c.sw + 4},-170 Z`, c.hood, 4.5); el("path", { d: `M-34,-204 Q0,-212 34,-204`, fill: "none", stroke: c.hoodSh || INK, "stroke-width": 4 }, Lcape); }
       const capeP = c.cloak ? path(Lcape, "", c.cloak, 4.5) : null, capeS = c.cloak ? el("path", { d: "", fill: c.cloakSh }, Lcape) : null;
       // ---------- legs: hip joints at (±hw/2, 0); thigh 146, shin 140, foot ~22
       const mkLeg = (p, d) => { const th = G(p), sh = G(th); seg(th, 146, 40, 31, c.pants, c.pantsSh);
@@ -103,7 +135,8 @@
         sh.setAttribute("transform", "translate(0,146)"); el("circle", { cx: 0, cy: 0, r: 15.5, fill: c.pants }, th);
         seg(sh, 140, 31, 22, c.pants, c.pantsSh);
         if (c.boot) { path(sh, "M-17,4 L17,4 L13,140 Q0,150 -13,140 Z", c.boot, 4.2); el("path", { d: "M8,8 L5,138", stroke: c.bootSh, "stroke-width": 7, "stroke-linecap": "round" }, sh); path(sh, "M-18,2 Q0,-6 18,2 L17,14 Q0,8 -17,14 Z", c.bootSh, 3.5); }
-        const foot = G(sh, { transform: "translate(0,140)" }); path(foot, "M-12,-6 L14,-6 Q30,-2 34,10 L34,16 L-14,16 Q-17,4 -12,-6 Z", c.boot || "#333", 4); el("path", { d: "M-14,16 H34", stroke: c.bootSh || "#222", "stroke-width": 5 }, foot);
+        const foot = G(sh, { transform: "translate(0,140)" }); path(foot, "M-12,-6 L14,-6 Q30,-2 34,10 L34,16 L-14,16 Q-17,4 -12,-6 Z", c.boot || c.shoe || "#333", 4); el("path", { d: "M-14,16 H34", stroke: c.bootSh || c.sole || "#222", "stroke-width": 5 }, foot);
+        if (c.shoeStripe) el("path", { d: "M-6,4 Q8,0 22,8", fill: "none", stroke: c.shoeStripe, "stroke-width": 4 }, foot);
         return { th, sh, d }; };
       const legs = [mkLeg(LlegF, -1), mkLeg(LlegN, 1)];
       // ---------- torso
@@ -128,8 +161,15 @@
         if (c.odm) { // gas canisters and the central unit peek out at the hips
           [-1, 1].forEach((d) => { path(tG, `M${d * (hw + 2)},-26 l${d * 18},-4 l${d * 4},20 l${-d * 18},6 z`, "#5E646C", 3.5); el("circle", { cx: d * (hw + 14), cy: -16, r: 5, fill: "#C9CED4", stroke: INK, "stroke-width": 2.5 }, tG); }); }
       }
+      if (c.outfit === "jjk") { // Jujutsu High uniform: dark, high collar, closed front with a line of buttons
+        const jk = `M${-hw - 6},26 L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},26 Q0,36 ${-hw - 6},26 Z`;
+        path(tG, jk, c.jacket, 4.5); el("path", { d: `M${hw * 0.45},-180 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},26 L${hw * 0.5},30 Z`, fill: c.jacketSh, opacity: 0.85 }, tG);
+        el("path", { d: "M0,-176 V24", stroke: "#0E1018", "stroke-width": 3 }, tG); [-150, -110, -70, -30].forEach((yy) => { el("circle", { cx: 0, cy: yy, r: 6.5, fill: c.button || "#D8B24A", stroke: INK, "stroke-width": 2.5 }, tG); if (c.spiral) el("path", { d: `M-3,${yy} a3,3 0 1,1 3,3`, fill: "none", stroke: "#8A6A20", "stroke-width": 1.6 }, tG); });
+        if (c.skirt) { path(tG, `M${-hw - 8},6 L${hw + 8},6 L${hw + 30},96 Q0,108 ${-hw - 30},96 Z`, c.skirt, 4.2); [-24, -8, 8, 24].forEach((xx) => el("path", { d: `M${xx * 0.8},12 L${xx * 1.3},98`, stroke: c.jacketSh, "stroke-width": 3 }, tG)); path(tG, `M${-hw - 8},-4 L${hw + 8},-4 L${hw + 8},10 L${-hw - 8},10 Z`, c.belt || "#3A2A22", 3); }
+        if (c.pouch) path(tG, `M${hw - 4},-6 h22 v26 h-22 z`, c.pouch, 3); }
       // ---------- neck, scarf / cravat
       path(Lneck, "M-12,-236 L12,-236 L14,-172 L-14,-172 Z", c.skin, 4); el("path", { d: "M-12,-236 L12,-236 L13,-196 Q0,-188 -13,-196 Z", fill: c.skinSh }, Lneck);
+      if (c.outfit === "jjk" && c.collar) { path(Lneck, "M-25,-212 L25,-212 L28,-174 Q0,-166 -28,-174 Z", c.collar, 4.2); el("path", { d: "M-22,-206 L22,-206", stroke: c.jacketSh, "stroke-width": 2.5 }, Lneck); }
       if (c.cravat) { path(Lneck, "M-17,-188 Q0,-196 17,-188 L13,-170 Q22,-150 8,-136 Q0,-142 -8,-136 Q-22,-150 -13,-170 Z", "#F7F5F0", 3.5); el("path", { d: "M-4,-170 L-2,-140 M5,-168 L4,-142", stroke: "#CFCBC2", "stroke-width": 2.5 }, Lneck); }
       if (c.scarf) { path(Lneck, "M-40,-196 Q-46,-178 -34,-166 Q0,-150 34,-166 Q46,-178 40,-196 Q20,-206 0,-204 Q-20,-206 -40,-196 Z", c.scarf, 4.5);
         el("path", { d: "M-30,-172 Q0,-160 30,-172 M-34,-186 Q-10,-176 10,-186", fill: "none", stroke: c.scarfSh, "stroke-width": 4 }, Lneck); }
@@ -145,11 +185,13 @@
         hs.grip = G(hd); const bl = G(hs.grip); // handle + blade (rotates by bL/bR)
         path(bl, "M-5,-6 h10 v20 h-10 z", "#4A4F57", 3); const bd = G(bl); path(bd, "M-6,12 L6,12 L5,196 L-1,206 L-5,196 Z", "#DCE2E8", 3.2); el("path", { d: "M2,16 L1.6,194", stroke: "#FFFFFF", "stroke-width": 2.5 }, bd); el("path", { d: "M-6,60 h12 M-6,110 h12 M-6,160 h12", stroke: "#AEB6BF", "stroke-width": 1.6 }, bd);
         path(hs.grip, "M-12,2 Q-14,22 -6,26 L8,26 Q15,22 13,2 Z", c.skin, 3.8); el("path", { d: "M-8,12 h18 M-8,19 h17", stroke: c.skinSh, "stroke-width": 2.2 }, hs.grip);
+        hs.hammer = G(hd); path(hs.hammer, "M-3,-30 L3,-30 L4,40 L-4,40 Z", "#8A5A34", 3); path(hs.hammer, "M-16,-46 L16,-46 L18,-28 L-18,-28 Z", "#9AA2AC", 3.5); path(hs.hammer, "M-12,2 Q-14,22 -6,26 L8,26 Q15,22 13,2 Z", c.skin, 3.8);
+        hs.dog = G(hd); path(hs.dog, "M-13,0 Q-16,24 -4,30 L10,30 Q17,22 14,0 Z", c.skin, 3.8); path(hs.dog, "M-10,0 L-12,-22 L-4,-4 M4,-4 L10,-22 L12,0", c.skin, 3.2); el("path", { d: "M-6,16 h14", stroke: c.skinSh, "stroke-width": 2 }, hs.dog);
         return { ua, fa, hs, bl, bd, d }; };
       const arms = [mkArm(LarmF, -1), mkArm(LarmN, 1)];
       // ---------- head
       const hG = G(Lhead), hBack = G(hG), hFace = G(hG), hFront = G(hG);
-      const parts = { back: path(hBack, "", c.hairSh, 4.5),
+      const parts = { back: path(hBack, "", c.backCol || c.hairSh, 4.5),
         earL: c.ears ? path(hFace, "", c.skin, 3.8) : null, earR: c.ears ? path(hFace, "", c.skin, 3.8) : null, face: path(hFace, "", c.skin, 4.8) };
       parts.cut = c.undercut ? [el("path", { d: "", fill: c.shaved, opacity: 0.85 }, hFace), el("path", { d: "", fill: c.shaved, opacity: 0.85 }, hFace)] : null;
       const clipId = uid + "face"; const cp = el("clipPath", { id: clipId }, defs); const faceClip = el("path", { d: "" }, cp);
@@ -168,6 +210,8 @@
       const teeth = el("path", { d: "", fill: "#FFFFFF" }, hFace), tongue = el("path", { d: "", fill: "#C9575A" }, hFace);
       const blush = [-1, 1].map(() => el("path", { d: "", fill: "none", stroke: "#E58A80", "stroke-width": 2, opacity: 0 }, hFace));
       const tears = el("path", { d: "", fill: "#BFE3F7", stroke: "#5A9CC6", "stroke-width": 2, opacity: 0 }, hFace);
+      const marksG = G(hFace, { style: "display:none" }), markP = el("path", { d: "", fill: "none", stroke: "#1A1414", "stroke-width": 3.6, "stroke-linecap": "round" }, marksG), markE = el("path", { d: "", fill: "#B02A2A", stroke: INK, "stroke-width": 2 }, marksG);
+      const blind = path(hFace, "", "#141418", 4); blind.style.display = "none"; const shades = G(hFace, { style: "display:none" }); const shL = el("ellipse", { fill: "#141418", stroke: INK, "stroke-width": 3 }, shades), shR = el("ellipse", { fill: "#141418", stroke: INK, "stroke-width": 3 }, shades), shB = el("path", { d: "", fill: "none", stroke: INK, "stroke-width": 3 }, shades);
       parts.strands = (c.strands || []).map(() => path(hFront, "", c.hair, 3.6)); parts.capF = el("path", { d: "", fill: c.hair }, hFront); parts.capL = path(hFront, "", "none", 4.6);
       parts.front = c.strands ? null : path(hFront, "", c.hair, 4.5); parts.hi = (c.hiArcs || []).map(() => el("path", { d: "", fill: "none", stroke: c.hairHi ? c.hairHi : "#fff", "stroke-width": 9, "stroke-linecap": "round", "stroke-dasharray": "26 10", opacity: 0.95 }, hFront));
       parts.frontSh = el("path", { d: "", fill: "none", stroke: INK, "stroke-width": 2.4, "stroke-linecap": "round", opacity: 0.55 }, hFront);
@@ -179,7 +223,7 @@
         sad: { o: 0.8, cv: 0.1, ir: 1, bd: -0.02, ba: -18, m: "sad" }, wow: { o: 1.25, cv: -0.25, ir: 0.55, bd: -0.08, ba: -8, m: "wow" },
         tired: { o: 0.55, cv: 0.4, ir: 1, bd: 0.02, ba: 0, m: "line" }, cold: { o: 0.7, cv: 0.35, ir: 0.95, bd: 0.03, ba: 6, m: "line" },
         strain: { o: 0.7, cv: 0.2, ir: 0.8, bd: 0.06, ba: 16, m: "teeth" }, talk: { o: 1, cv: 0, ir: 1, bd: 0, ba: 0, m: "line" } };
-      const drawHead = (tn, ex, talkO, blink, crying) => {
+      const drawHead = (tn, ex, talkO, blink, crying, acc, marks) => {
         const T = clamp(tn, -1, 1), wf = (u, v, k2 = 0.22) => u + T * k2 * (1 - u * u) * (v > -0.35 ? 1 : 0.6);
         const U = (u, v) => [u * K, HY + v * K], UF = (u, v) => U(wf(u, v), v), UH = (u, v) => U(u + T * 0.1 * (1 - 0.4 * u * u), v);
         const f = c.face, faceD = curvy([[-0.92, -0.2, 0.0], [-0.98, -0.72, 0.1], [-0.6, -1.1, 0.08], [0, -1.16, 0.08], [0.6, -1.1, 0.1], [0.98, -0.72, 0.0], [0.92, -0.2, 0.02], [0.88, 0.2, 0.04], [f.jaw, f.jawV, 0.07], [f.chinW, f.chin, 0.03], [-f.chinW, f.chin, 0.07], [-f.jaw, f.jawV, 0.03], [-0.88, 0.2, 0.02]], UF);
@@ -250,7 +294,14 @@
         mouth.setAttribute("d", md); mouth.setAttribute("fill", fill); teeth.setAttribute("d", td); teeth.setAttribute("fill", m === "teeth" ? "none" : "#FFFFFF"); teeth.setAttribute("stroke", m === "teeth" ? INK : "none"); teeth.setAttribute("stroke-width", 2); tongue.setAttribute("d", tg);
         const sh = ex === "shout" || ex === "strain"; blush.forEach((p, i) => { const d = i ? 1 : -1, u = wf(d * 0.52, 0.42); p.setAttribute("d", `M${U(u - 0.1, 0.4)} l${0.05 * K},${-0.06 * K} M${U(u, 0.4)} l${0.05 * K},${-0.06 * K}`); p.setAttribute("opacity", ex === "smile" || ex === "grin" ? 0.7 : 0); });
         tears.setAttribute("opacity", crying ? 1 : 0); if (crying) { const u = wf(-0.42, 0.24), u2 = wf(0.42, 0.24); tears.setAttribute("d", `M${U(u, 0.24)} q${-0.06 * K},${0.3 * K} 0,${0.4 * K} q${0.06 * K},${-0.1 * K} 0,${-0.4 * K} Z M${U(u2, 0.24)} q${-0.06 * K},${0.3 * K} 0,${0.4 * K} q${0.06 * K},${-0.1 * K} 0,${-0.4 * K} Z`); }
-        // veins / shouting lines
+        // accessories over the eyes, and Sukuna's markings
+        blind.style.display = acc === "blindfold" ? "inline" : "none"; shades.style.display = acc === "shades" ? "inline" : "none";
+        if (acc === "blindfold") { blind.setAttribute("d", `M${UF(-1.0, -0.12)} Q${UF(0, -0.2)} ${UF(1.0, -0.12)} L${UF(0.98, 0.24)} Q${UF(0, 0.18)} ${UF(-0.98, 0.24)} Z`); eyes.forEach((q) => q.g.style.display = "none"); brows.forEach((b) => b.style.display = "none"); }
+        else brows.forEach((b) => b.style.display = "inline");
+        if (acc === "shades") { const [lx, ly] = UF(-0.4, 0.1), [rx, ry] = UF(0.4, 0.1); [[shL, lx, ly], [shR, rx, ry]].forEach(([e2, x2, y2]) => { e2.setAttribute("cx", x2); e2.setAttribute("cy", y2); e2.setAttribute("rx", 0.25 * K); e2.setAttribute("ry", 0.22 * K); }); shB.setAttribute("d", `M${lx + 0.25 * K},${ly} L${rx - 0.25 * K},${ry}`); }
+        marksG.style.display = marks ? "inline" : "none";
+        if (marks) { let md2 = "", me = ""; [-1, 1].forEach((d) => { const u = wf(d * 0.4, 0.3); md2 += `M${U(u - 0.16, 0.3)} L${U(u + 0.16, 0.3)} M${U(u - 0.13, 0.37)} L${U(u + 0.13, 0.37)} `; me += `M${U(u - 0.12, 0.45)} Q${U(u, 0.39)} ${U(u + 0.12, 0.45)} Q${U(u, 0.5)} ${U(u - 0.12, 0.45)} Z `; md2 += `M${U(wf(d * 0.62, 0.55), 0.55)} l${d * 0.08 * K},${0.1 * K} `; });
+          markP.setAttribute("d", md2); markE.setAttribute("d", me); }
       };
       // ---------- API
       const h = { root, name, design: c, hip: (t) => { const r = xAt(t); return [r[0], r[3] - 300 * S]; },
@@ -261,7 +312,7 @@
         view(t, v, dir = 1) { return h.turn(t, v === "side" ? 0.9 * dir : v === "front" ? 0 : 0.5 * dir, 0.2); },
         hands(t, l, r) { hand.push([t, l, r ?? l]); hand.sort((a, b) => a[0] - b[0]); return h; },
         blades(t, on) { blade.push([t, on]); blade.sort((a, b) => a[0] - b[0]); if (on) h.hands(t, "grip", "grip"); return h; },
-        acc() { return h; }, cry(t0, t1 = 1e9) { cries.push([t0, t1]); return h; },
+        acc(t, a) { accK.push([t, a]); accK.sort((p1, p2) => p1[0] - p2[0]); return h; }, marks(t0, t1 = 1e9) { markK.push([t0, t1]); return h; }, cry(t0, t1 = 1e9) { cries.push([t0, t1]); return h; },
         say(id) { const st = window.DT[id][0]; window.WORDS[id].forEach((w) => talks.push([st + w.start, st + w.end])); return h; } };
       const poseAt = (t) => { const cur = Object.assign({}, P0); for (const k of keys) { if (t < k.t) break; const u = k.dur ? ease(clamp((t - k.t) / k.dur, 0, 1)) : 1; for (const j of JOINTS) if (k.p[j] !== undefined || true) { const nv = k.p[j] !== undefined ? k.p[j] : (k.full ? P0[j] : cur[j]); cur[j] = cur[j] + (nv - cur[j]) * u; } } return cur; };
       const turnAt = (t) => { let v = turns[0].v; for (const q of turns) { if (t < q.t) break; const u = q.dur ? ease(clamp((t - q.t) / q.dur, 0, 1)) : 1; v = v + (q.v - v) * u; } return v; };
@@ -299,7 +350,7 @@
         const speaking = talks.find(([a, b]) => t >= a && t < b), talkO = speaking ? 0.3 + 0.7 * Math.abs(Math.sin((t - speaking[0]) * 17)) : 0;
         Lhead.setAttribute("transform", `translate(${hx.toFixed(1)},${(hy + breath).toFixed(1)}) rotate(${(q.torso + q.head + (speaking ? Math.sin(t * 9) * 1.5 : 0)).toFixed(2)}) translate(${-NX},${-NY})`);
         let ex = faces[0][1]; for (const [tt, ee] of faces) if (t >= tt) ex = ee;
-        const blink = (t * 1000 + x * 13) % 3700 < 110 && ex !== "shout"; drawHead(tn * (dir < 0 ? -1 : 1), ex, talkO, blink, cries.some(([a, b]) => t >= a && t < b));
+        const blink = (t * 1000 + x * 13) % 3700 < 110 && ex !== "shout"; drawHead(tn * (dir < 0 ? -1 : 1), ex, talkO, blink, cries.some(([a, b]) => t >= a && t < b), accK.filter((q2) => t >= q2[0]).pop()[1], markK.some(([a, b]) => t >= a && t < b));
         // cloak: hangs behind, flaps with pose.cape and speed
         if (capeP) { const cf = clamp(q.cape + Math.abs(vel) / 900, 0, 1.4), wv = Math.sin(t * 13) * 10 * cf, back = -cf * 120, lift2 = -cf * 120;
           const sx = (c.sw + 2) * sq; const L = (k2) => `${(-sx - 10 - k2 * 20 + back * k2).toFixed(1)},${(150 + lift2 * k2 + wv * k2).toFixed(1)}`;
