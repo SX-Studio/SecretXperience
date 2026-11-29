@@ -92,7 +92,19 @@ Some viewers come for the anime first, so every episode and Short gives them a r
   19. **End on the payoff word.** No recap after the answer. The only words allowed after it are an unfinished clause that forces the loop.
   20. **No audible seam at the loop.** Music keeps the same level and beat through the last card and across the restart: no fade, drop or silence (the DBZ Shorts cut the music for the truth card, leaving about 0.2 s of near silence before the loop; do not repeat that).
   21. **A reason to rewatch.** Plant one small visual detail early and point at it in the final line, so viewers let the loop run to check.
-  **Results log.** "Someone Is Better Than You" (DBZ, first Short built to rules 1–8), first 12.5 hours: 1.6K views (ranked 1 of 10, past the usual ~1.3K plateau), **57.0% stayed to watch** (baseline 44.7%), **73.1% average viewed** (0:21 of 0:30), 24 likes. One Short and half a day, so a direction, not proof.
+  **Results log (DBZ Shorts, first batch built to rules 1–8, about 13 hours after posting).**
+
+  | Short | Opening line | First frame | Stayed to watch | Avg viewed | Views |
+  |---|---|---|---|---|---|
+  | Number one | "Someone's better than you." | Vegeta and Goku on a podium | 57.0% | 0:21 of 0:30 (73.1%) | 1.6K |
+  | Rival | "Better, or bitter?" | Two Vegetas, gold and purple auras | 53.1% | 0:19 of 0:29 (about 66%) | 1.3K |
+  | Scouter | "You can't stop comparing." | Vegeta alone with a power-level read-out | 46.4% | 0:18 of 0:31 (about 58%) | 1.2K |
+
+  Average 52.2% stayed, against the 44.7% baseline: better, but uneven, and one Short is no better than before. Three Shorts and half a day, so these are leads, not findings:
+  - All three numbers rank the Shorts in the same order, which fits "stayed to watch" driving how far a Short is pushed.
+  - The winner opens on a line that stings personally and shows both rivals, including the most recognisable character, in the first frame.
+  - The weakest opens on a milder statement, shows one character beside a text box, and is the most lecture-like (a theory and a review, no story turn).
+  - For the next batch: a personal sting as the hook, the most recognisable characters together in frame one, story first with at most one study, plus rules 9–21.
   Studio's bands: stayed to watch 40–50% is the normal baseline (we are at 44.7%), 65–75% is highly engaging, 80–85% is top tier and about the ceiling. Average viewed 70–80% is solid; 90–100%+ means people rewatch. First goal: 65%+ stayed, 80%+ viewed.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
