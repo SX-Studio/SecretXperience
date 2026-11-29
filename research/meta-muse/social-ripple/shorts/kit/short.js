@@ -66,7 +66,7 @@
       window.__timelines = window.__timelines || {}; window.__timelines.main = tl;
       const pev = []; for (const { p } of posters) p.lines.forEach((l, i) => pev.push({ type: l.big ? "bigslam" : "slam", at: l.at }));
       const wev = shots.slice(1).filter((s) => Math.abs(s[2] - shots[shots.indexOf(s) - 1][2]) > 600).map((s) => ({ type: "whoosh", at: s[0] }));
-      window.__INK = { events: I.events.concat(pev, wev, cfg.events || []), posterOn: posters.map(({ p }) => p.on), titleOn: cfg.titleOn || null, D, musicDb: cfg.musicDb ?? -21 };
+      window.__INK = { events: I.events.concat(pev, wev, cfg.events || [], cfg.cutSound ? shots.slice(1, -1).map((q) => ({ type: "swish", at: q[0] })) : []), posterOn: posters.map(({ p }) => p.on), titleOn: cfg.titleOn || null, D, musicDb: cfg.musicDb ?? -21, loop: !!cfg.loop };
     };
     return K;
   };

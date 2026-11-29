@@ -5,7 +5,7 @@ from scipy.signal import butter, sosfilt, resample_poly
 ROOT = os.path.abspath(sys.argv[1]) if len(sys.argv) > 1 else os.getcwd(); SR = 48000; rng = np.random.default_rng(8)
 EV = json.load(open(os.path.join(ROOT, "tools/events.json"))); D = EV["D"]; N = int(D * SR) + SR
 src = open(os.path.join(ROOT, "assets/t.js")).read(); DT = json.loads(src.split("window.DT = ")[1].split("; window.DUR")[0])
-db = lambda x: 10 ** (x / 20)
+db = lambda x: 10 ** (x / 20); LOOP = bool(EV.get("loop"))
 bp = lambda x, lo, hi: sosfilt(butter(2, [lo, hi], "band", fs=SR, output="sos"), x)
 lp = lambda x, f: sosfilt(butter(2, f, "low", fs=SR, output="sos"), x)
 def put(buf, x, at, g=0.0, pan=0.0):
@@ -42,10 +42,16 @@ for e in EV["events"]:
     elif ty == "whoosh": put(FOL, whoosh(), at, -22)
     elif ty == "slam": put(FOL, slam(), at, -10)
     elif ty == "bigslam": put(FOL, slam(True), at, -7)
+    elif ty == "riser":
+        n = int(0.7 * SR); t = np.arange(n) / SR; x = rng.standard_normal(n); out_ = np.zeros(n)
+        for k in range(7): seg = slice(k * n // 7, (k + 1) * n // 7); out_[seg] = bp(x, 400 + 700 * k, 1400 + 1100 * k)[seg]
+        put(FOL, out_ * (t / t[-1]) ** 2 * 0.5, max(0, at - 0.7), -20)
 # paper bed: soft room tone with faint paper rustle
 room = lp(rng.standard_normal(N), 900) * 0.02; put(FOL, room, 0, -18)
 # ---- music: soft lo-fi keys, Am F C G at 76 BPM ----
-bpm = 76; beat = 60 / bpm; MUS = np.zeros((N, 2))
+bpm = 76; beat = 60 / bpm
+if LOOP: beat = D / (4 * 4 * max(1, round(D / (4 * 4 * 0.625))))  # whole 4-bar cycles at about 96 BPM so the bed restarts on the beat
+MUS = np.zeros((N, 2))
 def key(f, dur, vel=0.35):
     n = int(dur * SR); t = np.arange(n) / SR
     tone = np.sin(2 * np.pi * f * t) + 0.35 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 3) + 0.12 * np.sin(2 * np.pi * 3 * f * t) * np.exp(-t * 5)
@@ -53,7 +59,7 @@ def key(f, dur, vel=0.35):
 nt = lambda m: 440 * 2 ** ((m - 69) / 12)
 prog = [[57, 60, 64], [53, 57, 60], [48, 52, 55], [55, 59, 62]]; bass = [45, 41, 36, 43]
 t0 = 0.0; bar = 4 * beat; k = 0
-while t0 < D:
+while t0 < D - 1e-6:
     ch = prog[k % 4]
     for b in range(4):
         for i, m in enumerate(ch): put(MUS, key(nt(m + (12 if b % 2 else 0) * (i == 2)), beat * 1.8, 0.16 if b else 0.22), t0 + b * beat + i * 0.012, 0, (i - 1) * 0.3)
@@ -62,11 +68,12 @@ while t0 < D:
 crackle = np.zeros(N); idx = rng.integers(0, N, int(D * 30)); crackle[idx] = rng.uniform(-1, 1, len(idx)); crackle = bp(crackle, 1500, 8000) * 0.6
 MUS[:, 0] += crackle * 0.3; MUS[:, 1] += crackle * 0.3
 # arrangement: in under the open, OUT for the poster card (silence + slams), back for the brain, a final chord on the title
-g = np.ones(N); t_ = np.arange(N) / SR; g *= np.clip(t_ / 1.0, 0, 1)
+g = np.ones(N); t_ = np.arange(N) / SR
+if not LOOP: g *= np.clip(t_ / 1.0, 0, 1)
 P = EV.get("posterOn") or []; P = [P] if P and not isinstance(P[0], list) else P
-for p0, p1 in P:
+for p0, p1 in ([] if LOOP else P):
     g[(t_ >= p0 - 0.25) & (t_ < p1 + 0.3)] = 0; ramp = (t_ >= p1 + 0.3) & (t_ < p1 + 1.3); g[ramp] = np.minimum(g[ramp], t_[ramp] - p1 - 0.3)
-g[t_ > D - 1.5] *= np.clip((D - t_[t_ > D - 1.5]) / 1.5, 0, 1)
+if not LOOP: g[t_ > D - 1.5] *= np.clip((D - t_[t_ > D - 1.5]) / 1.5, 0, 1)
 MUS *= (g * db(EV.get("musicDb", -21)))[:, None]
 if EV.get("titleOn"):
     ti = EV["titleOn"][0]
@@ -76,8 +83,11 @@ VO = np.zeros((N, 2))
 for lid, (st, d) in DT.items():
     a, sr = sf.read(os.path.join(ROOT, "assets/vo", lid + ".wav")); a = a.mean(1) if a.ndim > 1 else a
     if sr != SR: a = resample_poly(a, SR, sr)
+    if LOOP and st < 0.06: nz = np.where(np.abs(a) > 0.012)[0]; a = a[max(0, (nz[0] if len(nz) else 0) - 96):]; st = 0.0  # first word on frame one
     put(VO, a, st, -1)
 v = np.abs(VO).mean(1); e = np.convolve(v, np.ones(int(0.12 * SR)) / int(0.12 * SR), "same"); e = e / (np.percentile(e[e > 1e-4], 90) + 1e-9)
 duck = np.convolve(np.clip(e * 3, 0, 1), np.ones(int(0.3 * SR)) / int(0.3 * SR), "same"); MUS *= db(-7 * duck)[:, None]
-out = (VO + FOL + MUS)[: int(D * SR)]
+full = VO + FOL + MUS; nD = int(D * SR)
+if LOOP: tail = full[nD:]; full[: len(tail)] += tail  # ring-out of the last notes carries over the loop point
+out = full[:nD]
 sf.write(os.path.join(ROOT, "assets/mix_raw.wav"), out.astype(np.float32), SR, subtype="FLOAT"); print("ok peak", round(float(np.abs(out).max()), 3), "len", round(len(out) / SR, 2))

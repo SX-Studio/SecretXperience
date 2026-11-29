@@ -25,10 +25,17 @@
       if (o.sub) { const s2 = el("text", { x, y: y + fs * 1.3, "text-anchor": "middle", "font-family": "Caveat", "font-weight": 700, "font-size": fs * 0.9, fill: INKC }, g); s2.textContent = o.sub; }
       I.fill(ink, g, at, 0.15, { sound: "slap" }); if (o.until != null) ups.push((t) => g.setAttribute("display", t < o.until ? "inline" : "none")); return g; };
     const win = (a, b) => { const w = el("g", {}, ink); ups.push((t) => w.setAttribute("display", t >= a && t < b ? "inline" : "none")); return w; };
+    // centred band hook: black band across the middle of the frame with the spoken hook (1–2 lines) and the anime tag on its lower edge
+    const band = (y0, a, b, tag, o = {}) => { const cy = y0 + (o.dy ?? -190), h = b ? 330 : 220, g = el("g", {}, ink);
+      el("path", { d: `M-200,${cy - h / 2 + 18} L1280,${cy - h / 2 - 18} V${cy + h / 2 - 14} L-200,${cy + h / 2 + 14} Z`, fill: "#0D0D0D" }, g);
+      const t = (txt, y, size, fill) => { const e = el("text", { x: 540, y, "text-anchor": "middle", "font-family": "Anton", "font-size": size, fill, "letter-spacing": 2 }, g); e.textContent = txt; };
+      if (b) { t(a[0], cy - 22, a[1], "#F4EFE6"); t(b[0], cy + 122, b[1], RED); } else t(a[0], cy + a[1] * 0.36, a[1], "#F4EFE6");
+      if (tag) { const ty = cy + h / 2 + 34, tg = el("g", { transform: `rotate(-3 540 ${ty})` }, g); el("rect", { x: 540 - tag.length * 17 - 34, y: ty - 42, width: tag.length * 34 + 68, height: 80, rx: 10, fill: "#F2C230", stroke: INKC, "stroke-width": 5 }, tg); const e = el("text", { x: 540, y: ty + 16, "text-anchor": "middle", "font-family": "Anton", "font-size": 54, fill: "#1E1B2E", "letter-spacing": 3 }, tg); e.textContent = tag; }
+      return g; };
     const swing = (cx, y0, at) => { const top = y0 - 300, fl = y0 + 300; el("path", { d: `M${cx - 330},${fl} L${cx - 230},${top} L${cx - 130},${fl} M${cx + 130},${fl} L${cx + 230},${top} L${cx + 330},${fl} M${cx - 245},${top + 8} H${cx + 245}`, fill: "none", stroke: "#8A5A2B", "stroke-width": 10, "stroke-linecap": "round" }, ink);
       const g = el("g", {}, ink); el("path", { d: `M${cx - 70},${top + 10} V${y0 + 60} M${cx + 70},${top + 10} V${y0 + 60}`, stroke: INKC, "stroke-width": 5 }, g); el("rect", { x: cx - 92, y: y0 + 54, width: 184, height: 22, rx: 4, fill: "#A0703A", stroke: INKC, "stroke-width": 5 }, g);
       const n = mk(g, "naruto", cx, y0 + 60 + 170 * 0.8 - 74 * 0.8 + 4, 0.8, at); n.view(0, "side", 1).key(0, "sit", 0).key(0, { head: 18 }, 0).face(0, "sad");
       ups.push((t) => g.setAttribute("transform", `rotate(${(Math.sin(t * 1.3) * 3).toFixed(2)} ${cx} ${top})`)); return n; };
-    return { F, mk, person, floor, hook, hook2, burst, plate, win, swing, cast, ups, tick: (t) => { cast.forEach((h) => h.update(t)); ups.forEach((u) => u(t)); } };
+    return { F, mk, person, floor, hook, hook2, band, burst, plate, win, swing, cast, ups, tick: (t) => { cast.forEach((h) => h.update(t)); ups.forEach((u) => u(t)); } };
   };
 })();
