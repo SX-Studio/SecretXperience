@@ -50,7 +50,7 @@
   N.ups.push(L.bars(ink, specs)); [["guess", 0, 0.42, INKC], ["real", 1, 0.8, L.GREEN], ["guess", 2, 0.5, INKC], ["real", 3, 0.84, L.GREEN]].forEach(([s, i, f, c]) => L.pop(ink, s, bx[i] + 55, FL4 - 205 - (i % 2 ? 210 : 420) - 16, 44, F("h5", f) + 0.2, c, "Patrick Hand", false));
   L.pop(ink, "ABOUT 2×", 540, Y4 - 480, 130, F("h5", 0.74), RED, "Anton", "bigslam", -3);
   const mo = mk(ink, "mo", 540, FL4, 0.6, S("h6") - 0.1); mo.face(0, "sad").key(0, "slump", 0).face(F("h6", 0.6), "wow").key(F("h6", 0.6), "look", 0.3);
-  L.sign(N.win(0, 1e9), "guessing too dark", 540, FL4 - 420, 520, 96, F("h6", 0.5), { size: 56, rot: -3, fill: "#E3F2D6", color: L.GREEN });
+  L.pop(ink, "GUESSING", 525, Y4 - 250, 48, F("h6", 0.5), INKC, "Anton", false); L.pop(ink, "TOO DARK", 525, Y4 - 180, 54, F("h6", 0.5) + 0.12, RED, "Anton", "pop");
 
   const shots = [[0, 540, Y0 - 120, 1.0], [0.02, 540, Y0 - 150, 1.08], [1.1, 580, Y0 - 300, 1.14, 1],
     [S("h2") - 0.2, 540, Y1 - 120, 1.05], [F("h2", 0.28), 330, Y1 - 300, 1.3, -1], [F("h2", 0.5), 760, Y1 - 60, 1.25, 1], [F("h2", 0.8), 540, Y1 - 140, 1.06, -1],
