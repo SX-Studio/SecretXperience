@@ -35,7 +35,7 @@
     .key(S("y6") - 0.1, { torso: 6, aR: -22, eR: -124, aL: 20, eL: -20 }, 0.25).face(S("y6"), "determined").face(S("u1") - 0.05, "shout").face(E("u1") + 0.1, "smile").hands(E("u1"), "relax", "open")
     .key(tR - 0.3, dodge, 0.01).face(tR - 0.3, "wow").hands(tR - 0.3, "open", "open");
   N.plate(800, Y0 - 1060, "YUJI ITADORI", S("y2") + 0.1, { size: 50, until: S("y3") });
-  N.plate(300, Y0 - 650, "PRINCIPAL MASAMICHI YAGA", W("y3", 2), { size: 38, until: S("y4") });
+  N.plate(300, Y0 - 650, "PRINCIPAL MASAMICHI YAGA", W("y3", 2), { size: 38, until: S("g1") - 0.05 });
   const ca = cathy(1.15), hold = yu.handAt(S("y6") + 0.5, 1, ink);
   N.ups.push((t) => { // Cathy's path: punch at the opening (and the loop), a jab on "He has a point", then caught under Yuji's arm
     if (t < 0.6 || back(t)) { const u = back(t) ? 0 : clamp(t / 0.6, 0, 1); ca.set(560 + 160 * u - 140 * u * u, FL0 - 760 + 40 * u, -20 + 30 * u, "grin"); }
@@ -50,7 +50,7 @@
   const wg = N.win(W("y2", 3), S("y3")); el("ellipse", { cx: 760, cy: Y0 - 860, rx: 250, ry: 120, fill: "#FFFDF6", stroke: INKC, "stroke-width": 5 }, wg); [[620, -720, 22], [590, -670, 13]].forEach(([cx, cy, r]) => el("circle", { cx, cy: Y0 + cy, r, fill: "#FFFDF6", stroke: INKC, "stroke-width": 4 }, wg));
   L.pop(wg, "grandpa's wish:", 760, Y0 - 890, 46, W("y2", 3), L.GREY, "Caveat", false); L.pop(wg, "“HELP OTHERS.”", 760, Y0 - 820, 64, W("y2", 6), RED, "Anton", false);
   // Yaga's line
-  const yl = N.win(S("g1") - 0.05, S("y4") + 0.2); L.pop(yl, "BECAUSE SOMEONE", 420, Y0 - 1000, 92, S("g1"), "#FFFDF6", "Anton", false, -2); L.pop(yl, "TOLD YOU TO?", 420, Y0 - 890, 110, W("g1", 2), RED, "Anton", false, -2);
+  const yl = N.win(S("g1") - 0.05, S("y4") + 0.2); L.pop(yl, "BECAUSE SOMEONE", 420, Y0 - 1000, 92, S("g1"), "#FFFDF6", "Anton", false, -2); L.pop(yl, "TOLD YOU TO?", 420, Y0 - 890, 110, W("g1", 2), "#FF5A4E", "Anton", false, -2);
   // Yuji's answer: the headlock, and his line
   const ul = N.win(S("u1") - 0.05, E("u1") + 0.5); X.radial(S("u1") - 0.05, E("u1") + 0.4, { cx: 600, cy: 700, r0: 330, col: "#7FD8C2", op: 0.6 });
   L.pop(ul, "THE WAY", 600, Y0 - 1010, 120, W("u1", 3), "#FFFDF6", "Anton", false, -3); L.pop(ul, "I LIVED", 600, Y0 - 845, 150, W("u1", 5), RED, "Anton", false, -3);

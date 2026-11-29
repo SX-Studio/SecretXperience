@@ -87,7 +87,7 @@
     [W("j6", 5) - 0.1, 540, FL2 - 420, 1.1, -1], [S("m1") - 0.15, 420, Y3 + 250, 1.12, 1], [tG - 0.5, 620, Y3 - 560, 1.0, -1], [tG + 0.05, wx + 40, wy + 100, 1.3, 2], [W("j7", 5), 700, wy + 160, 1.15],
     [tR, 540, Y0 - 120, 1.0]];
   K.run({ shots, drift: 0.02, glide: 0.45, loop: true, cutSound: true,
-    events: [{ type: "blip", at: 0.0 }, { type: "blip", at: 0.95 }, { type: "blip", at: 1.9, gain: -3 }, { type: "bigslam", at: S("w1") - 0.03 }, { type: "chime", at: W("j6", 4) },
+    events: [{ type: "blip", at: 0.0 }, { type: "blip", at: 0.95 }, { type: "blip", at: 1.9, gain: -3 }, { type: "bigslam", at: E("w1") + 0.04 }, { type: "chime", at: W("j6", 4) },
       { type: "splash", at: tD }, { type: "growl", at: tD + 0.4, gain: -4 }, { type: "glass", at: tG }, { type: "hit", at: tG + 0.01, gain: -6 }, { type: "riser", at: tG - 0.1 }],
     punches: [{ t: S("w1"), z: 1.1 }, { t: W("j6", 7), z: 1.08 }, { t: tG, z: 1.12 }], shakes: [{ t: tG, a: 16 }], extra: (t) => { N.tick(t); X.tick(t); } });
 })();

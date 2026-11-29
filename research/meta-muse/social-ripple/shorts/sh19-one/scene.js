@@ -45,7 +45,7 @@
   L.pop(ink, "EVEN IF IT'S ONLY ONE.", 540, Y1 - 820, 84, W("k2", 18), RED, "Anton", "pop", -2);
   // ---------- B2: Nobara takes it literally — Resonance
   const Y2 = Y(2); el("rect", { x: -300, y: Y2 - 1100, width: 1700, height: 1900, fill: "#3A403C" }, ink);
-  N.plate(540, Y2 - 760, "NOBARA KUGISAKI", W("k3", 0) + 0.1, { size: 54, until: E("n1") + 0.3 });
+  N.plate(540, Y2 - 870, "NOBARA KUGISAKI", W("k3", 0) + 0.1, { size: 54, until: E("n1") + 0.3 });
   const doll = el("g", { opacity: 0 }, ink); el("path", { d: `M540,${Y2 - 360} v300 M440,${Y2 - 260} h200 M540,${Y2 - 60} l-70,120 M540,${Y2 - 60} l70,120`, stroke: "#C9A45A", "stroke-width": 26, "stroke-linecap": "round", fill: "none" }, doll); el("circle", { cx: 540, cy: Y2 - 400, r: 48, fill: "#C9A45A", stroke: INKC, "stroke-width": 4 }, doll);
   for (let i = 0; i < 7; i++) el("path", { d: `M${520 + i * 6},${Y2 - 350} l-6,30`, stroke: "#8A6A30", "stroke-width": 3 }, doll);
   I.fill(ink, doll, W("k3", 5), 0.25, { sound: false });
@@ -56,7 +56,7 @@
     const u = clamp((t - (tHit - 0.18)) / 0.18, 0, 1), a = -80 + 80 * ease(u); bigHam.setAttribute("transform", `translate(${700 - 40 * u},${Y2 - 560}) rotate(${a.toFixed(1)} 0 200) translate(0,-150)`);
     nail.setAttribute("transform", `translate(0,${t >= tHit ? 40 : 0})`); });
   X.impact(tHit, { dur: 0.09, red: true }); X.radial(tHit, S("k4") + 0.5, { cx: 540, cy: 760, r0: 300, col: "#B0102A", op: 0.7 }); X.ring(540, Y2 - 200, tHit, { r: 600, col: "#FFFFFF" });
-  L.pop(N.win(tHit - 0.02, S("k4") + 0.6), "RESONANCE!", 540, Y2 + 180, 130, tHit - 0.02, "#FFFDF6", "Anton", false, -4);
+  L.pop(N.win(tHit - 0.02, S("k4") + 0.6), "RESONANCE!", 540, Y2 - 600, 130, tHit - 0.02, "#FFFDF6", "Anton", false, -4);
   // ---------- B3: kindness, a modest lift
   const Y3 = Y(3), FL3 = Y3 + 300; N.floor(Y3);
   L.pop(ink, "Curry et al., 2018 · 27 experiments, 4,045 people", 540, Y3 - 820, 38, W("k4", 3), L.GREY, "Patrick Hand", false);
