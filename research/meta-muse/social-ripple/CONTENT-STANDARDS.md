@@ -92,6 +92,7 @@ Some viewers come for the anime first, so every episode and Short gives them a r
   19. **End on the payoff word.** No recap after the answer. The only words allowed after it are an unfinished clause that forces the loop.
   20. **No audible seam at the loop.** Music keeps the same level and beat through the last card and across the restart: no fade, drop or silence (the DBZ Shorts cut the music for the truth card, leaving about 0.2 s of near silence before the loop; do not repeat that).
   21. **A reason to rewatch.** Plant one small visual detail early and point at it in the final line, so viewers let the loop run to check.
+  **Results log.** "Someone Is Better Than You" (DBZ, first Short built to rules 1–8), first 12.5 hours: 1.6K views (ranked 1 of 10, past the usual ~1.3K plateau), **57.0% stayed to watch** (baseline 44.7%), **73.1% average viewed** (0:21 of 0:30), 24 likes. One Short and half a day, so a direction, not proof.
   Studio's bands: stayed to watch 40–50% is the normal baseline (we are at 44.7%), 65–75% is highly engaging, 80–85% is top tier and about the ceiling. Average viewed 70–80% is solid; 90–100%+ means people rewatch. First goal: 65%+ stayed, 80%+ viewed.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
