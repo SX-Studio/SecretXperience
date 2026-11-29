@@ -58,6 +58,19 @@ Some viewers come for the anime first, so every episode and Short gives them a r
 - **A burst behind the character** in the opening so they stand out from the paper.
 - Everything is checked against the source first (line, episode, outfit); a wrong catchphrase is worse than none. Lines stay short and are never the lesson itself: the lesson still comes from the research and the crew.
 
+## 6d. Look, move and sound like the anime (user direction, after the Attack on Titan Shorts)
+User's words: "The characters should look and move, sound like their anime reference" (for all future content; nothing already posted is redone).
+The user posted the AoT Shorts and found the characters "don't really look identifiable if their names weren't mentioned". From now on:
+- **The name-covered test.** Cover the name plate: a fan must still know who it is from the first frame. If not, the design isn't done.
+- **Anime proportions, not chibi.** Characters use the hero rig (`shorts-kit/hero.js`): about 6 heads tall, tapered limbs, real hands, so poses read like the show. The crew may stay in their own style.
+- **Likeness lives in the face and the silhouette:** each character gets their own eye shape, iris colour, lids, brows and face shape (not one shared face); hair drawn as the show's clumps with shade and highlight; cel shading; the signature costume gear that defines their outline (for AoT: cropped jacket, harness straps, ODM gear and blade boxes, cloak with the Wings of Freedom).
+- **Motion matches their action shots.** When a character acts, use the show's dynamics: anticipation then a fast strike, speed-line backgrounds, impact frames, smear trails, held poses with a camera push, and each character's own signature move (Levi's reverse-grip spin, Mikasa's blade cross, Eren's ODM swing and shout).
+- **Signature moves the fans know**, acted by the rig with the show's timing: Naruto's ninja run (body leaning forward, arms swept straight back), Goku's Super Saiyan transformation (crouch, scream, aura flare, hair rising and turning gold, ground cracking), Luffy's stretch punch (wind-up, arm shooting out across the frame, snap back), Levi's spin, Mikasa's blade cross, Eren's ODM swing. Build a library of these and reuse them.
+- **Sound effects that match the action:** a whoosh for the ninja run, a rising rumble and burst for a transformation, a rubbery stretch and snap for Luffy, wire zips and blade rings for ODM gear, heavy hits on impact frames. Sounds are made by us (synthesised), never ripped from the show.
+- **They sound like themselves:** a character who speaks an iconic line gets their own voice, chosen to match their type in the show (age, energy, pitch: Eren's raw shout, Levi's flat low calm, Luffy's bright yell), processed for the moment (a shout, an echo, radio crackle). It is a matching voice type, never a copy of the voice actor. Lines stay a few words long; Nia still narrates.
+- **Close-ups for fan moments.** Signature moments get a large head-and-shoulders cut-in, where likeness is strongest.
+- Check every new model sheet against references, and show the user the sheet before a batch uses it.
+
 ## 7. Shorts
 - Hook line under 2 seconds; 20–30 seconds; one idea; last line loops into the first.
 - The referenced anime character in every Short, plus the anime name on screen; each Short voices one thought, and the long video is the full answer.
@@ -136,6 +149,7 @@ Some viewers come for the anime first, so every episode and Short gives them a r
 - [ ] Camera never still; new move at least every ~4 s (1.5–2.5 s in Shorts); punch-ins on key words; push-in on the core truth?
 - [ ] (Shorts) first frame = cover (slab headline + tag); spoken hook = on-screen hook (3–5 words) at frame 0; open loop answered only at the end; change every 2–3 s; gaps trimmed; no exit-signal phrases; last sentence runs into the first; 20–30 s?
 - [ ] Anime characters highlighted: an iconic line, signature pose or moment, and a name plate, all checked against the source?
+- [ ] Name-covered test passed (hero-rig likeness: own face, eyes, hair, gear) and action beats move like the show (anticipation, speed lines, impact frames, signature move)?
 - [ ] No shame or fear-bait; suggestions labelled as ours; care line on heavy topics?
 - [ ] Own drawings only; no official assets; creators credited?
 - [ ] −14 LUFS, captions, upload info in chat, pushed?
