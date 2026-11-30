@@ -120,6 +120,10 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   - The weakest opens on a milder statement, shows one character beside a text box, and is the most lecture-like (a theory and a review, no story turn).
   - For the next batch: a personal sting as the hook, the most recognisable characters together in frame one, story first with at most one study, plus rules 9–21.
   Studio's bands: stayed to watch 40–50% is the normal baseline (we are at 44.7%), 65–75% is highly engaging, 80–85% is top tier and about the ceiling. Average viewed 70–80% is solid; 90–100%+ means people rewatch. First goal: 65%+ stayed, 80%+ viewed.
+  **Results log (2026-11-30, retention curves).** "Someone Is Better Than You" (DBZ, sh13): 2,188 views at 34 h (1.6K at 12 h), 72.9% viewed (0:21 of 0:30). "They're Waiting for You to Ask" (One Piece, sh10, built before the rulebook): about 2.0K views at 37 h, 62.6% viewed (0:16 of 0:26), +1 subscriber. Both kept climbing past the 1.3K pause, so that was the end of the first test round, not a ceiling. Both curves start above 100% (people rewatch the opening). Matched against the timed scripts:
+  - Both lose about a third in the first 3–9 s (right after the hook). The OP Short's hook was one 4-second sentence.
+  - The DBZ curve is **flat at about 66% through the story** (0:09–0:24), then falls to about 45% during the study line near the end (0:21–0:26). The OP curve keeps sliding through its study and its "So they wait…" wrap-up to about 33%.
+  - Lead (two Shorts): the anime story holds people; a long study late in the Short is where they leave. From the next batch: the study is one short line (about 4 s) with a visual payoff, placed inside the story, and the Short ends on the story's payoff and the loop. The JJK batch (studies of 7–9 s) is the comparison.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)
