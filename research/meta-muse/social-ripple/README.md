@@ -20,6 +20,7 @@
 | `SEASON-PLAN.md` | The "everything social" umbrella, the 1,528-result second sweep, and Season 1, with each episode moving one step out in scale |
 | `v2-upgrade/` | **Engine v2** (fuller characters, lit layered sets, life and effects, lip-sync, sound v2), the Danny Why study, 10-year viral-topic research (`results.tsv`), the before/after and the style-test video |
 | `forensics/` | Gemini breakdowns of the two tutorials (`over_*`, `seg_*`) and of three reference films (`ref_*`) |
+| `../ai-video-workflow/WORKFLOW.md` | **Lock, then spend:** the order of work for every piece (script and voice, shot list, grey 3D blockout, style sheets, picture by our engine or by a generator, finish, check), from the Higgsfield + Blender study (2026-12-02). Includes the blockout builder and a 5 s pilot shot |
 
 **References studied:**
 - [Jackson's AI tutorial](https://youtu.be/KuovIUmGS_A)

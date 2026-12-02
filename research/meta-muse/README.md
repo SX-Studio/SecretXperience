@@ -108,6 +108,7 @@ Added 2026-10-20, watched for visuals:
 | rZvF_EWZoHw | Higgsfield Katana clipping and teaser edits for paid clip campaigns (direction ideas; transcript in `transcripts/`, visual report in `watch/out/`) |
 | 2hJsvDSPWYM | Dan Kieft, Seedance full guide (transcript in `transcripts/`; visual report in `watch/out/`, findings in `watch/VISUAL-FINDINGS.md`) |
 | Zo8KaTs0l6k | Dan Kieft, Seedance ultra-realistic video (transcript in `transcripts/`; visual report in `watch/out/`, findings in `watch/VISUAL-FINDINGS.md`) |
+| OiULPvTJ-0E | Higgsfield AI, How To Save AI Credits With Higgsfield + Blender (not watched yet; studied from the presenter's article, see `ai-video-workflow/STUDY-2-BLENDER-PREVIZ.md`) |
 | S_W4OSuh2Aw | Eric Michaud, 6 MORE Repos to Replace Paid Software (assessed hands-on in `tools/TOOLS-ASSESSMENT.md`) |
 | t9MFvSJHLsI | AIpreneur, I Made Insane 3D Motion Graphics With Claude (Free) (notes A) |
 | YLa0g-nMoWU | Moe Alamawi, Claude Replaced Higgsfield with This FREE MCP (fal.ai pay-per-use; notes A) |
@@ -153,6 +154,16 @@ The user wants a new channel making anime scenes reimagined as realistic films. 
 - costs.
 
 `ai-video-workflow/PROMPTER.md` is our reusable prompter for Sora, Seedance, Kling and Veo, with a worked Chase Scene 101 example.
+
+## Blockout-first workflow (Higgsfield + Blender study, 2026-12-02)
+
+`ai-video-workflow/STUDY-2-BLENDER-PREVIZ.md` studies Higgsfield's "How To Save AI Credits With Higgsfield + Blender" (youtu.be/OiULPvTJ-0E): block the scene in 3D with grey boxes, then let Seedance 2.5 re-render that clip from reference sheets. **The video itself is not watched yet** (YouTube blocks the download; a Gemini pass waits on the user's go-ahead). The study rests on the presenter's own companion article, which holds every brief and prompt, plus official pages and our own test.
+
+- `ai-video-workflow/WORKFLOW.md`: our workflow built on it. Stages with a gate each, structure and style kept apart, Route A (our engine) or Route B (generated) per shot, money rules, the two ways to buy generations (fal.ai per second, Higgsfield by subscription) and the pilot.
+- `ai-video-workflow/tools/blockout.py`: builds a blockout clip from a JSON shot spec with headless Blender (`pip install bpy` in a Python 3.13 venv; about 0.6 s per 720×1280 frame on this machine).
+- `ai-video-workflow/pilot-sprint-punch/`: the first blockout (5 s, vertical, one take) with its reviewed generation prompt. Not run; nothing spent.
+
+Open with the user: whether to watch the video through Gemini or from a file they provide, and whether to run the pilot.
 
 ## Social Ripple (new channel, 2026-10-31)
 
