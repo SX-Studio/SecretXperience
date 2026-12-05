@@ -43,7 +43,7 @@
       // camera dynamics: glide between shots (ease), slow push-in drift + gentle sway inside each shot, punch-ins on key words, shake on slams
       const punches = (cfg.punches || []).map((p) => Object.assign({ z: 1.12, dur: 0.9 }, p));
       const shakes = (cfg.shakes || []).concat((cfg.posters || []).flatMap((p) => p.lines.filter((l) => l.big).map((l) => ({ t: l.at, a: 14 }))));
-      const camAt = (t) => { let i = 0; while (i + 1 < shots.length && t >= shots[i + 1][0]) i++; const b = shots[i], a = shots[i - 1] || b, u = i === 0 ? 1 : ease(sm(b[0], b[0] + G, t));
+      const camAt = (t) => { let i = 0; while (i + 1 < shots.length && t >= shots[i + 1][0]) i++; const b = shots[i], a = shots[i - 1] || b, u = i === 0 || b[5] ? 1 : ease(sm(b[0], b[0] + G, t)); // b[5] truthy = hard cut
         let x = a[1] + (b[1] - a[1]) * u, y = a[2] + (b[2] - a[2]) * u, z = a[3] + (b[3] - a[3]) * u, r = (a[4] || 0) + ((b[4] || 0) - (a[4] || 0)) * u;
         const since = Math.max(0, t - b[0]); z *= 1 + Math.min(DRIFT * since, 0.08); x += Math.sin(t * 0.45) * 6; y += Math.cos(t * 0.37) * 4; r += Math.sin(t * 0.3) * 0.25;
         for (const p of punches) { const q = (t - p.t) / p.dur; if (q > 0 && q < 1) { const k = q < 0.25 ? ease(q / 0.25) : 1 - ease((q - 0.25) / 0.75) * 0.6; z *= 1 + (p.z - 1) * k; if (p.x != null) { x += (p.x - x) * 0.35 * k; y += (p.y - y) * 0.35 * k; } } }
