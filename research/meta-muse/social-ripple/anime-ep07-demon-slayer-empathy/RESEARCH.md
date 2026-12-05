@@ -541,3 +541,363 @@ What this means for us: **Giyu is the fan magnet** in this cast (second overall 
 - The fates of Tamayo, Urokodaki, Giyu, Nezuko and Muzan.
 
 Safe to say in a Short: demons used to be people; Tanjiro's sister is a demon; he carries her in a box; he smells feelings.
+
+---
+
+# PART B — Psychology (primary sources)
+
+How each was checked:
+- **Full text read:** Ariely, Kamenica & Prelec 2008 (the copy on the first author's university page); Luchies, Finkel, McNulty & Kumashiro 2010 (the authors' accepted manuscript in the Goldsmiths repository, so page numbers differ from the journal); Witvliet, Ludwig & Vander Laan 2001 (a scanned copy hosted by UC Berkeley's Greater Good Science Center; its text layer is machine-read, so I do not quote the table of means); Axelrod & Hamilton 1981 and Axelrod & Dion 1988 (Axelrod's own university page); Rapoport, Seale & Colman 2015 (open access, PubMed Central).
+- **Key passages of the full text read:** McNulty 2011 and Yeager, Trzesniewski & Dweck 2013 (PubMed Central); Klein et al. 2018, "Many Labs 2" (a co-author's university copy of the manuscript; the abstract and the correspondence-bias section only).
+- **Abstract only:** Axelrod 1980a and 1980b; Nowak & Sigmund 1993; Press & Dyson 2012; **Batson et al. 1997; Batson et al. 1981**; Toi & Batson 1982; Cialdini et al. 1997; McAuliffe et al. 2018 and 2020; Lee & Enright 2019; Rasmussen et al. 2019; Wade et al. 2014; Klimecki et al. 2013 and 2014; Singer & Klimecki 2014; Bruneau & Saxe 2012; Galinsky et al. 2008; Gilbert & Malone 1995; Exline et al. 2008; Judge et al. 2012; Grant & Gino 2010; Chandler & Kapelner 2013; Kosfeld, Neckermann & Yang 2017; Chadi, Jeworrek & Mertins 2017; Bradler et al. 2016; Kosfeld & Neckermann 2011. (According to PubMed for the ones with a PMID in the source list; OpenAlex, arXiv or a repository page for the rest.)
+- **Could not open:**
+  - **Jones & Harris 1967.** Publisher paywall; three course-page copies returned a 403, a login page and a 503. Not worked around. No abstract in OpenAlex.
+  - **The full text of both Batson papers.** The publisher page did not load and a co-author's lab site is gone. Two unofficial copies turned up in search; I did not use them.
+  - The Hope College repository copy of Witvliet 2001 (bot check; I used the Berkeley-hosted copy instead). The MIT repository PDF of Bruneau & Saxe 2012 (rate-limited). The text of the *PNAS* retraction notice mentioned in B1 (403).
+- **Retraction status:** Crossref "updated-by" records and the OpenAlex retraction flag for every DOI in the source list, checked 2026-12-05. **None of the papers this pack relies on is retracted.** One has a correction: Luchies et al. 2010 (two figures printed in each other's place; see B3). **Read the note in B1 about other papers by the same first author.**
+
+**For Shorts:** each study has a **Shorts line**: one sentence with no names or years, stakes first, about four seconds. Full citation goes in the description and as a small on-screen label.
+
+## B1. Ariely, Kamenica & Prelec (2008): "Man's search for meaning: The case of Legos"
+
+- **Citation:** Ariely, D., Kamenica, E., & Prelec, D. (2008). Man's search for meaning: The case of Legos. *Journal of Economic Behavior & Organization, 67*(3–4), 671–677. https://doi.org/10.1016/j.jebo.2008.01.004
+- **CAUTION: two experiments, and the title names the wrong one for us.** The **acknowledgement** test is Experiment 1 and used **sheets of paper**. The **Lego** test is Experiment 2 and is about work being **undone**, not about being noticed.
+- **What the paper means by "meaning" (CONFIRMED):** work is meaningful to the extent that it is recognised and/or has some point. Recognition means another person "acknowledges the completion of the work".
+- **Experiment 1, the paper sheets (CONFIRMED, full text):**
+  - **Who:** 104 MIT students, approached in the student centre, tested one at a time, randomly put in one of three groups: **Acknowledged 35, Ignored 35, Shredded 34**.
+  - **Task:** on a sheet of random letters, find ten places where the letter "s" comes twice in a row. Pay was $0.55 for the first sheet and 5 cents less for each one after. Stop whenever you like.
+  - **Acknowledged:** they wrote their name on each sheet; the experimenter looked it over and filed it. **Ignored:** no name; the experimenter put the sheet on a tall pile without looking. **Shredded:** the experimenter fed it straight into a shredder without looking.
+  - **Result:** average sheets completed **9.03 / 6.77 / 6.34**. Average pay per sheet at which they stopped: **14.85¢ / 26.14¢ / 28.29¢**. Average earnings: $3.01 / $2.60 / $2.42.
+  - Acknowledged versus Ignored: significant (Wilcoxon exact one-sided p < 0.001). **Ignored versus Shredded: no significant difference (p = 0.24).** "Almost half" of the Acknowledged group kept going until the pay reached zero. The authors: people held out for a wage "almost twice as large" when their work was not acknowledged.
+  - No cheating was found in the Acknowledged or Ignored sheets. (Shredded sheets could not be checked.)
+- **Experiment 2, the Lego one (CONFIRMED, full text):** 40 male Harvard undergraduates, 20 per group, built Bionicle Lego figures (40 pieces each) for $2.00 for the first and 11 cents less for each one after. **Meaningful:** finished figures stood on the desk. **Sisyphus:** only two kits, and the experimenter took the last figure apart in front of the builder while he made the next. Result: **10.6 versus 7.2** figures on average ($14.40 versus $11.52), Wilcoxon exact one-sided p = 0.005. Fast builders built many more in the Meaningful group (Spearman 0.838) but not in the Sisyphus group (0.251). In a side study, people asked to predict the result got the direction right and the size about half.
+- **Verbatim (paper):** recognition "does not have to be linked to any financial incentives or to any non-tangible rewards such as praise or appreciation."
+- **Limits:**
+  - Small groups (34–35, and 20) of students at two elite US universities. Experiment 2 was men only. One short session, pennies per sheet.
+  - One-sided tests. The experimenter carried out the treatment in person, so nothing was blind.
+  - "Acknowledged" bundled three things: your name on the sheet, someone looking at it, and it being kept. Being identifiable, or being checked, could explain part of the effect. **Nobody was praised or thanked.**
+  - The outcome is how long people keep working as the pay falls. Not happiness, not quality, not a real job.
+  - I found no direct repeat of Experiment 1.
+- **Work by other teams (abstracts only):**
+  - **Chandler & Kapelner (2013)**, *JEBO* 90, 123–133, https://doi.org/10.1016/j.jebo.2013.03.003: about 2,500 online workers labelling medical images. Told the work helped researchers find tumour cells: more people took part and did more, quality unchanged. Told their work would be thrown away: **quantity unchanged**, quality lower. So the "shredded" drop in output did **not** show up in this setting.
+  - **Chadi, Jeworrek & Mertins (2017)**, *Management Science* 63(6), 1696–1707, https://doi.org/10.1287/mnsc.2016.2426: real employees told that a job they had already done had lost its purpose (a project was cancelled) showed "a strong decline" in effort; giving the work another purpose made up for it.
+  - **Kosfeld, Neckermann & Yang (2017)**, *Economic Inquiry* 55(1), 237–247, https://doi.org/10.1111/ecin.12350: field experiment; more effort when the work had meaning; money worked either way; meaning and recognition "interact negatively" (recognition added less when the work already felt meaningful).
+  - **Recognition itself:** Kosfeld & Neckermann (2011), *AEJ: Microeconomics* 3(3), 86–99, https://doi.org/10.1257/mic.3.3.86: students hired for data entry; a purely symbolic award (a congratulatory card) raised performance "by about 12 percent". Bradler, Dur, Neckermann & Non (2016), *Management Science* 62(11), 3085–3099, https://doi.org/10.1287/mnsc.2015.2291: more than 300 workers on a three-hour data-entry job; unexpected public recognition after two hours raised later performance, and most of the rise came from workers who had **not** been recognised.
+- **CAUTION: the first author's other papers (CONFIRMED in Crossref and OpenAlex, 2026-12-05).**
+  - **This 2008 paper carries no correction, expression of concern or retraction.**
+  - Shu, Mazar, Gino, Ariely & Bazerman (2012), *PNAS*, https://doi.org/10.1073/pnas.1209746109: **retracted** in 2021 (notice https://doi.org/10.1073/pnas.2115397118; According to PubMed, PMID 34518237).
+  - Ariely & Wertenbroch (2002), *Psychological Science*, https://doi.org/10.1111/1467-9280.00441: **retracted** (notice https://doi.org/10.1177/09567976261488042; Wikipedia gives the date as 2 September 2026).
+  - Expressions of concern: Heyman & Ariely (2004), *Psychological Science*, https://doi.org/10.1111/j.0956-7976.2004.00757.x; Mazar, Amir & Ariely (2008), *Journal of Marketing Research*, https://doi.org/10.1509/jmkr.45.6.633.
+  - Secondary (Wikipedia's article on Ariely): the 2012 paper was found to rest on falsified data; Ariely has said a university investigation found no evidence that he knowingly used fake data. I did not read the notices themselves.
+  - **What to do with this (ours):** the study can be used, with all three authors on the label. Expect a comment about the first author. If the channel would rather not lead a Short with it, the nearest swap-ins are the recognition and meaning experiments above; each needs a full read first, and none shows "ignored is nearly as bad as shredded".
+- **Safe wording:** "In one small experiment, students were paid a little less for each sheet of a dull task. When someone looked each sheet over and filed it, they did about nine. When the sheet was ignored, under seven. When it was shredded in front of them, about six. Being ignored was nearly as bad as being shredded."
+- **Shorts line:** *"In one experiment, ignored work made people quit almost as fast as shredded work."*
+  - On-screen label: "Ariely, Kamenica & Prelec, 2008, J. Econ. Behav. Organ. · 104 students · sheets done: 9.0 seen / 6.8 ignored / 6.3 shredded".
+- **Common misreports:**
+  - "The Lego study showed people need acknowledgement." The acknowledgement result is the paper-sheet experiment.
+  - "Praise makes people work harder." No one was praised. A look and a filing was the whole treatment.
+  - "Ignoring work is exactly as bad as destroying it." The two did not differ significantly in a small sample. That is not proof they are equal.
+  - "People work for meaning, not money." Pay still mattered: everyone stopped at some price.
+
+## B2. Axelrod's computer tournaments (1980a, 1980b; Axelrod & Hamilton 1981)
+
+- **Citations:**
+  - Axelrod, R. (1980a). Effective choice in the Prisoner's Dilemma. *Journal of Conflict Resolution, 24*(1), 3–25. https://doi.org/10.1177/002200278002400101 (**abstract only**)
+  - Axelrod, R. (1980b). More effective choice in the Prisoner's Dilemma. *Journal of Conflict Resolution, 24*(3), 379–403. https://doi.org/10.1177/002200278002400301 (**abstract only**)
+  - Axelrod, R., & Hamilton, W. D. (1981). The evolution of cooperation. *Science, 211*(4489), 1390–1396. https://doi.org/10.1126/science.7466396 (PMID 7466396). **Full text read.** This paper retells both tournaments.
+- **What it was (CONFIRMED): a tournament between computer programs, not an experiment on people.** Each program played a repeated "Prisoner's Dilemma" against every other. On each move both sides choose to cooperate or to defect. Points per move: both cooperate, 3 each; both defect, 1 each; one defects alone, 5 for the defector and 0 for the other.
+- **Round 1 (CONFIRMED; scores from Rapoport, Seale & Colman 2015, full text):** 14 programs sent in by invited game theorists from psychology, political science, economics, sociology and mathematics, plus one that played at random. Every program met every other, a copy of itself and the random one, 200 moves a game. Winner on average points: **TIT FOR TAT**, the simplest entry, sent in by Anatol Rapoport. It cooperates on the first move, then copies whatever the other side did last. Average scores: **504** for TIT FOR TAT; then 500, 486, 482, 481, 478, 473, 472; then a gap down to 401, 391, 328, 304, 301, 282, and the random program last on 276. (Two sides always cooperating would score 600; always defecting, 200.) **The top eight were all "nice"; none of the bottom seven was.**
+- **Round 2 (CONFIRMED):** **62 entries from six countries**, from people who had seen the first results: mostly computer hobbyists, plus professors from several fields. The length of each game was made uncertain (about 200 moves on average). Rapoport sent TIT FOR TAT again. "It won again" (Axelrod & Hamilton).
+- **What "nice" means (CONFIRMED, verbatim):** a nice strategy is one "which will never be the first to defect". It is a technical label, not a personality.
+- **Why it won, according to the authors (CONFIRMED):** three features. It was never the first to defect. It was "provocable into retaliation" when the other side defected. And it was forgiving after one act of retaliation. The 1980b abstract draws the same three lessons.
+- **Verbatim (1980b abstract):** "The winning rule was once again TIT FOR TAT".
+- **Limits and later work:**
+  - **TIT FOR TAT never outscored a single opponent.** It cannot: it only defects after the other side has. In round 1 it had zero head-to-head wins, and ranked by wins it comes last of the 15. It won on **total points**, by drawing cooperation out of the others (Rapoport, Seale & Colman 2015, *PLoS ONE* 10(7), e0134128, https://doi.org/10.1371/journal.pone.0134128; full text). **CAUTION:** that paper's first author is **Amnon** Rapoport, not the **Anatol** Rapoport who entered TIT FOR TAT.
+  - **The win depends on the set-up (same paper).** Re-running round 1 as every possible two-stage tournament (756,756 ways), TIT FOR TAT won 11.0% of them; two other nice programs won 30.0% and 24.8%. Among the eight nice programs alone it tied for last. Two not-nice "kingmaker" programs decided the order at the top. Ranking by points and ranking by wins barely agree (rank correlation −.10 in round 1; −.45 in a 2004 tournament of 223 programs with noise).
+  - **Mistakes hurt it.** Noise (a move sent or read wrongly) "severely undercuts" strategies that reciprocate: with any noise at all, two TIT FOR TAT players end up in the long run scoring like two players who choose at random (a result the review credits to Molander). With a 1% error rate TIT FOR TAT still came first in one re-run of round 1; with 10% it finished **sixth of 21** (Axelrod & Dion 1988, *Science* 242(4884), 1385–1390, https://doi.org/10.1126/science.242.4884.1385; full text). The suggested fix is some extra generosity: sometimes cooperating even after the other side has defected.
+  - **Other rules can do better in evolving populations.** "Win-stay, lose-shift" outperformed TIT FOR TAT in simulations because it corrects mistakes and takes advantage of programs that always cooperate (Nowak & Sigmund 1993, *Nature* 364, 56–58, https://doi.org/10.1038/364056a0; abstract only, According to PubMed).
+  - **"Extortion" strategies exist** that can force an unfair share out of an opponent who adapts (Press & Dyson 2012, *PNAS* 109(26), 10409–10413, https://doi.org/10.1073/pnas.1206569109; abstract only, According to PubMed).
+  - **It is a model.** Fixed payoffs, the same partner again and again, no feelings, no way to walk away. It says nothing direct about human kindness, one-off meetings or abuse.
+  - Not checked: Axelrod's 1984 book; Wu & Axelrod 1995 on noise; Stewart & Plotkin on later strategies.
+- **Safe wording:** "In a famous pair of computer tournaments, the simplest program won both times. It never attacked first. It hit back at once when attacked. Then it let it go. It never beat any single opponent; it won because programs did well when they dealt with it."
+- **Shorts line:** *"In a famous computer tournament, the winning strategy never struck first and always struck back."*
+  - On-screen label: "Axelrod, 1980, J. Conflict Resolution · computer tournament · 14 programs, then 62".
+- **Common misreports:**
+  - "Science proved nice guys finish first." Programs, not people; and "nice" only means not attacking first.
+  - "Tit for tat is the best strategy." Best on points in those two tournaments. Not with noise, and not in every format.
+  - "The winner was the kindest." It retaliated every single time, at once.
+  - "It beat everyone." It beat no one head to head.
+
+## B3. Luchies, Finkel, McNulty & Kumashiro (2010): "The doormat effect"
+
+- **Citation:** Luchies, L. B., Finkel, E. J., McNulty, J. K., & Kumashiro, M. (2010). The doormat effect: When forgiving erodes self-respect and self-concept clarity. *JPSP, 98*(5), 734–749. https://doi.org/10.1037/a0017838 (PMID 20438221). Read as the authors' accepted manuscript.
+- **Correction (CONFIRMED, notice abstract via OpenAlex):** *JPSP* 99(1), 119, https://doi.org/10.1037/a0020156. The graphs in Figure 2 and Figure 3 were switched. No numbers changed.
+- **The claim tested (abstract, CONFIRMED):** forgiving raises self-respect and "self-concept clarity" (a clear sense of who you are) when the person who hurt you signals that you will be "safe and valued", and lowers them when that person does not.
+- **Four studies (CONFIRMED, manuscript):**
+  1. **72 newlywed couples (144 people), Ohio, about five years.** Self-respect measured every 6–8 months. Forgiveness × spouse's agreeableness × time: β = .09, t(297) = 2.65, p = .009. Very forgiving people with a **less agreeable** spouse: self-respect **fell** over time (β = −.13, p = .05). With a more agreeable spouse it rose, just short of significance (β = .12, p = .07). Correlational.
+  2. **Experiment, 49 students (44 analysed).** Each recalled a real, unresolved hurt by someone close. A fake reaction-time "test" told them they had, or had not, forgiven; they were also led to see the offender's amends as strong or weak. **Self-respect: the predicted interaction was not significant** (F(1, 43) = 1.04, p = .31). Self-concept clarity: significant (F(1, 43) = 6.50, p = .02); "forgave + weak amends" scored lower than "not forgiven + weak amends" (5.40 versus 7.45, p = .04). The manipulation checks were only marginal (p = .07 and .10).
+  3. **247 students imagined** a partner's betrayal. With **no amends**, imagined forgiving meant lower expected self-respect (3.34 versus 4.50) and clarity (3.69 versus 4.65), both p = .001. With amends, the boost was not significant.
+  4. **69 first-year students in dating relationships (58 analysed), 14 reports over six months.** Effects showed up only for very upsetting betrayals. There, the "doormat" slopes were **not significant** (self-respect β = −.05, p = .59; clarity β = −.13, p = .22). The boost when the partner made strong amends was (clarity β = .27, p = .01).
+- **The authors' pooled test (Studies 2–4):** doormat effect β = −.21 (self-respect) and −.25 (clarity), both p < .001; boost with amends β = .14 and .17. Their own summary: all 14 simple effects pointed the predicted way, "but not all of them achieved statistical significance".
+- **Verbatim (abstract):** "under some circumstances, forgiveness negatively impacts the self."
+- **Limits:** self-report only; US samples; close, ongoing relationships only (the authors say it may not apply to strangers); two small studies (44 and 58 people); one study used false feedback and one an imagined scenario; the pooled test combines the authors' own studies. **It is about forgiving, not about kindness in general.** I found no independent replication (**VERIFY**).
+- **Related, same lab, same couples:** McNulty 2011 (B4): partners of more forgiving spouses kept up their aggression.
+- **Safe wording:** "In studies of couples, forgiving a partner who made things right went with more self-respect. Forgiving a partner who didn't went with less. The pattern was clear when the studies were pooled, though not in every single one."
+- **Shorts line (long video rather than a Short):** *"Researchers call it the doormat effect: keep forgiving someone who never makes it right, and your self-respect drops."*
+  - On-screen label: "Luchies et al., 2010, JPSP · 4 studies, couples and students".
+- **Common misreports:**
+  - "Forgiving makes you a doormat." Only when the other person gives no sign that you are safe and valued. With amends, forgiving went with *more* self-respect.
+  - "Being nice lowers your self-esteem." The studies measured forgiving a specific hurt, not niceness.
+  - Citing the experiment (Study 2) for self-respect. That result was not significant.
+
+## B4. Witvliet, Ludwig & Vander Laan (2001), and what forgiveness research can carry
+
+- **Citation:** Witvliet, C. V. O., Ludwig, T. E., & Vander Laan, K. L. (2001). Granting forgiveness or harboring grudges: Implications for emotion, physiology, and health. *Psychological Science, 12*(2), 117–123. https://doi.org/10.1111/1467-9280.00320 (PMID 11340919). Full text read.
+- **Design (CONFIRMED):**
+  - **Who:** 72 introductory psychology students at a US college (the authors were at Hope College, Michigan). One dropped out; **71 analysed (36 men, 35 women)**; blood pressure for 69.
+  - **What they did:** one two-hour session. Each named a real person who had hurt them (friends, partners, parents, siblings; betrayals, rejections, lies, insults). Then, on cue, they **imagined** four ways of responding to that person, eight times each, in mixed order.
+  - **Two "unforgiving" responses:** rehearsing the hurt; holding a grudge.
+  - **Two "forgiving" responses:** **empathising**, which the paper defines as thinking of the offender's humanity instead of defining the person only by the offence, and trying to understand what may have led to it; and granting forgiveness.
+  - **Timing:** each trial was 8 seconds of relaxing, **16 seconds of imagining**, 8 seconds of relaxing.
+- **Measured:** brow-muscle tension, skin conductance (sweat), heart rate, blood pressure; and ratings of feeling negative, stirred up, angry, sad and in control.
+- **Results (CONFIRMED):**
+  - During unforgiving imagery people felt far more negative, stirred up, angry and sad, and less in control (for example anger F(1, 70) = 466.56; control F(1, 70) = 81.02; all p < .001).
+  - Brow tension, skin conductance and heart rate were all higher during unforgiving imagery (F(1, 70) = 14.43, 14.58 and 34.94; all p < .001), and stayed higher in the relaxing period afterwards.
+  - Blood pressure rose more during unforgiving imagery (F(1, 68) = 8.98, p < .01) but did not differ afterwards (p = .668).
+  - **Empathising did as well as forgiving.** Footnote 1: physiology "did not differ" between the empathy and forgiveness conditions, nor between the hurt and grudge conditions, while each forgiving condition differed from each unforgiving one (for blood pressure against the grudge condition, only marginally).
+  - Whether the offender had apologised, how bad the offence was, and the participant's sex made no difference to the physiology.
+- **Verbatim (paper):** "it is unlikely that the brief unforgiving trials in this study would have a clinically significant effect on health".
+- **The authors' definition of forgiving:** it still holds the offender responsible. It is not condoning, excusing or forgetting.
+- **Limits:** seconds of imagined responses in one session; 71 students at one college; everyone did every condition and could tell what each was for, so expectations may play a part; **no health outcome was measured**. The paper offers its results as "possible mechanisms" by which **chronic** grudges might affect health. It does not show that they do.
+- **The bigger picture (abstracts only, According to PubMed):**
+  - **Lee & Enright (2019)**, *Psychology & Health* 34(5), 626–643, https://doi.org/10.1080/08870446.2018.1554185: 128 studies, N = 58,531. Forgiving others and physical health: **r = 0.14** (95% CI 0.11–0.17). The authors: "the results are correlational".
+  - **Rasmussen, Stackhouse, Boon, Comstock & Ross (2019)**, *Psychology & Health* 34(5), 515–534, https://doi.org/10.1080/08870446.2018.1545906: 103 samples, N = 26,043. A reliable link, stronger for mental than for physical health.
+  - **Wade, Hoyt, Kidwell & Worthington (2014)**, *JCCP* 82(1), 154–170, https://doi.org/10.1037/a0035268: 53 effect sizes, N = 2,323. People given forgiveness-focused therapy forgave more than untreated people (Δ = 0.56, CI 0.43–0.68) and more than people given other treatments (0.45), with less depression and anxiety. That is therapy over time, not a decision to forgive on the spot.
+- **Where forgiving backfires:**
+  - **McNulty (2011)**, The dark side of forgiveness: The tendency to forgive predicts continued psychological and physical aggression in marriage. *PSPB* 37(6), 770–783, https://doi.org/10.1177/0146167211407077 (PMID 21558557; key passages read, According to PubMed Central PMC4112745). 72 newlywed couples in Ohio over four years. Partners of **less** forgiving spouses reported **falling** psychological and physical aggression (B = −0.54 and −0.23, both p < .01). Partners of **more** forgiving spouses reported aggression that **stayed level** (B = −0.06 and 0.04, not significant). Correlational; one sample; the sample description matches Study 1 of B3, so it is not independent of that paper. Abstract: "forgiveness is not a panacea".
+  - Luchies et al. 2010 (B3).
+- **Safe wording:** "When students spent sixteen seconds picturing someone who'd hurt them as a whole person, instead of replaying the hurt, their heart rate and tension stayed lower and they felt more in control. Picturing the person as human worked as well as picturing forgiving them. That is a lab snapshot, not a health study."
+- **Shorts line:** *"In a lab, seeing the person who hurt them as human kept students as calm as forgiving did."*
+  - On-screen label: "Witvliet, Ludwig & Vander Laan, 2001, Psychological Science · 71 students · 16 seconds of imagining".
+- **Common misreports:**
+  - "Holding a grudge damages your heart." Not measured. Seconds of imagery; the authors say a clinical effect from that is unlikely.
+  - "Forgiveness is good for your health." Across 128 studies the link is small (r = 0.14) and correlational.
+  - "You have to forgive to feel better." In this study, seeing the person as human did the same job. In two couple studies, forgiving without amends went badly.
+  - Using it for someone who is still being hurt. Every participant was recalling a past hurt in a safe room.
+
+## B5. Batson's empathy work (1997 and 1981)
+
+- **Citations:**
+  - Batson, C. D., Polycarpou, M. P., Harmon-Jones, E., Imhoff, H. J., Mitchener, E. C., Bednar, L. L., Klein, T. R., & Highberger, L. (1997). Empathy and attitudes: Can feeling for a member of a stigmatized group improve feelings toward the group? *JPSP, 72*(1), 105–118. https://doi.org/10.1037/0022-3514.72.1.105 (PMID 9008376). **Abstract only.**
+  - Batson, C. D., Duncan, B. D., Ackerman, P., Buckley, T., & Birch, K. (1981). Is empathic emotion a source of altruistic motivation? *JPSP, 40*(2), 290–302. https://doi.org/10.1037/0022-3514.40.2.290. **Abstract only** (via OpenAlex).
+- **1997 (abstract, CONFIRMED):** three experiments. Getting people to feel empathy for one young woman with AIDS (Experiment 1) or one homeless man (Experiment 2) led to more positive attitudes toward people with AIDS, or homeless people, as a group. **Experiment 3** tested the limit with **convicted murderers**, measuring attitudes straight away and again one to two weeks later.
+- **Verbatim (1997 abstract):** "only weak evidence of improved attitudes toward murderers immediately but strong evidence of improved attitudes 1-2 weeks later."
+- **VERIFY: everything else about Experiment 3.** How many people, who they were, what they listened to, how empathy was brought about, how the later measure was taken, and every number. One catalogue page (secondary) says the participants were female college students asked to imagine the life and feelings of the target. I could not check that against the paper.
+- **1981 (abstract, CONFIRMED):** two experiments. Participants watched "another female undergraduate" receive electric shocks and could help by taking the remaining shocks themselves. Empathy (low or high) was crossed with how easy it was to leave without helping (easy or hard). With low empathy, people helped less when leaving was easy. With high empathy, people helped whether leaving was easy or not. The authors read this as empathy producing a wish to help the other person, not just to end one's own discomfort.
+- **VERIFY: the 1981 details.** Sample sizes, how empathy was manipulated in each experiment, the victim's name, the helping percentages.
+- **CAUTION: Wikipedia has the wrong scenario.** Its "Empathy-altruism" article describes the 1981 study as a radio interview with a student who has broken legs, with "imagine her feelings" instructions. That does not match the 1981 abstract (shocks). The observe-versus-imagine instructions are the method of a different paper, Toi & Batson (1982), *JPSP* 43(2), 281–292, https://doi.org/10.1037/0022-3514.43.2.281 (abstract). Do not copy the Wikipedia description.
+- **The debate (abstracts only):**
+  - **Cialdini, Brown, Lewis, Luce & Neuberg (1997)**, *JPSP* 73(3), 481–494, https://doi.org/10.1037/0022-3514.73.3.481 (PMID 9294898): in three studies the effect of empathic concern on willingness to help "was eliminated" once "oneness" (feeling the other is part of you) was taken into account. Their reading: helping under empathy is not purely selfless.
+  - **McAuliffe, Forster, Philippe & McCullough (2018)**, *Emotion* 18(4), 493–506, https://doi.org/10.1037/emo0000375: preregistered, large online study. "Imagine how they feel" instructions "did not clearly increase" empathic concern; "remain objective" instructions "unequivocally reduced" it. Empathic concern still predicted how good the support was that people gave.
+  - **McAuliffe, Carter, Berhane, Snihur & McCullough (2020)**, *PSPR* 24(2), 141–162, https://doi.org/10.1177/1088868319887599: a meta-analysis with the same conclusion. "Remain objective" lowers empathic concern; "imagine" does not significantly raise it.
+  - **So what:** the classic design works mostly by **switching empathy off** in the comparison group. "Imagining their feelings makes you care more" is not what the pooled evidence shows. "Being told to stay detached makes you care less" is.
+- **Limits:** all of the above; plus, in the 1997 work the listeners were bystanders, not people the target had hurt, and the outcome is an attitude toward a **group** after hearing **one member's** story.
+- **Fit:** a good match for what the show does to its audience (one demon's story softens the viewer toward demons). A poor match for the viewer's thought "they hurt **me**".
+- **Safe wording (long video only):** "In a classic set of experiments, hearing one person's story with an open mind improved attitudes toward that person's whole group. With convicted murderers the shift was weak at first and clear a week or two later. The listeners were students, not victims."
+- **Shorts line:** none until someone has read the paper.
+- **Common misreports:**
+  - "Empathy makes you forgive murderers." Attitudes toward a group shifted. Nobody forgave anyone, and the immediate effect was weak.
+  - "Batson proved pure altruism exists." It has been contested for decades (see Cialdini et al.).
+  - Quoting percentages for the 1981 shock study from a textbook or from memory.
+
+## B6. Jones & Harris (1967) and the correspondence bias
+
+- **Citation:** Jones, E. E., & Harris, V. A. (1967). The attribution of attitudes. *Journal of Experimental Social Psychology, 3*(1), 1–24. https://doi.org/10.1016/0022-1031(67)90034-0. **Could not open; no abstract available to me.**
+- **Secondary only (a teaching handout as summarised in search results; VERIFY against the paper):** readers judged the true attitude of the writer of an essay about Castro's Cuba, on a scale from 10 to 70. Pro-Castro essay, writer chose the side: about 59.6. Anti-Castro, chose: about 17.4. Pro-Castro, side **assigned**: about 44.1. Anti-Castro, assigned: about 22.9. So the gap shrank from about 42 points to about 21 when readers knew the side had been assigned, and did not vanish. Sample sizes: **VERIFY**.
+- **The bias, defined (abstract, CONFIRMED):** Gilbert, D. T., & Malone, P. S. (1995). The correspondence bias. *Psychological Bulletin, 117*(1), 21–38. https://doi.org/10.1037/0033-2909.117.1.21 (PMID 7870861). It is "the tendency to draw inferences about a person's unique and enduring dispositions from behaviors that can be entirely explained by the situations in which they occur."
+- **A large modern replication (CONFIRMED, manuscript text):** Many Labs 2 (Klein et al. 2018, *Advances in Methods and Practices in Psychological Science* 1(4), 443–490, https://doi.org/10.1177/2515245918810225) re-ran an essay design of this kind, taken from Miyamoto & Kitayama (2002), *JPSP* 83(5), 1239–1248, https://doi.org/10.1037/0022-3514.83.5.1239: an essay for or against the death penalty, with readers told the writer had been assigned the side. **N = 7,197** in samples around the world. Readers still rated the writer's real attitude as matching the essay (10.98 versus 4.45; **d = 1.82**, 95% CI 1.76–1.87). The original study had found it weaker in Japan (d = 0.53 in 49 Japanese students, against 1.75 in 58 Americans).
+- **Limits:** it is about judging **essay writers**. It does not show that people who hurt you "didn't mean it", and it must never be used to tell someone that the person hurting them is a victim of circumstances. The size varies with culture.
+- **Fit:** weak for Short 3. At most one line in a long video about how fast we turn an act into a character ("monster").
+- **Shorts line:** none. Not for a Short.
+- **Common misreports:**
+  - "The fundamental attribution error means behaviour is caused by situations." It says we **under-weight** situations, not that character counts for nothing.
+  - Quoting the Castro numbers without the paper in hand.
+
+## B7. Lower-priority studies (a paragraph each)
+
+**Yeager, Trzesniewski & Dweck (2013): "people can change"**
+- **Citation:** Yeager, D. S., Trzesniewski, K. H., & Dweck, C. S. (2013). An implicit theories of personality intervention reduces adolescent aggression in response to victimization and exclusion. *Child Development, 84*(3), 970–988. https://doi.org/10.1111/cdev.12003 (PMID 23106262). Key passages read (According to PubMed Central, PMC3660787).
+- **Findings (CONFIRMED, passages read):** a randomised field experiment in one large, mixed high school in the San Francisco Bay Area. 246 ninth- and tenth-graders (230 analysed) got six class sessions teaching that **people can change**, or six sessions of coping skills, or nothing. Four weeks later a **subsample** did a behaviour test (111 took part, **92 analysed**). Each was left out of an online ball-tossing game by what they thought were two peers, and could then give hot sauce to the peer who had shut them out. The two control groups together gave 40.65 g. The "people can change" group gave **24.89 g, "almost 40% less"** (b = −15.19, t(88) = −2.13, p < .05, d = .47). They also wrote far more friendly notes (the paper says prosocial behaviour rose "by over 300%"). Teachers reported fewer conduct problems three months on.
+- **Limits:** one school; 92 teenagers in the behaviour test; hot sauce is a mild stand-in for aggression; the lessons had many parts, so it is unclear which did the work; against the no-treatment group **alone** the difference was only marginal (p = .09). The authors developed the theory being tested.
+- **Fit:** the closest match in this pack to Tanjiro's "they used to be human", and it is in teenagers. **Care flag:** "people can change" must never become "wait for the person hurting you to change".
+- **Shorts line (swap-in for Short 3):** *"Teens taught that people can change took almost forty percent less revenge on a classmate who shut them out."*
+  - On-screen label: "Yeager, Trzesniewski & Dweck, 2013, Child Development · 92 teens tested, one school".
+
+**Klimecki, Leiberg, Lamm & Singer (2013); Klimecki, Leiberg, Ricard & Singer (2014); Singer & Klimecki (2014): empathy versus compassion**
+- **Citations:** *Cerebral Cortex* 23(7), 1552–1561, https://doi.org/10.1093/cercor/bhs142 (PMID 22661409). *Social Cognitive and Affective Neuroscience* 9(6), 873–879, https://doi.org/10.1093/scan/nst060 (PMID 23576808). *Current Biology* 24(18), R875–R878, https://doi.org/10.1016/j.cub.2014.06.054 (PMID 25247366). **Abstracts only**, According to PubMed.
+- **Findings (abstracts, CONFIRMED):** in the 2013 study, adults watching videos of people in distress felt bad and showed "empathy for pain" brain activity; after compassion training (against a memory-training control group) they reported more positive feeling even while watching distress. In the 2014 study, training people to **feel with** others' pain **increased** their negative feeling; later compassion training reversed that and raised positive feeling. The authors suggest compassion "may reflect a new coping strategy to overcome empathic distress". The 2014 primer separates empathy (feeling *with* someone) from compassion (warm concern *for* them).
+- **Limits:** small brain-scan training studies; sample sizes not in the abstracts (**VERIFY**); never narrate as "your brain lights up".
+- **Fit:** a useful distinction for the long video. Tanjiro does not drown in the demon's pain; he feels *for* it and still acts.
+
+**Bruneau & Saxe (2012): being heard**
+- **Citation:** Bruneau, E. G., & Saxe, R. (2012). The power of being heard: The benefits of "perspective-giving" in the context of intergroup conflict. *Journal of Experimental Social Psychology, 48*(4), 855–866. https://doi.org/10.1016/j.jesp.2012.02.017. **Abstract only** (MIT repository page).
+- **Findings (abstract):** short, structured video-and-text exchanges between Mexican immigrants and White Americans in Arizona, and between Palestinians and Israelis. One person wrote about the hardships of life in their group ("perspective-giving"); the other summarised it back ("perspective-taking"). Attitudes toward the other group improved more for the **less powerful** groups after **being heard**, and more for the more powerful groups after taking the other's perspective. For Palestinians, writing the same essay with nobody answering did nothing.
+- **Limits:** sample sizes and how long the effects lasted are not in the abstract (**VERIFY**).
+- **Fit:** supports Short 2 (being heard matters). A warning for Short 3: the side with less power gains from **being heard**, not from being told to see the other side's view.
+
+**Galinsky, Maddux, Gilin & White (2008): understanding beats feeling sorry**
+- **Citation:** Why it pays to get inside the head of your opponent: The differential effects of perspective taking and empathy in negotiations. *Psychological Science, 19*(4), 378–384. https://doi.org/10.1111/j.1467-9280.2008.02096.x (PMID 18399891). **Abstract only**, According to PubMed.
+- **Findings (abstract):** three negotiation studies. Thinking about what the other side **wants** (perspective taking) helped people find hidden deals and gain more. Feeling **for** the other side (empathy) "did not prove nearly as advantageous and at times was detrimental".
+- **Fit:** supports "understand them", not "feel sorry for them". Negotiation tasks, not hurt.
+
+**Exline, Baumeister, Zell, Kraft & Witvliet (2008): "I could have done that too"**
+- **Citation:** Not so innocent: Does seeing one's own capability for wrongdoing predict forgiveness? *JPSP, 94*(3), 495–515. https://doi.org/10.1037/0022-3514.94.3.495. **Abstract only** (OpenAlex).
+- **Findings (abstract):** across seven studies, people were more forgiving toward offenders when they saw themselves as capable of similar offences. It worked through seeing the offence as less severe, more empathic understanding, and feeling similar to the offender. Stronger in men.
+- **Fit:** the nearest study to Tanjiro's reason in the creed (demons were human, the same as him). It is about forgiving, so long video only, with B3 and B4's warnings beside it.
+
+**Judge, Livingston & Hurst (2012): honest counter-evidence for Short 1**
+- **Citation:** Do nice guys—and gals—really finish last? The joint effects of sex and agreeableness on income. *JPSP, 102*(2), 390–407. https://doi.org/10.1037/a0026021. **Abstract only** (OpenAlex).
+- **Findings (abstract):** in four studies, more agreeable people earned less, and the link was "significantly more negative for men". An experiment pointed to "backlash against agreeable men". No numbers in the abstract.
+- **Fit:** the "too nice" worry is not baseless when the scoreboard is pay. Say so once in the long video.
+
+**Grant & Gino (2010): being thanked**
+- **Citation:** A little thanks goes a long way: Explaining why gratitude expressions motivate prosocial behavior. *JPSP, 98*(6), 946–955. https://doi.org/10.1037/a0017935. **Abstract only** (OpenAlex).
+- **Findings (abstract):** four experiments. Being thanked made helpers help more, including helping someone new. In a field experiment a manager's thanks raised the number of calls made by university fundraisers. The route was feeling socially valued. No numbers in the abstract.
+- **CAUTION:** the second author is also an author of the retracted 2012 *PNAS* paper in B1. No notice on this 2010 paper showed up in OpenAlex. **Not recommended as a lead.**
+
+---
+
+## How the science lines up with the story
+
+Three lessons. Each has one core truth, the beat that mirrors it, the support, and what not to claim.
+
+### Lesson 1 — Kindness isn't the weakness; having no line is
+
+- **Core truth:** *Kind and firm beats kind or firm.*
+- **Why it matters to the viewer:** people who get called "too nice" usually hear two bad options: stay soft and get walked on, or harden up and lose themselves. The show and the evidence both point to a third.
+- **Anime beat:** Giyu shouts at a begging boy that grovelling protects no one (Ep 1). Urokodaki thinks the boy is too kind to make it (Ep 2). Two years later the same boy ends the Hand Demon in one stroke and then holds its hand (Eps 4–5). Nothing about his kindness changed. What he added was the stroke.
+- **Support:** Axelrod's tournaments (B2): the rule that won never struck first and always struck back. For people: the doormat effect (B3), where forgiving with no sign of safety went with falling self-respect, and forgiving after amends went with rising self-respect.
+- **Honest caveats:**
+  - **Stretch:** B2 is programs trading points. It maps onto the *shape* of Tanjiro's behaviour (never first, answers harm at once, no grudge afterwards). It proves nothing about people. Say "computer tournament" every time.
+  - The winning program **retaliated every time**. The finding is not "kindness wins". It is "kindness with a response wins, in that game".
+  - On pay, agreeable people do earn less (B7, Judge et al., abstract only). The worry is not imaginary.
+  - Tanjiro's "response" is lethal and the viewer's is not. Say "he stops them", never "he hits back".
+  - B3 is about forgiving in couples and is mixed across its studies. Long video only.
+
+### Lesson 2 — Being ignored hurts almost as much as being trashed, and one honest look is enough
+
+- **Core truth:** *Work that nobody looks at dies almost as fast as work somebody destroys. A look keeps it alive.*
+- **Why it matters:** "nobody notices my work" often comes with "and I'm being dramatic about it". The experiment says the feeling is not dramatic: being ignored cut effort nearly as much as watching the work get shredded. It also shows how little it takes to fix.
+- **Anime beat:** a man calls Kyogai's pages trash and walks across them (Ep 13 flashback). Tanjiro, fighting on a broken leg, will not step on them, and afterwards tells Kyogai his art was amazing while refusing to forgive him. Kyogai's last thought is that he has been recognised.
+- **Support:** Ariely, Kamenica & Prelec 2008, Experiment 1 (B1).
+- **Honest caveats:**
+  - 104 students, pennies, one session. "Acknowledged" was a name, a look and a filing. Not praise.
+  - "Almost as bad" means "not significantly different in a small sample".
+  - **Stretch:** Kyogai's hunger to be recognised is part of what made him a killer, and being recognised saved no one he hurt. Tanjiro's praise comes with "I don't forgive you" in the same breath. Never present recognition as something that excuses or repairs harm.
+  - Tanjiro praises the drumming, not the writing. He never reads a page.
+  - The first author's record (B1). Decide before scripting whether to lead with this paper.
+  - Any step we suggest ("look at one person's work today and tell them what you saw") is **our suggestion**, labelled so.
+
+### Lesson 3 — You can understand someone and still stop them
+
+- **Core truth:** *You don't have to forgive them, and you don't have to carry contempt. Seeing them as human is enough to put the weight down.*
+- **Why it matters:** the viewer who thinks "they hurt me, so I hate them" is usually offered two choices: forgive, or stay bitter. Both feel wrong. The show offers a third, and one small lab study agrees with it.
+- **Anime beat:** Giyu kills Rui and steps on what is left: no sympathy for monsters (Eps 20–21). Tanjiro, from the ground, states his rule: his blade for the act, without mercy; no trampling on those who suffered and regret; they used to be human. Then, politely: step off him. Earlier, with Kyogai, he says the quiet part out loud: he does not forgive (Ep 13).
+- **Support:** Witvliet et al. 2001 (B4): picturing the offender as human kept the body as calm as picturing forgiveness, and both beat replaying the grudge. Yeager et al. 2013 (B7): teens taught that people can change took less revenge a month later.
+- **Honest caveats:**
+  - Sixteen seconds of imagining, 71 students, no health outcome. Say "in a lab".
+  - **Never for someone who is still being hurt.** Every participant was recalling a past hurt. In the show the harm is over before the compassion starts, every time.
+  - Forgiving is not the lesson. Where the other person made no amends, forgiving went with lower self-respect (B3) and with aggression that did not fall (B4, McNulty). The show agrees: Tanjiro does not forgive.
+  - Anger is allowed. The show's own Giyu tells the boy, in his head, to feel the rage (Ep 1).
+  - **Stretch:** the demons are killed. "Stop them" for a viewer means distance, limits, telling someone, getting safe. Never present the sword as the model.
+  - The channel slate's lead (Batson) could not be read in full and is about bystanders, not people who were hurt (B5).
+
+**Limits to say out loud at least once (long video):** one of these studies is a computer tournament, not people. The others used students or teenagers, in one lab or one school, with small tasks, imagined scenes or a few grams of hot sauce. They suggest that being noticed keeps people going, that seeing someone as human is easier on the body than replaying a grudge, and that kindness with a line holds up better than kindness without one. They do not show that kindness always wins, that forgiving is good for your health, or that you owe understanding to someone who is hurting you now.
+
+**A closing line the evidence can carry (suggestion, ours):** "Stop what has to be stopped. Then don't stamp on what's left."
+
+---
+
+## The three Shorts (one idea, at most one study each)
+
+All three: Nia narrates. Characters speak only a few-word iconic line, in a matching synthetic voice type (A9). The anime name arrives in the second line. No researcher names or years in narration; citation as a small label and in the description. 20–30 s. The study is one line of about four seconds, placed inside the story. The last clause runs into the first line. Every English line a character speaks, and every line of the show on screen, is subtitle wording: **listen to the dub before locking it**.
+
+### Short 1 — "You're too nice."
+
+- **Hook (on screen, slab, 3 words):** **YOU'RE TOO NICE.** Spoken on frame 0. (Question variant for the opening test in §7: "TOO NICE?")
+- **First frame:** Ep 1, snow. Tanjiro's forehead **dropping into the snow**, both hands flat (motion from frame 0), checkered haori and sky-blue scarf. Giyu standing over him in the two-halved haori, mouth open mid-shout. Heavy flakes; burst behind them; yellow tag "DEMON SLAYER". Nezuko, if shown, small behind Giyu and unhurt (Ep 1 look: no muzzle). No blood, no blade pointed at anyone.
+- **Demon Slayer moment:** the begging and Giyu's shout (Ep 1) → Urokodaki's thought (Ep 2) → two years (Ep 3) → Water Surface Slash on the Hand Demon (Ep 4) → the held hand and the prayer (Ep 5).
+- **The one study:** Axelrod's computer tournaments (B2).
+- **Script (71 words):**
+  > You're too nice. Demon Slayer's Tanjiro begs on his knees and gets roared at: stop grovelling. His future teacher thinks: too kind to make it. Two years later he faces a demon that took thirteen students before him. One clean cut. Then he holds its fading hand and prays for it. Soft? In a famous computer tournament, the winning strategy never struck first and always struck back. Same hands. Still think…
+  - Loop: "…Still think / you're too nice."
+- **Payoff:** "Same hands."
+- **Fan highlight:** signature move **Water Breathing, First Form: Water Surface Slash**: the blade glows pale blue, a woodblock-style wave wraps it, one flat sideways cut (A4). Tanjiro's own voice, 3 words: "Water Surface Slash!" (**VERIFY** by ear that he shouts it; the transcript marks it as a thought. If it is a thought, show the words and keep him silent.) Iconic words on screen: "**TOO KIND**", as a thought over the tengu mask, never a speech balloon. Name plates: "TANJIRO KAMADO", "GIYU TOMIOKA", "SAKONJI UROKODAKI".
+- **Rewatch detail (rule 21):** the two hands flat in the snow in frame 1 are the two hands that close around the demon's hand at the end. "Same hands" lands on that close-up, and the loop cuts straight back to them in the snow.
+- **Sound beats:** (1) snow crunch and a hard shout-like hit on the headline; (2) a rising wash of water, then a clean paper-like cut for the slash, in the gap after "cut"; (3) two soft 8-bit blips for the tournament graphic (two little programs trading tokens, a scoreboard); (4) a held breath under "Same hands", music still running.
+- **Costume check:** two different Tanjiro designs in one Short. Ep 1: long tied hair, haori, scarf, pale scar patch. Eps 4–5: short hair, blue cloud top, no haori, **no mask** (it broke), scuffs instead of blood (A6).
+- **Flags:** no bodies, no blood on the snow, no stabbing. The slash is an arc and a white flash; the hand turns to flakes. No dead children: the "thirteen" are a number, or thirteen fox masks at most. **The slap is not in this Short.**
+- **Biggest factual trap:**
+  - *A fan would catch:* putting the held hand in Ep 4 (it is Ep 5), or saying Urokodaki "called him too kind and slapped him" (it is a silent thought at night; the slap is the next morning, for slow judgement).
+  - *A psychologist would catch:* "science shows nice people win". It was programs; "nice" is a technical word; the winner hit back every time and never outscored a single opponent.
+
+### Short 2 — "Nobody notices your work."
+
+- **Hook (on screen, 4 words):** **NOBODY NOTICES YOUR WORK.** (Question variant: "NOBODY NOTICES?")
+- **First frame:** inside the Tsuzumi Mansion, warm orange light, the room tipping. Tanjiro (uniform, checkered haori) **twisting in mid-air above a scatter of handwritten pages** so that he will not land on them (motion from frame 0). Kyogai's drum-studded outline behind him, palm on a drum. Burst; yellow tag "DEMON SLAYER". A puzzle at a glance: why is he dodging paper?
+- **Demon Slayer moment:** the insult and the trodden pages (Ep 13 flashback) → Tanjiro avoiding the pages on a broken leg → the kill → "It was amazing" with "I don't forgive" → Kyogai's tears.
+- **The one study:** Ariely, Kamenica & Prelec 2008, Experiment 1 (B1).
+- **Script (75 words):**
+  > Nobody notices your work. Demon Slayer's drum demon knows. Kyogai was a writer. One man called his pages trash and walked across them. Tanjiro fights him on a broken leg and still won't step on one page. It matters: in one experiment, ignored work made people quit almost as fast as shredded work. Tanjiro wins, won't forgive him, and still tells him his drumming was amazing. Kyogai cries. Be the one who looks, on days…
+  - Loop: "…on days / nobody notices your work."
+- **Payoff:** "Kyogai cries."
+- **Fan highlight:** Kyogai's **drum strike** (an open palm on a shoulder drum and the room turns ninety degrees; the belly drum and claw gouges race across the tatami) and Tanjiro's **Ninth Form: Splashing Water Flow, Turbulent** (a splash at each light footfall, ending in a pale crescent). Iconic line on screen and in Tanjiro's own voice, 3 words: "**IT WAS AMAZING.**" Name plates: "TANJIRO KAMADO", "KYOGAI".
+- **Rewatch detail (rule 21):** one page in frame 1 carries a **sandal print** (the critic's). It is the page Tanjiro's foot swerves around at "won't step", and it lies beside Kyogai, with no second print, on "Be the one who looks".
+- **Sound beats:** (1) one hollow hand-drum "pon" and a wooden creak on the headline; (2) paper flutter under "pages"; (3) a short shredder buzz, cut dead, under the study line (on screen: three stacks marked seen, ignored, shredded, with 9.0 / 6.8 / 6.3); (4) water-splash footfalls, then a clean cut in the gap before "Tanjiro wins".
+- **Flags:** no severed head (tears on a face half-turned away, pages around it, ash rising). Cut the flashback before the critic's death. No bodies in the house. Keep "won't forgive him" in the narration: without it the scene means something else. Never say or show that he praised the **writing**. "Be the one who looks" is our suggestion; label it so in the description.
+- **Biggest factual trap:**
+  - *A fan would catch:* "Tanjiro told him his writing was good." He never reads it. He praises the Blood Demon Art, will not tread on the pages, and says he does not forgive.
+  - *A psychologist would catch:* calling it "the Lego study" (the acknowledgement test used paper sheets), or saying people were praised (they were only looked at). Close second: the first author's record (B1).
+
+### Short 3 — "They don't deserve your pity."
+
+- **Hook (on screen, 5 words):** **THEY DON'T DESERVE YOUR PITY.** (Question variant: "NO PITY FOR THEM?")
+- **First frame:** night forest. Close on **Giyu** walking forward with his blade lowered while **red threads fall in short pieces** around a mirror-still circle of water (Dead Calm; motion from frame 0). At the bottom edge, Tanjiro on the ground over the sleeping Nezuko, **one hand resting on a corner of white cloth with black web lines**. Burst; yellow tag "DEMON SLAYER". No blade near a child.
+- **Demon Slayer moment:** Dead Calm (Ep 20) → Giyu's foot on the empty kimono and his line (Ep 21) → Tanjiro's creed and "step off".
+- **The one study:** Witvliet, Ludwig & Vander Laan 2001 (B4).
+- **Script (74 words):**
+  > They don't deserve your pity. Demon Slayer's Giyu agrees. He cuts down the demon Rui, then plants a foot on what's left: don't waste sympathy on monsters. Tanjiro, from the ground: move your foot. No mercy for what Rui did. No stamping on who he was. In a lab, seeing the person who hurt them as human kept students as calm as forgiving did. Stop them. Be angry. Don't become the foot, even when…
+  - Loop: "…even when / they don't deserve your pity."
+- **Payoff:** "Don't become the foot."
+- **Fan highlight:** **Giyu's Eleventh Form: Dead Calm** (凪): the roaring sea goes flat and every thread that crosses the circle drops (A4). Giyu's own voice, 2 words, low and flat: "Dead Calm." Iconic words on screen for the creed: "**WITHOUT MERCY**" (Tanjiro, 2 words). Optional one-second cut-in: the water dragon turning to flame (Hinokami Kagura, Ep 19) with Nezuko's pink flames, and **no caption saying it killed Rui**. Name plates: "GIYU TOMIOKA", "TANJIRO KAMADO", "RUI".
+- **Rewatch detail (rule 21):** the corner of white cloth under Tanjiro's hand in frame 1. Only at "what's left" does the viewer learn what it is, and "the foot" lands on the same cloth.
+- **Sound beats:** (1) a taut string hum snapping into stillness with one water drip on the headline; (2) a soft cloth-and-sandal press in the gap after "left"; (3) two heartbeats, the second slower, under the study line (on screen: a jagged pulse line over "replaying it", two matching calm lines over "seeing a human" and "forgiving"); (4) a low swell under "No mercy", music level unchanged into the loop.
+- **Flags:** Rui is never drawn hurt: a small white kimono, then empty cloth and rising ash. No head, no walking body, nothing of his past, no Nezuko in the threads. Giyu gets his hero beat first and is not the villain: in the very next scene he shields Nezuko. The word "forgiving" appears once, to say it was **not** needed. "Be angry" is permission, not an order; "You can be angry" is the softer option. Care line and support resource in the description (heavy-topic flag).
+- **Biggest factual trap:**
+  - *A fan would catch:* saying Tanjiro killed Rui (Giyu did; the Ep 19 fire strike did not), or drawing the foot on a living child (it is empty cloth).
+  - *A psychologist would catch:* "holding a grudge damages your health" or "forgiving is good for you". The study is sixteen seconds of imagining; across 128 studies the forgiveness–health link is r = 0.14 and correlational; forgiving without amends can backfire.
+
+### Would a different moment or study serve better?
+
+| Short | Moment | Study |
+|---|---|---|
+| 1 | **Keep Eps 1–5.** The clearest extra proof that his kindness is a chosen skill is Ep 16 (the Spider "Mother" stops fighting and he switches to a painless form, A5). It is less known and its wording is unchecked. Long video. | **Keep the tournament, always called a computer tournament.** If the channel wants people instead of programs: the doormat effect (B3), which is human data but about forgiving in couples, and mixed across its four studies. Counter-evidence to mention once: agreeable people earn less (B7). |
+| 2 | **No better moment in season 1.** Kyogai is the acknowledgement scene. | **Experiment 1 of B1 fits best**, and I read it in full. The risk is the first author's record. Swap-ins by other teams (abstracts only; a full read is needed first): Chadi et al. 2017 (told the work was pointless, effort fell); Kosfeld & Neckermann 2011 (a symbolic award, about 12% more output); Bradler et al. 2016. None of them has the "ignored is nearly as bad as shredded" result. |
+| 3 | **Keep Ep 21.** It is the only place the rule is said aloud. Ep 13's "amazing, and I don't forgive you" is the same idea in one breath and is already in Short 2. Ep 10 (pity for the temari demon) is long-video material. | **Witvliet over Batson.** Batson 1997 could only be read as an abstract, its listeners were bystanders, and the "imagine their feelings" method is under challenge (B5). Witvliet was read in full, uses people recalling a real hurt, and has the finding the show needs: seeing them as human worked as well as forgiving. **Swap-in: Yeager et al. 2013** (B7), a field experiment with real behaviour a month later, in teenagers; weaker on sample (92) and on the comparison with untreated students (p = .09). |
+
+### Which candidates to drop or demote
+
+| Candidate | Verdict |
+|---|---|
+| Axelrod's tournaments | **Short 1**, only with the words "computer tournament" |
+| Luchies et al. 2010 (doormat effect) | **Long video.** About forgiving in couples; two of the four studies fall short of significance on the key test |
+| Ariely, Kamenica & Prelec 2008 | **Short 2, Experiment 1 only.** Never "the Lego study" when the point is being noticed. Owner's call on the first author's record |
+| Witvliet et al. 2001 | **Short 3**, with "in a lab" and no health claim |
+| Yeager et al. 2013 | **Swap-in for Short 3**, or long video |
+| Batson et al. 1997 | **Long video at most, and only after a full read.** Abstract only here |
+| Batson et al. 1981 | **Drop from Shorts.** Abstract only; about helping a stranger in distress, not about enemies; details unverified |
+| Jones & Harris 1967 | **Drop.** Unread; poor fit; risks sounding like "they didn't mean it" |
+| "Forgiveness is good for your health" | **Drop as a claim.** r = 0.14, correlational. One hedged line in a long video |
+| Klimecki / Singer (compassion training) | **Long video**, one hedged line on feeling *for* versus feeling *with*; no brain talk |
+| Bruneau & Saxe 2012; Galinsky et al. 2008; Exline et al. 2008; Judge et al. 2012 | **Long video background.** Abstracts only |
+| Grant & Gino 2010 | **Do not lead with it.** Abstract only; a co-author is on a retracted paper |
