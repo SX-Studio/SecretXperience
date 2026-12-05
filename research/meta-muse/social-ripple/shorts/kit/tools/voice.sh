@@ -20,6 +20,13 @@ case $WHO in
   naruto)   V=am_adam;    S=1.1;  P=3.0;  FX=shout;;   # raspy, loud, young
   goku)     V=am_michael; S=1.0;  P=1.0;  FX=bright;;  # cheerful; FX=shout for transformations
   vegeta)   V=bm_george;  S=1.0;  P=-0.5; FX=harsh;;   # proud, sharp
+  tanjiro)      V=am_adam;    S=1.0;  P=2.0;  FX=warm;;    # earnest, warm, boyish
+  tanjiroShout) V=am_adam;    S=1.04; P=2.5;  FX=shout;;   # the same voice pushed to a battle cry
+  giyu)         V=am_michael; S=0.92; P=-2.5; FX=flat;;    # calm, low, level, few words
+  urokodaki)    V=bm_george;  S=0.86; P=-3.5; FX=mask;;    # old, gruff, a little muffled behind the mask
+  kyogai)       V=bm_george;  S=0.88; P=-5.5; FX=harsh;;   # deep, bitter growl
+  rui)          V=am_adam;    S=0.9;  P=4.5;  FX=shadow;;  # soft, cold, childlike, with an eerie ring
+  handDemon)    V=bm_george;  S=0.84; P=-8.0; FX=monster;; # huge, wet, mocking
   *)        V=af_heart;   S=1.0;  P=0;    FX=plain;;
 esac
 T=$(mktemp -d); $H tts "$TXT" -v $V -s $S -o $T/raw.wav >/dev/null 2>&1 || exit 1
@@ -32,6 +39,9 @@ case $FX in
   old)    AF="highpass=f=110,lowpass=f=6500,acompressor=threshold=-22dB:ratio=4:makeup=4,asoftclip=type=tanh:threshold=0.8,tremolo=f=6:d=0.12";;
   shadow) AF="highpass=f=90,acompressor=threshold=-20dB:ratio=4:makeup=4,aecho=0.8:0.6:90|160:0.25|0.15";;
   fierce) AF="highpass=f=150,acompressor=threshold=-24dB:ratio=6:attack=3:makeup=6,asoftclip=type=tanh:threshold=0.7,equalizer=f=3200:t=q:w=1:g=4,aecho=0.8:0.4:35:0.2";;
+  warm)   AF="highpass=f=100,equalizer=f=250:t=q:w=1:g=2,equalizer=f=3200:t=q:w=1:g=2,acompressor=threshold=-20dB:ratio=3:makeup=3";;
+  mask)   AF="highpass=f=120,lowpass=f=3800,equalizer=f=900:t=q:w=2:g=5,acompressor=threshold=-22dB:ratio=4:makeup=5,asoftclip=type=tanh:threshold=0.8";;
+  monster) AF="highpass=f=60,acompressor=threshold=-24dB:ratio=6:makeup=6,asoftclip=type=tanh:threshold=0.5,chorus=0.6:0.8:38|52:0.5|0.4:0.3|0.5:2|1.4,equalizer=f=180:t=q:w=1:g=5";;
   *)      AF="highpass=f=90,acompressor=threshold=-20dB:ratio=3:makeup=3";;
 esac
 ffmpeg -v error -y -i $T/raw.wav -af "rubberband=pitch=$R,$AF,silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse" -ar 48000 -ac 1 "$OUT" && rm -rf $T && echo "voice $WHO -> $OUT"

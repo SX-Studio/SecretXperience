@@ -101,7 +101,29 @@ def sfx_creak(d=0.8):  # old building creak
     n, t = _t(d); f = 140 + 60 * np.sin(2 * np.pi * 0.9 * t); x = np.sign(np.sin(2 * np.pi * np.cumsum(f) / SR)) * 0.15; return bp(x, 300, 2500) * env(n, 0.1, 0.3)
 def sfx_thud(d=0.4):  # soft but heavy plush thud
     n, t = _t(d); return np.sin(2 * np.pi * np.cumsum(70 * np.exp(-t * 10) + 40) / SR) * np.exp(-t * 12) * 1.1 + lp(rng.standard_normal(n), 900) * np.exp(-t * 25) * 0.5
-SFX = {"blip": (sfx_blip, -22), "glass": (sfx_glass, -12), "splash": (sfx_splash, -14), "growl": (sfx_growl, -16), "chime": (sfx_chime, -20), "clang": (sfx_clang, -14), "tink": (sfx_tink, -18), "heart": (sfx_heart, -10), "creak": (sfx_creak, -20), "thud": (sfx_thud, -12),
+def sfx_tsuzumi(d=0.5):  # small hand drum "pon": the pitch scoops up as the cords are squeezed
+    n, t = _t(d); f = 300 + 130 * (1 - np.exp(-t * 26)); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 11) + 0.35 * np.sin(2 * np.pi * np.cumsum(f * 1.59) / SR) * np.exp(-t * 18)
+    ck = bp(rng.standard_normal(n), 1500, 6000) * np.exp(-t * 90) * 0.7; return (x * 1.1 + ck) * np.minimum(1, t / 0.002)
+def sfx_water(d=0.9):  # water rushing along a blade: a swelling wash with a bubbling edge, then spray
+    n, t = _t(d); u = t / d; x = rng.standard_normal(n); wash = bp(x, 250, 2200) * (0.6 + 0.4 * np.sin(2 * np.pi * 7 * t + 1.0) ** 2); spray = bp(x, 3500, 11000) * u ** 2 * 0.6
+    bub = np.sin(2 * np.pi * np.cumsum(180 + 240 * np.abs(np.sin(2 * np.pi * 5.5 * t))) / SR) * 0.22; return (wash * 0.9 + spray + bub) * np.sin(np.pi * np.clip(u, 0, 1)) ** 1.3
+def sfx_flame(d=1.0):  # fire arc: a low roar that flutters, with crackle
+    n, t = _t(d); u = t / d; x = rng.standard_normal(n); roar = lp(x, 700) * (0.55 + 0.45 * np.sin(2 * np.pi * 27 * t) ** 2) * 1.8; hiss = bp(x, 1800, 7000) * 0.35
+    cr = bp(rng.standard_normal(n), 2500, 9000) * (rng.random(n) > 0.992) * 4.0; return (roar + hiss + lp(cr, 9000) * 0.5) * np.minimum(1, t / 0.03) * np.exp(-u * 1.6)
+def sfx_twang(d=0.5):  # a taut thread pulled tight
+    n, t = _t(d); f = 1250 * (1 + 0.04 * np.exp(-t * 30)); x = sum(a * np.sin(2 * np.pi * np.cumsum(f * m) / SR) * np.exp(-t * dc) for m, a, dc in [(1, 0.6, 9), (2.01, 0.3, 13), (3.03, 0.2, 18), (4.2, 0.1, 24)]); return x * np.minimum(1, t / 0.002)
+def sfx_paper(d=0.5):  # loose pages fluttering
+    n, t = _t(d); out = np.zeros(n)
+    for k in range(7): i = int(rng.uniform(0, 0.8) * n); m = min(n - i, int(rng.uniform(0.03, 0.08) * SR)); out[i:i + m] += bp(rng.standard_normal(m), 2500, 9500) * np.hanning(m) * rng.uniform(0.4, 1.0)
+    return out * 0.9
+def sfx_drop(d=1.2):  # one water drop in a still room
+    n, t = _t(d); f = 620 + 900 * np.exp(-t * 60); x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t * 16) * 0.8; tail = np.zeros(n)
+    for dl, g2 in [(0.11, 0.35), (0.23, 0.18), (0.37, 0.09)]: i = int(dl * SR); tail[i:] += x[: n - i] * g2
+    return x + tail
+def sfx_rumble(d=1.2):  # stone grinding before it splits
+    n, t = _t(d); x = lp(rng.standard_normal(n), 220) * 2.4 * (0.6 + 0.4 * np.sin(2 * np.pi * 11 * t) ** 2); return x * np.sin(np.pi * np.clip(t / d, 0, 1)) ** 0.7
+SFX = {"tsuzumi": (sfx_tsuzumi, -9), "water": (sfx_water, -13), "flame": (sfx_flame, -12), "twang": (sfx_twang, -16), "paper": (sfx_paper, -18), "drop": (sfx_drop, -16), "rumble": (sfx_rumble, -12),
+       "blip": (sfx_blip, -22), "glass": (sfx_glass, -12), "splash": (sfx_splash, -14), "growl": (sfx_growl, -16), "chime": (sfx_chime, -20), "clang": (sfx_clang, -14), "tink": (sfx_tink, -18), "heart": (sfx_heart, -10), "creak": (sfx_creak, -20), "thud": (sfx_thud, -12),
        "dash": (sfx_dash, -14), "zip": (sfx_zip, -13), "shing": (sfx_shing, -16), "slash": (sfx_slash, -12), "hit": (sfx_hit, -8), "stretch": (sfx_stretch, -12), "snap": (sfx_snap, -12),
        "powerup": (sfx_powerup, -9), "burst": (sfx_burst, -7), "aura": (sfx_aura, -14), "crack": (sfx_crack, -12), "land": (sfx_land, -10)}
 FOL = np.zeros((N, 2)); ACT = np.zeros((N, 2))  # ACT = action effects, kept on their own track so they duck under the voice
@@ -176,7 +198,7 @@ try:
     WDS = json.loads(src.split("window.WORDS = ")[1].rstrip().rstrip(";"))
     words = [(DT[i][0] + w["start"], DT[i][0] + w["end"], w["text"]) for i in WDS for w in WDS[i]]
     for e in EV["events"]:
-        if e["type"] in ("hit", "burst", "slam", "bigslam", "powerup", "crack", "land", "shing", "glass", "clang", "heart", "thud"):
+        if e["type"] in ("hit", "burst", "slam", "bigslam", "powerup", "crack", "land", "shing", "glass", "clang", "heart", "thud", "tsuzumi"):
             on = [w for w in words if w[0] - 0.05 < e["at"] < w[1]]
             if on and e["at"] > 0.1: print("warning: %s at %.2f lands on the word '%s' (move it to a gap)" % (e["type"], e["at"], on[0][2]))
 except Exception as ex: print("word check skipped:", ex)
