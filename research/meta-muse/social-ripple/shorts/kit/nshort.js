@@ -22,7 +22,7 @@
     // name plate with a character's name or epithet; optional sub line; hidden again after `until`
     const plate = (x, y, name, at, o = {}) => { const fs = o.size || 50, W2 = name.length * fs * 0.52 + 60, g = el("g", { opacity: 0 }, ink); el("path", { d: `M${x - W2 / 2 + 12},${y - fs * 0.78} H${x + W2 / 2 + 14} L${x + W2 / 2 - 12},${y + fs * 0.42} H${x - W2 / 2 - 14} Z`, fill: "#0D0D0D", stroke: "#F2C230", "stroke-width": 5, "stroke-linejoin": "round" }, g);
       const e = el("text", { x, y, "text-anchor": "middle", "font-family": "Anton", "font-size": fs, fill: "#F2C230", "letter-spacing": 3 }, g); e.textContent = name;
-      if (o.sub) { const s2 = el("text", { x, y: y + fs * 1.3, "text-anchor": "middle", "font-family": "Caveat", "font-weight": 700, "font-size": fs * 0.9, fill: INKC }, g); s2.textContent = o.sub; }
+      if (o.sub) { const s2 = el("text", { x, y: y + fs * 1.3, "text-anchor": "middle", "font-family": "Caveat", "font-weight": 700, "font-size": fs * 0.9, fill: o.subFill || INKC }, g); s2.textContent = o.sub; }
       I.fill(ink, g, at, 0.15, { sound: "slap" }); if (o.until != null) ups.push((t) => g.setAttribute("display", t < o.until ? "inline" : "none")); return g; };
     const win = (a, b) => { const w = el("g", {}, ink); ups.push((t) => w.setAttribute("display", t >= a && t < b ? "inline" : "none")); return w; };
     // centred band hook: black band across the middle of the frame with the spoken hook (1–2 lines) and the anime tag on its lower edge

@@ -166,6 +166,21 @@
       hairBack: [[-1.0, 0.56, 0.1], [-1.36, 0.3, -0.12], [-1.16, -0.1, 0.12], [-1.4, -0.52, -0.12], [-1.1, -0.74, 0.14], [-1.2, -1.14, -0.12], [-0.8, -1.2, 0.14], [-0.5, -1.46, -0.1], [-0.1, -1.34, 0.12], [0.3, -1.5, -0.1], [0.62, -1.24, 0.14], [1.12, -1.2, -0.12], [1.1, -0.76, 0.14], [1.4, -0.52, -0.12], [1.16, -0.1, 0.12], [1.36, 0.3, -0.12], [1.0, 0.56]],
       rootV: -0.84, cap: [[-1.06, -0.3], [-1.1, -0.74], [-0.86, -1.12], [-0.42, -1.32], [0.08, -1.36], [0.56, -1.28], [0.92, -1.06], [1.12, -0.74], [1.06, -0.3]],
       strands: [[0, 0, -1.08, 0.5, -0.1], [0, 0, -0.8, 0.06, -0.22], [0, 0, -0.5, -0.34, -0.2], [0, 0, -0.18, 0.02, -0.14], [0, 0, 0.14, -0.3, 0.16], [0, 0, 0.44, 0.3, 0.22], [0, 0, 0.76, 0.02, 0.22], [0, 0, 1.08, 0.5, 0.1]], dip: 0.36, hiArcs: [] };
+    // Overwatch omnics. `omni` replaces the face with a plate, glowing eyes and a hat; the closed umbrella rides the katana slot.
+    const DOME = [[-0.9, -0.2], [-0.94, -0.7], [-0.58, -1.06], [0, -1.12], [0.58, -1.06], [0.94, -0.7], [0.9, -0.2]];
+    const OMH = { hairBack: DOME, rootV: -1.0, cap: DOME, strands: [], dip: 0, hiArcs: [], ears: false,
+      eye: { w: 0.27, h: 0.2, peak: 0.5, slant: 8, iris: ["#FFE04A", "#B08A10", "#FFF6C0"], irisR: 0.5, cover: 0.1, lash: 0.2, lower: 0.5 }, brow: { thick: 0.06, ang: 10, y: -0.2, len: 0.34, arch: 0 } };
+    D.hudson = Object.assign({}, OMH, { h: 1.12, sw: 70, hw: 42, bulk: 1.14, outfit: "noir", shirt: "#F1EEE6", shirtSh: "#CFCAC0", vest: "#383A44", vestSh: "#23252C", tie: "#B5302A", button: "#C9A24E", belt: "#5A3A24",
+      jacket: "#B27C4A", jacketSh: "#86562E", pants: "#2B2D36", pantsSh: "#1A1B22", shoe: "#4A3020", sole: "#1A1410", skin: "#8D97A8", skinSh: "#5E6878", hair: "#17181E", hairSh: "#0C0D11", backCol: "#17181E", hairHi: "#3A3E4A",
+      face: { jaw: 0.8, jawV: 0.58, chin: 1.0, chinW: 0.26 }, haori: { fill: "#B27C4A", len: 158, band: "#7A4E28", slim: true },
+      katana: { blade: "#1E1F26", edge: "#3C3F4C", guard: "#C9A24E", grip: "#7A4A28", wrap: "#5A3418", noSaya: true, umbrella: true }, pads: "#9A6A3C", padLight: "#FFE04A",
+      omni: { plate: "#17181E", jaw: "#D9B24E", eye: "#FFE04A", slant: 0.1, hat: { kind: "fedora", fill: "#A8713F", sh: "#7A4E28", band: "#1E1A1A", fin: "#E2C25A" } } });
+    D.hudsonWar = Object.assign({}, D.hudson, { outfit: "bare", shirt: "#5E6878", shirtSh: "#3E4654", jacket: "#5E6878", jacketSh: "#3E4654", haori: null, katana: null, pads: "#3E4654", padLight: "#FF4A3A", pants: "#4A5262", pantsSh: "#323846", sash: "#2A2E38", panel: "#2A2E38", shoe: "#2A2E38", sole: "#15171C",
+      omni: { plate: "#17181E", jaw: "#6E7686", eye: "#FF4A3A", slant: 0.16, hat: null } });
+    D.rigby = Object.assign({}, OMH, { h: 0.98, sw: 56, hw: 36, outfit: "noir", shirt: "#E6ECF4", shirtSh: "#B9C4D2", vest: "#2A2C36", vestSh: "#1A1B22", tie: "#3E7A4E", button: "#C9A24E", belt: "#3A2A20",
+      jacket: "#E6ECF4", jacketSh: "#B9C4D2", pants: "#2A2C36", pantsSh: "#1A1B22", shoe: "#3A2A20", sole: "#15110E", skin: "#5E6A80", skinSh: "#3E4658", hair: "#4A5468", hairSh: "#2E3544", backCol: "#4A5468", hairHi: "#7A869C",
+      face: { jaw: 0.76, jawV: 0.6, chin: 0.98, chinW: 0.2 },
+      omni: { plate: "#4A5468", jaw: "#E0A030", eye: "#BFE8FF", glasses: true, stache: "#15151A", hat: { kind: "cap", fill: "#3F6B45", sh: "#2C4E32" } } });
     // ---------------------------------------------------------------- poses (facing screen-right)
     const P0 = { root: 0, lift: 0, side: 0, torso: 0, head: 0, aL: 8, eL: -4, aR: -8, eR: 4, lL: 3, kL: 0, lR: -3, kR: 0, bL: -95, bR: -95, cape: 0, air: 0, drop: 0 };
     const POSES = {
@@ -292,6 +307,12 @@
       if (c.outfit === "tee") { path(tG, `M${-hw - 4},26 L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 4},26 Z`, c.top, 4.5);
         path(tG, "M-16,-182 L0,-168 L-6,-160 L-22,-176 Z M16,-182 L0,-168 L6,-160 L22,-176 Z", c.topSh, 3); [-140, -110].forEach((yy) => el("circle", { cx: 0, cy: yy, r: 3.5, fill: "#F4F4F0", stroke: INK, "stroke-width": 1.6 }, tG)); }
       if (c.outfit === "gown") { path(tG, `M${-hw - 10},30 L${-hw - 4},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 4},-40 L${hw + 10},30 Z`, c.top, 4.5); [-150, -120, -90].forEach((yy) => el("circle", { cx: 0, cy: yy, r: 4, fill: "#F4F4F0", stroke: INK, "stroke-width": 2 }, tG)); path(Lneck, "M-16,-206 L16,-206 L18,-180 L-18,-180 Z", c.top, 3.5); }
+      if (c.outfit === "noir") { // white shirt, tie, buttoned vest, belt (a coat goes on top as a slim haori)
+        path(tG, "M-8,-178 L8,-178 L10,-122 L0,-104 L-10,-122 Z", c.tie, 3);
+        path(tG, `M${-hw - 5},20 L${-hw - 1},-40 Q${-sw + 12},-110 ${-sw + 6},-150 L-24,-180 L0,-96 L24,-180 L${sw - 6},-150 Q${sw - 12},-110 ${hw + 1},-40 L${hw + 5},20 Q0,32 ${-hw - 5},20 Z`, c.vest, 4.2);
+        el("path", { d: `M${hw * 0.5},-150 L${sw - 6},-150 Q${sw - 12},-110 ${hw + 1},-40 L${hw + 5},20 L${hw * 0.55},24 Z`, fill: c.vestSh, opacity: 0.8 }, tG);
+        el("path", { d: "M0,-96 V18", stroke: "#0E0F14", "stroke-width": 2.6 }, tG); [-74, -48, -22].forEach((yy) => el("circle", { cx: 0, cy: yy, r: 4.6, fill: c.button || "#C9A24E", stroke: INK, "stroke-width": 2 }, tG));
+        path(tG, `M${-hw - 5},2 L${hw + 5},2 L${hw + 5},16 L${-hw - 5},16 Z`, c.belt || "#5A3A24", 3); path(tG, "M-9,0 h18 v18 h-18 z", "#C9A24E", 2.6); }
       if (c.outfit === "jjk") { // Jujutsu High uniform: dark, high collar, closed front with a line of buttons
         const jk = `M${-hw - 6},26 L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},26 Q0,36 ${-hw - 6},26 Z`;
         path(tG, jk, c.jacket, 4.5); el("path", { d: `M${hw * 0.45},-180 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},26 L${hw * 0.5},30 Z`, fill: c.jacketSh, opacity: 0.85 }, tG);
@@ -324,13 +345,14 @@
       const haoP = hao ? [path(tG, "", hao.R, 4.5), path(tG, "", hao.L, 4.5)] : null, haoB = hao && c.haori.band ? [path(tG, "", c.haori.band, 2.6), path(tG, "", c.haori.band, 2.6)] : null, haoS = hao ? el("path", { d: "", fill: SHADE }, tG) : null;
       if (c.box) { const bx = G(Lback); path(bx, `M${-sw - 42},-206 L${-sw + 36},-206 L${-sw + 36},-28 L${-sw - 42},-28 Z`, c.box, 4.5); el("path", { d: `M${-sw - 42},-206 L${-sw - 24},-206 L${-sw - 24},-28 L${-sw - 42},-28 Z`, fill: "rgba(10,8,20,0.22)" }, bx); el("path", { d: `M${-sw - 42},-178 H${-sw + 36} M${-sw - 42},-56 H${-sw + 36}`, stroke: INK, "stroke-width": 3 }, bx);
         [-1, 1].forEach((d) => { const sd = `M${d * (sw - 24)},-184 Q${d * (sw - 6)},-142 ${d * (sw - 18)},-100`; el("path", { d: sd, fill: "none", stroke: INK, "stroke-width": 12, "stroke-linecap": "round" }, tG); el("path", { d: sd, fill: "none", stroke: "#6E4A2E", "stroke-width": 7, "stroke-linecap": "round" }, tG); }); }
-      const saya = c.katana ? G(Lback, { transform: `translate(${hw + 4},-30) rotate(70)` }) : null; let sayaHilt = null;
+      const saya = c.katana && !c.katana.noSaya ? G(Lback, { transform: `translate(${hw + 4},-30) rotate(70)` }) : null; let sayaHilt = null;
       if (saya) { const kt = c.katana; path(saya, "M-7,0 L7,0 L5,170 Q0,180 -5,170 Z", kt.saya || "#1B1B1F", 3.6); el("path", { d: "M3,8 L2,162", stroke: "rgba(255,255,255,0.22)", "stroke-width": 3 }, saya);
         sayaHilt = G(tG, { transform: `translate(${hw - 2},-28) rotate(70)` }); path(sayaHilt, "M-5.5,-52 h11 v50 h-11 z", kt.grip || "#2A2A2E", 3); el("path", { d: "M-5,-44 L5,-36 M-5,-32 L5,-24 M-5,-20 L5,-12", stroke: kt.wrap || "#E8E4DA", "stroke-width": 2 }, sayaHilt); path(sayaHilt, "M-14,-5 h28 v7 h-28 z", kt.guard || "#1B1B1F", 3); }
       const lhP = c.longHair ? path(Lhair, "", grad(uid + "lh", c.longHair.stops), 4.5) : null;
       // ---------- neck, scarf / cravat
       path(Lneck, "M-12,-236 L12,-236 L14,-172 L-14,-172 Z", c.skin, 4); el("path", { d: "M-12,-236 L12,-236 L13,-196 Q0,-188 -13,-196 Z", fill: c.skinSh }, Lneck);
       if (c.outfit === "jjk" && c.collar && !c.collarTall) { path(Lneck, "M-25,-212 L25,-212 L28,-174 Q0,-166 -28,-174 Z", c.collar, 4.2); el("path", { d: "M-22,-206 L22,-206", stroke: c.jacketSh, "stroke-width": 2.5 }, Lneck); if (c.shirtCollar) path(Lneck, "M-24,-212 L-6,-212 L-14,-200 Z M24,-212 L6,-212 L14,-200 Z", "#F4F1EA", 3); }
+      if (c.outfit === "noir") path(Lneck, "M-28,-208 L-3,-190 L-18,-166 Z M28,-208 L3,-190 L18,-166 Z", "#F6F3EC", 3.2);
       if (c.outfit === "bare") { el("path", { d: "M-12.5,-190 L12.5,-190 L20,-168 L-20,-168 Z", fill: c.skin }, Lneck); el("path", { d: "M-14,-190 Q-22,-180 -40,-177 M14,-190 Q22,-180 40,-177 M-34,-166 Q-16,-160 -4,-166 M4,-166 Q16,-160 34,-166", fill: "none", stroke: INK, "stroke-width": 3, "stroke-linecap": "round" }, Lneck); }
       if (c.outfit === "corps") { path(Lneck, "M-24,-199 L-5,-196 L0,-188 L5,-196 L24,-199 L28,-172 Q0,-164 -28,-172 Z", c.collar, 4.2); el("path", { d: "M0,-188 V-170", stroke: "#0B0A0E", "stroke-width": 2.6 }, Lneck); el("path", { d: "M-22,-195 L-6,-192 M22,-195 L6,-192", stroke: c.collarTrim || "#F4F1EA", "stroke-width": 2.6, "stroke-linecap": "round" }, Lneck); }
       if (c.funnelHood) { path(LneckF, "M-33,-206 Q-40,-190 -32,-172 Q0,-160 32,-172 Q40,-190 33,-206 Q0,-196 -33,-206 Z", c.funnelHood, 4.5); el("path", { d: "M-30,-198 Q0,-188 30,-198", fill: "none", stroke: "#8E2028", "stroke-width": 3 }, LneckF); [-192, -180].forEach((yy) => el("circle", { cx: 20, cy: yy, r: 5, fill: "#D8B24A", stroke: INK, "stroke-width": 2.2 }, LneckF)); }
@@ -339,8 +361,8 @@
       if (c.scarf) { path(Lneck, "M-40,-196 Q-46,-178 -34,-166 Q0,-150 34,-166 Q46,-178 40,-196 Q20,-206 0,-204 Q-20,-206 -40,-196 Z", c.scarf, 4.5);
         el("path", { d: "M-30,-172 Q0,-160 30,-172 M-34,-186 Q-10,-176 10,-186", fill: "none", stroke: c.scarfSh, "stroke-width": 4 }, Lneck); }
       // ---------- arms (shoulders at ±(sw-10), -168): upper 108, fore 100
-      const mkArm = (p, d) => { const ua = G(p), fa = G(ua), hd = G(fa), wide = hao ? (d > 0 ? hao.L : hao.R) : c.sleeve ? cloth(c.sleeve) : null, bkk = c.bulk || 1;
-        const uaP = seg(ua, 104, wide ? 40 : 31 * bkk, wide ? 40 : 25 * bkk, wide || c.jacket || c.shirt, wide ? SHADE : (c.jacketSh || c.shirtSh)); if (c.drums) drum(ua, d * 9, 4, 14, 20, d * 14);
+      const mkArm = (p, d) => { const ua = G(p), fa = G(ua), hd = G(fa), wide = hao && !c.haori.slim ? (d > 0 ? hao.L : hao.R) : c.sleeve ? cloth(c.sleeve) : null, bkk = c.bulk || 1;
+        const uaP = seg(ua, 104, wide ? 40 : 31 * bkk, wide ? 40 : 25 * bkk, wide || c.jacket || c.shirt, wide ? SHADE : (c.jacketSh || c.shirtSh)); if (c.drums) drum(ua, d * 9, 4, 14, 20, d * 14); if (c.pads) { path(ua, "M-24,-12 L24,-12 L30,34 L0,44 L-30,34 Z", c.pads, 3.6); el("path", { d: "M-10,8 L10,2 L10,18 L-10,22 Z", fill: c.padLight || "#FFE04A", stroke: INK, "stroke-width": 2 }, ua); }
         fa.setAttribute("transform", "translate(0,104)"); const elb = el("circle", { r: wide ? 19 : 13 * bkk, fill: wide || c.jacket || c.shirt }, fa); seg(fa, 96, 25 * bkk, 20 * bkk, c.shortSleeve ? c.skin : (c.jacket || c.shirt), c.shortSleeve ? c.skinSh : (c.jacketSh || c.shirtSh)); if (c.rolled) path(fa, "M-14,20 L14,20 L13,34 L-13,34 Z", c.jacketSh, 3.5);
         if (c.outfit === "scout") el("path", { d: "M-10,92 L10,92", stroke: c.jacketSh, "stroke-width": 7 }, fa);
         const slv = wide ? path(fa, "", wide, 4.2) : null, slvSh = wide ? el("path", { d: "", fill: SHADE }, fa) : null;
@@ -351,7 +373,7 @@
         hs.point = G(hd); path(hs.point, "M-12,2 Q-14,20 -6,24 L8,24 Q15,20 13,2 Z", c.skin, 3.8); path(hs.point, "M-2,22 L-3,46 Q0,50 3,46 L4,22", c.skin, 3);
         hs.grip = G(hd); const bl = G(hs.grip), bd = G(bl); // handle + blade (rotates by bL/bR)
         if (c.katana) { if (d > 0) { const kt = c.katana; path(bl, "M-5.5,-42 h11 v56 h-11 z", kt.grip || "#2A2A2E", 3); el("path", { d: "M-5,-34 L5,-26 M-5,-22 L5,-14 M-5,-10 L5,-2", stroke: kt.wrap || "#E8E4DA", "stroke-width": 2 }, bl);
-            path(bd, "M-6.5,16 L6.5,16 Q12,120 6.5,208 L1,224 Q-9,120 -6.5,16 Z", kt.blade, 3.2); el("path", { d: "M-4.2,20 Q-6.6,120 0.6,216", fill: "none", stroke: kt.edge || "#C9CED4", "stroke-width": 3.4 }, bd); path(bl, "M-15,10 h30 v7 h-30 z", kt.guard || "#1B1B1F", 3); } }
+            if (kt.umbrella) { path(bd, "M-5,14 L5,14 Q20,60 15,150 Q9,205 3,228 L0,262 L-3,228 Q-9,205 -15,150 Q-20,60 -5,14 Z", kt.blade, 3.6); el("path", { d: "M0,22 V226 M-9,60 Q-12,140 -5,214 M9,60 Q12,140 5,214", fill: "none", stroke: kt.edge, "stroke-width": 2.6 }, bd); path(bd, "M-3,228 L3,228 L1.5,266 L-1.5,266 Z", kt.guard, 2.2); el("path", { d: "M0,-44 q0,-26 20,-26 q18,0 18,18", fill: "none", stroke: INK, "stroke-width": 15, "stroke-linecap": "round" }, bl); el("path", { d: "M0,-44 q0,-26 20,-26 q18,0 18,18", fill: "none", stroke: kt.grip, "stroke-width": 9, "stroke-linecap": "round" }, bl); } else { path(bd, "M-6.5,16 L6.5,16 Q12,120 6.5,208 L1,224 Q-9,120 -6.5,16 Z", kt.blade, 3.2); el("path", { d: "M-4.2,20 Q-6.6,120 0.6,216", fill: "none", stroke: kt.edge || "#C9CED4", "stroke-width": 3.4 }, bd); } path(bl, "M-15,10 h30 v7 h-30 z", kt.guard || "#1B1B1F", 3); } }
         else { path(bl, "M-5,-6 h10 v20 h-10 z", "#4A4F57", 3); path(bd, "M-6,12 L6,12 L5,196 L-1,206 L-5,196 Z", "#DCE2E8", 3.2); el("path", { d: "M2,16 L1.6,194", stroke: "#FFFFFF", "stroke-width": 2.5 }, bd); el("path", { d: "M-6,60 h12 M-6,110 h12 M-6,160 h12", stroke: "#AEB6BF", "stroke-width": 1.6 }, bd); }
         path(hs.grip, "M-12,2 Q-14,22 -6,26 L8,26 Q15,22 13,2 Z", c.skin, 3.8); el("path", { d: "M-8,12 h18 M-8,19 h17", stroke: c.skinSh, "stroke-width": 2.2 }, hs.grip);
         hs.hammer = G(hd); path(hs.hammer, "M-3,-30 L3,-30 L4,40 L-4,40 Z", "#8A5A34", 3); path(hs.hammer, "M-16,-46 L16,-46 L18,-28 L-18,-28 Z", "#9AA2AC", 3.5); path(hs.hammer, "M-12,2 Q-14,22 -6,26 L8,26 Q15,22 13,2 Z", c.skin, 3.8);
@@ -404,6 +426,13 @@
       const fox = mkFox(G(hFront, { style: "display:none" })), foxB = mkFox(G(hBack, { style: "display:none" })); hBack.insertBefore(foxB, hBack.firstChild);
       const rib = c.ribbon ? path(hFront, "", c.ribbon, 3) : null;
       // ---------- the head drawn for a given turn and expression
+      const om = c.omni ? G(hFront) : null, omE = {};
+      if (om) { const o = c.omni, ht = o.hat; omE.plate = path(om, "", o.plate, 4.4); omE.hi = el("path", { d: "", fill: "#FFFFFF", opacity: 0.1 }, om); omE.jaw = path(om, "", o.jaw, 3.4);
+        omE.seam = el("path", { d: "", fill: "none", stroke: "#000", "stroke-width": 2.4, opacity: 0.55, "stroke-linecap": "round" }, om);
+        omE.gl = o.glasses ? el("path", { d: "", fill: "rgba(205,232,255,0.5)", stroke: INK, "stroke-width": 4 }, om) : null;
+        omE.glow = el("path", { d: "", fill: o.eye, opacity: 0.32 }, om); omE.eye = el("path", { d: "", fill: o.eye, stroke: INK, "stroke-width": 2, "stroke-linejoin": "round" }, om);
+        omE.st = o.stache ? path(om, "", o.stache, 2.6) : null;
+        if (ht) { omE.fin = ht.fin ? path(om, "", ht.fin, 3.4) : null; omE.crown = path(om, "", ht.fill, 4.4); omE.crSh = el("path", { d: "", fill: ht.sh, opacity: 0.85 }, om); omE.band = ht.band ? path(om, "", ht.band, 3) : null; omE.brim = path(om, "", ht.fill, 4.4); omE.brSh = el("path", { d: "", fill: ht.sh, opacity: 0.7 }, om); } }
       const EX = { // o: lid openness, cv: extra lid cover, ir: iris scale, bd: brow drop, ba: brow angle add, m: mouth
         neutral: { o: 1, cv: 0, ir: 1, bd: 0, ba: 0, m: "line" }, determined: { o: 0.86, cv: 0.16, ir: 0.9, bd: 0.05, ba: 14, m: "frown" },
         shout: { o: 1.12, cv: -0.1, ir: 0.62, bd: 0.07, ba: 22, m: "shout" }, smirk: { o: 0.8, cv: 0.2, ir: 1, bd: 0.02, ba: 6, m: "smirk" },
@@ -510,6 +539,30 @@
           tenE.setAttribute("d", ed); tenB.setAttribute("d", bdw); tenM.setAttribute("d", `M${U(mx - 0.26, 0.76)} Q${U(mx, 0.6)} ${U(mx + 0.26, 0.76)}`);
           const nl = 0.22 + 1.05 * Math.abs(T), [n0x, n0y] = U(wf(0, 0.3), 0.3), nxk = n0x + nl * K, r0 = 0.15 * K, up = nl * 5;
           tenN.setAttribute("d", `M${n0x},${n0y - r0} L${nxk - r0 * 0.6},${n0y - r0 * 0.9 - up} Q${nxk + r0 * 0.9},${n0y - up} ${nxk - r0 * 0.6},${n0y + r0 * 0.7 - up} L${n0x},${n0y + r0} Q${n0x - r0 * 1.1},${n0y} ${n0x},${n0y - r0} Z`); }
+        if (om) { const o = c.omni, ht = o.hat, f2 = c.face, P = (a) => a[0].toFixed(1) + "," + a[1].toFixed(1), CIR = (a, r) => `M${(a[0] - r).toFixed(1)},${a[1].toFixed(1)} a${r.toFixed(1)},${r.toFixed(1)} 0 1,0 ${(2 * r).toFixed(1)},0 a${r.toFixed(1)},${r.toFixed(1)} 0 1,0 ${(-2 * r).toFixed(1)},0 `;
+          eyes.forEach((q) => q.g.style.display = "none"); brows.forEach((b2) => b2.style.display = "none"); nose.setAttribute("d", ""); mouth.setAttribute("d", ""); teeth.setAttribute("d", ""); tongue.setAttribute("d", "");
+          omE.plate.setAttribute("d", faceD); omE.hi.setAttribute("d", `M${P(UF(-0.72, -0.5))} Q${P(UF(-0.3, -0.62))} ${P(UF(0.0, -0.5))} L${P(UF(-0.14, -0.16))} Q${P(UF(-0.5, -0.22))} ${P(UF(-0.72, -0.5))} Z`);
+          omE.jaw.setAttribute("d", `M${P(UF(-f2.jaw * 0.96, 0.36))} L${P(UF(-0.3, 0.3))} L${P(UF(0, 0.47))} L${P(UF(0.3, 0.3))} L${P(UF(f2.jaw * 0.96, 0.36))} L${P(UF(f2.jaw * 0.94, f2.jawV))} L${P(UF(f2.chinW, f2.chin - 0.02))} L${P(UF(-f2.chinW, f2.chin - 0.02))} L${P(UF(-f2.jaw * 0.94, f2.jawV))} Z`);
+          omE.seam.setAttribute("d", `M${P(UF(0, 0.47))} L${P(UF(0, f2.chin - 0.05))} M${P(UF(-0.24, 0.74))} L${P(UF(0.24, 0.74))}`);
+          const opn = shut ? 0.14 : clamp(E.o, 0.3, 1.25), sl = (o.slant || 0.08) + (E.ba || 0) * 0.006; let ed = "", gd = "", ld = "";
+          [-1, 1].forEach((d) => { const far = d * T > 0, k2 = far ? 1 - 0.4 * Math.abs(T) : 1, w = 0.29 * k2, h = 0.12 * opn, u0 = d * 0.43, v0 = 0.03;
+            if (o.glasses) { const cc = UF(u0, v0); ld += CIR(cc, 0.3 * K * (far ? 0.86 : 1)); ed += CIR(cc, 0.1 * K * Math.max(0.5, opn)); gd += CIR(cc, 0.18 * K); return; }
+            const a = [u0 - d * w, v0 + sl * 1.6], b = [u0 + d * w, v0 - sl];
+            ed += `M${P(UF(a[0], a[1] - h * 0.5))} L${P(UF(b[0], b[1] - h * 1.5))} L${P(UF(b[0], b[1] + h * 0.6))} L${P(UF(a[0], a[1] + h))} Z `;
+            gd += `M${P(UF(a[0] - d * 0.05, a[1] - h * 1.4))} L${P(UF(b[0] + d * 0.06, b[1] - h * 2.6))} L${P(UF(b[0] + d * 0.06, b[1] + h * 1.6))} L${P(UF(a[0] - d * 0.05, a[1] + h * 2))} Z `; });
+          omE.eye.setAttribute("d", ed); omE.glow.setAttribute("d", gd); if (omE.gl) omE.gl.setAttribute("d", ld + `M${P(UF(-0.14, 0.0))} Q${P(UF(0, -0.08))} ${P(UF(0.14, 0.0))}`);
+          if (omE.st) omE.st.setAttribute("d", `M${P(UF(-0.4, 0.44))} Q${P(UF(-0.2, 0.2))} ${P(UF(0, 0.3))} Q${P(UF(0.2, 0.2))} ${P(UF(0.4, 0.44))} Q${P(UF(0.2, 0.52))} ${P(UF(0, 0.42))} Q${P(UF(-0.2, 0.52))} ${P(UF(-0.4, 0.44))} Z`);
+          if (ht && ht.kind === "fedora") { const bx = T * 0.22;
+            if (omE.fin) omE.fin.setAttribute("d", [-1, 1].map((d) => `M${P(UH(d * 0.74, -0.7))} L${P(UH(d * 1.2, -1.66))} L${P(UH(d * 1.04, -0.7))} Z`).join(" "));
+            omE.crown.setAttribute("d", `M${P(UH(-0.98, -0.62))} L${P(UH(-0.9, -1.46))} Q${P(UH(-0.5, -1.8))} ${P(UH(0, -1.58))} Q${P(UH(0.5, -1.8))} ${P(UH(0.9, -1.46))} L${P(UH(0.98, -0.62))} Z`);
+            omE.crSh.setAttribute("d", `M${P(UH(0.42, -1.66))} Q${P(UH(0.74, -1.66))} ${P(UH(0.9, -1.46))} L${P(UH(0.98, -0.62))} L${P(UH(0.5, -0.62))} Z`);
+            if (omE.band) omE.band.setAttribute("d", `M${P(UH(-0.97, -0.94))} L${P(UH(0.97, -0.94))} L${P(UH(0.99, -0.62))} L${P(UH(-0.99, -0.62))} Z`);
+            omE.brim.setAttribute("d", `M${P(UH(-1.66 + bx, -0.6))} Q${P(UH(bx, -0.98))} ${P(UH(1.66 + bx, -0.6))} Q${P(UH(bx * 1.6, -0.3))} ${P(UH(-1.66 + bx, -0.6))} Z`);
+            omE.brSh.setAttribute("d", `M${P(UH(-1.5 + bx, -0.58))} Q${P(UH(bx * 1.4, -0.42))} ${P(UH(1.5 + bx, -0.58))} Q${P(UH(bx * 1.6, -0.3))} ${P(UH(-1.5 + bx, -0.58))} Z`); }
+          if (ht && ht.kind === "cap") { const bx = T * 0.7;
+            omE.crown.setAttribute("d", `M${P(UH(-1.06, -0.58))} Q${P(UH(-1.16, -1.38))} ${P(UH(0, -1.42))} Q${P(UH(1.16, -1.38))} ${P(UH(1.06, -0.58))} Z`);
+            omE.crSh.setAttribute("d", `M${P(UH(0.5, -1.3))} Q${P(UH(1.1, -1.2))} ${P(UH(1.06, -0.58))} L${P(UH(0.56, -0.58))} Z`);
+            omE.brim.setAttribute("d", `M${P(UH(-0.92 + bx, -0.62))} Q${P(UH(bx, -0.86))} ${P(UH(0.92 + bx, -0.62))} Q${P(UH(bx * 1.3, -0.36))} ${P(UH(-0.92 + bx, -0.62))} Z`); omE.brSh.setAttribute("d", ""); } }
         if (acc === "fox") { const [fx0, fy0] = UH(-0.74, -0.74), [bx0, by0] = UH(0.5, -1.16); fox.setAttribute("transform", `translate(${fx0.toFixed(1)},${fy0.toFixed(1)}) rotate(-24) scale(${(0.9 - 0.2 * Math.abs(T)).toFixed(2)},0.9)`);
           foxB.setAttribute("transform", `translate(${bx0.toFixed(1)},${by0.toFixed(1)}) rotate(16) scale(0.8,0.9)`); }
         marksG.style.display = marks ? "inline" : "none";

@@ -34,7 +34,7 @@
       const capT = el("text", { x: 540, y: CY, "text-anchor": "middle", "font-family": "Patrick Hand", "font-size": 76, fill: INKC }, capG);
       const BIG = o.capStyle === "big"; if (BIG) { capBox.setAttribute("display", "none"); capT.setAttribute("font-family", "Anton"); capT.setAttribute("font-size", 112); capT.setAttribute("fill", "#FFFDF6"); capT.setAttribute("stroke", INKC); capT.setAttribute("stroke-width", 12); capT.setAttribute("stroke-linejoin", "round"); capT.setAttribute("paint-order", "stroke"); capT.setAttribute("letter-spacing", 5); }
       function setCap(t) { const c = caps.find((c) => t >= c.t && t < c.e); if (!c || inPoster(t)) { capG.setAttribute("opacity", 0); return; }
-        capG.setAttribute("opacity", 1); while (capT.firstChild) capT.removeChild(capT.firstChild);
+        capG.setAttribute("opacity", 1); while (capT.firstChild) capT.removeChild(capT.firstChild); if (BIG) capT.setAttribute("font-size", Math.min(112, Math.round(1000 / (Math.max(1, c.w.join(" ").length) * 0.52)))); // long captions shrink to fit the frame
         c.w.forEach((w, i) => { const ts = el("tspan", {}, capT); ts.textContent = (i ? " " : "") + w; if (BIG) ts.textContent = ts.textContent.toUpperCase(); if (KEY[w.toLowerCase().replace(/[^a-z0-9%]/g, "")]) ts.setAttribute("fill", BIG ? "#F2C230" : RED); });
         const L = Math.min(1040, c.w.join(" ").length * 35 + 70); capBox.setAttribute("x", 540 - L / 2); capBox.setAttribute("width", L);
         const k = clamp((t - c.t) / 0.15, 0, 1); capG.setAttribute("transform", `translate(540,${CY - 20}) scale(${(0.85 + 0.15 * back(k)).toFixed(3)}) translate(-540,${-(CY - 20)})`); }

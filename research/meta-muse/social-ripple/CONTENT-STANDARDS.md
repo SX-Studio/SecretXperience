@@ -124,6 +124,7 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   - Both lose about a third in the first 3–9 s (right after the hook). The OP Short's hook was one 4-second sentence.
   - The DBZ curve is **flat at about 66% through the story** (0:09–0:24), then falls to about 45% during the study line near the end (0:21–0:26). The OP curve keeps sliding through its study and its "So they wait…" wrap-up to about 33%.
   - Lead (two Shorts): the anime story holds people; a long study late in the Short is where they leave. From the next batch: the study is one short line (about 4 s) with a visual payoff, placed inside the story, and the Short ends on the story's payoff and the loop. The JJK batch (studies of 7–9 s) is the comparison.
+  **Results log (2026-12-06, owner's report).** "The last videos were great doing over 3k views for two of them" (the Demon Slayer batch, sh20–sh22, the first with hard cuts and a planted detail paid off in the last line). No retention figures were shared; which two passed 3K is not recorded. Next: one Overwatch batch (Hudson, sh23–sh25, timed to the hero's release on 8 Dec), then back to anime.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)

@@ -24,6 +24,7 @@ case $WHO in
   tanjiroShout) V=am_adam;    S=1.04; P=2.5;  FX=shout;;   # the same voice pushed to a battle cry
   giyu)         V=am_michael; S=0.92; P=-2.5; FX=flat;;    # calm, low, level, few words
   urokodaki)    V=bm_george;  S=0.86; P=-3.5; FX=mask;;    # old, gruff, a little muffled behind the mask
+  hudson)       V=am_michael; S=0.9;  P=-3.5; FX=mask;;    # Overwatch: low, dry, noir detective through a speaker grille
   kyogai)       V=bm_george;  S=0.88; P=-5.5; FX=harsh;;   # deep, bitter growl
   rui)          V=am_adam;    S=0.9;  P=4.5;  FX=shadow;;  # soft, cold, childlike, with an eerie ring
   handDemon)    V=bm_george;  S=0.84; P=-8.0; FX=monster;; # huge, wet, mocking
