@@ -27,6 +27,9 @@ case $WHO in
   hudson)       V=am_michael; S=0.9;  P=-3.5; FX=mask;;    # Overwatch: low, dry, noir detective through a speaker grille
   kyogai)       V=bm_george;  S=0.88; P=-5.5; FX=harsh;;   # deep, bitter growl
   rui)          V=am_adam;    S=0.9;  P=4.5;  FX=shadow;;  # soft, cold, childlike, with an eerie ring
+  shinobu)      V=af_nicole;  S=0.92; P=1.0;  FX=plain;;   # soft, airy, gentle, unhurried
+  rengoku)      V=am_michael; S=0.98; P=-1.0; FX=bright;;  # big, hearty, certain
+  akaza)        V=am_adam;    S=1.0;  P=0.0;  FX=fierce;;  # eager, sharp, taunting
   handDemon)    V=bm_george;  S=0.84; P=-8.0; FX=monster;; # huge, wet, mocking
   *)        V=af_heart;   S=1.0;  P=0;    FX=plain;;
 esac

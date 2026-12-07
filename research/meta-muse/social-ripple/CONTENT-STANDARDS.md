@@ -125,6 +125,18 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   - The DBZ curve is **flat at about 66% through the story** (0:09–0:24), then falls to about 45% during the study line near the end (0:21–0:26). The OP curve keeps sliding through its study and its "So they wait…" wrap-up to about 33%.
   - Lead (two Shorts): the anime story holds people; a long study late in the Short is where they leave. From the next batch: the study is one short line (about 4 s) with a visual payoff, placed inside the story, and the Short ends on the story's payoff and the loop. The JJK batch (studies of 7–9 s) is the comparison.
   **Results log (2026-12-06, owner's report).** "The last videos were great doing over 3k views for two of them" (the Demon Slayer batch, sh20–sh22, the first with hard cuts and a planted detail paid off in the last line). No retention figures were shared; which two passed 3K is not recorded. Next: one Overwatch batch (Hudson, sh23–sh25, timed to the hero's release on 8 Dec), then back to anime.
+  **Results log (2026-12-07, owner's analytics).** Channel, last 28 days: 52.9% stayed to watch, 70.1% average viewed; Shorts now land between 1.5K and 4.7K views.
+  - Best: "Nobody Notices Your Work? (Demon Slayer's Saddest Demon)" (sh21) 4,727 views; "You're Too Nice? (Tanjiro Proves It Wrong, Demon Slayer)" (sh20) 3,593 views. The top Short held 69.7% stayed to watch and 80.6% average viewed in its first 24 hours. Lower performers sit at 35–44% stayed.
+  - Overwatch: "Keep Your Head Down? (Why Hudson Didn't…" (sh24) 805 views in its first 24 hours. Mainstream anime beats niche game lore on this channel.
+  - A viewer on "You'd Pick a Side Over Nothing (Attack on Titan)" (sh16) said the link to the psychology felt forced and AI-written.
+  - The three Demon Slayer Shorts went up between 16:17 and 16:21 on 5 December, so they competed with each other for the same test audience.
+  - Captions that end mid-sentence (rule 19's unfinished clause, for example "even when they say") read as a cut-off.
+  **Test from sh26 (owner's direction, 2026-12-07; goal 10K views and 70% stayed to watch).** These replace the matching rules for Demon Slayer set 2 and stay if the numbers improve:
+  1. **Character-led hook (replaces rules 3 and 9 for this test).** The first line is a bold three-to-five-word claim about the character at their best-known moment ("Rengoku turned down immortality."). The second line, inside the first three seconds, turns it on the viewer ("Would you?").
+  2. **Air-tight link.** Pick the scene first, then a study that tests the same thing the character does (Tanjiro coaching himself by name ↔ self-talk by name). If the link needs a paragraph to explain, drop the pair. The study stays one line; one more line says what it means in plain words.
+  3. **Complete final sentence that still loops (replaces rules 8 and 19 for this test).** The last line is a full sentence that points back at the planted detail and names what the hook is about, so the restart reads on naturally ("…like the kid on the broken leg." → "Tanjiro talks to himself."). No unfinished clauses. No "So" opener (rule 7 still holds).
+  4. **One Short a day.** Never post a batch within minutes. One per day at the same hour, or at least six to eight hours apart.
+  5. **Mainstream first.** Demon Slayer, Jujutsu Kaisen, One Piece, Attack on Titan, Dragon Ball. Game lore only when the owner asks.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)
@@ -145,7 +157,7 @@ The user posted the AoT Shorts and found the characters "don't really look ident
 ---
 
 ## Pre-publish checklist (all must be YES)
-- [ ] Opens on the viewer's thought, in their inner voice?
+- [ ] Opens on the viewer's thought, in their inner voice? (Shorts in the character-hook test: a three-to-five-word claim about the character, with the viewer addressed in the second line.)
 - [ ] An anime moment mirrors that thought, with its characters on screen?
 - [ ] Every claim verified against a primary source, limits stated?
 - [ ] Each lesson has a one-sentence core truth that gets its own moment?
@@ -153,7 +165,7 @@ The user posted the AoT Shorts and found the characters "don't really look ident
 - [ ] Cover = relatable situation + body sensation + mystery + specific number?
 - [ ] Anime characters when referenced, matching their locked canon model sheets (outfit, colours, accessories); crew for conclusions; always alive; correct anatomy; actions matching the narration?
 - [ ] Camera never still; new move at least every ~4 s (1.5–2.5 s in Shorts); punch-ins on key words; push-in on the core truth?
-- [ ] (Shorts) first frame = cover (slab headline + tag); spoken hook = on-screen hook (3–5 words) at frame 0; open loop answered only at the end; change every 2–3 s; gaps trimmed; no exit-signal phrases; last sentence runs into the first; 20–30 s?
+- [ ] (Shorts) first frame = cover (slab headline + tag); spoken hook = on-screen hook (3–5 words) at frame 0; open loop answered only at the end; change every 2–3 s; gaps trimmed; no exit-signal phrases; last sentence runs into the first (from sh26: a complete sentence, never a cut-off clause); 20–30 s; posted one per day?
 - [ ] Anime characters highlighted: an iconic line, signature pose or moment, and a name plate, all checked against the source?
 - [ ] Name-covered test passed (hero-rig likeness: own face, eyes, hair, gear) and action beats move like the show (anticipation, speed lines, impact frames, signature move)?
 - [ ] No shame or fear-bait; suggestions labelled as ours; care line on heavy topics?
