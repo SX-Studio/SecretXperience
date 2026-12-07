@@ -15,6 +15,7 @@
     [[90, -330, 60], [40, -430, 80], [110, -540, 100]].forEach(([x, y, r], i) => el("circle", { cx: x, cy: fl + y, r, fill: "#8A8FA0", opacity: 0.22 - i * 0.05 }, p)); };
   // ---------- B0: the wreck before dawn: frame 0 (the offer and the refusal), "would you?", the offer, the answer, the fight until sunrise
   const Y0 = Y(0), FL0 = Y0 + 330, tDawn = S("r4") + 0.2;
+  el("rect", { x: -500, y: Y0 - 1500, width: 2100, height: 410, fill: "#0C1330" }, ink);
   D2.dawn(ink, -500, 1600, Y0 - 1100, FL0, { sunX: 760, gh: 770, u: (t) => (t >= tR ? 0 : ease(clamp((t - tDawn) / 2.2, 0, 1))) }); wreck(ink, FL0);
   const bigG = el("g", {}, ink), stG = el("g", {}, ink), big = (t) => t < S("r3") - 0.1 || t >= tR; N.ups.push((t) => { bigG.setAttribute("display", big(t) ? "inline" : "none"); stG.setAttribute("display", big(t) ? "none" : "inline"); });
   const ak0 = hero(bigG, "akaza", 880, Y0 + 330, 1.35, -1); ak0.turn(0, -0.45, 0).face(0, "smile").key(0, "reach", 0);

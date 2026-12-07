@@ -21,6 +21,7 @@
   const flies = (p, list) => list.forEach(([x, y, s, c, ph]) => D2.butterfly(p, x, y, s, c, { ph }));
   // ---------- B0: the roof at night: frame 0 (the smile), "yours might be too", she smiles at everyone, the question, the answer
   const Y0 = Y(0), RY = Y0 + 300;
+  el("rect", { x: -500, y: Y0 - 1500, width: 2100, height: 410, fill: "#0B1230" }, ink);
   D2.night(ink, -500, 1600, Y0 - 1100, RY + 80, { moon: [860, Y0 - 880, 150], seed: 4 }); D2.roof(ink, 540, RY, 1500, { depth: 800 });
   flies(ink, [[150, Y0 - 700, 1.3, "#BFA8F0", 0.4], [930, Y0 - 250, 1.1, "#8FD9CF", 2.2], [560, Y0 - 960, 0.9, "#F2A6C8", 4.1], [1010, Y0 - 800, 0.8, "#BFA8F0", 5.3]]);
   const bigG = el("g", {}, ink), stG = el("g", {}, ink), big = (t) => t < S("s3") - 0.1 || t >= tR; N.ups.push((t) => { bigG.setAttribute("display", big(t) ? "inline" : "none"); stG.setAttribute("display", big(t) ? "none" : "inline"); });
