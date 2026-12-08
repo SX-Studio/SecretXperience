@@ -6,7 +6,7 @@ Goal: 10K views on a Short, and 70% stayed to watch. Set 2 (sh26–sh28) reached
 2. **The story carries the Short.** One scene, told in order; the study is a single line; no advice line.
 3. **The detail the last line points at is on screen at frame 0** (Zenitsu's shut eyes, Giyu's two-halved coat, Kanao's coin), so the restart shows it and rewards a second watch.
 
-New characters, drawn by us on the hero rig: Zenitsu, Kanao, Sabito, Jigoro (and Giyu at 13). Tanjiro and Giyu keep their looks from set 1. Zenitsu's line is our own voice. Voice-first mix (25 dB or more voice over effects). Facts: `../demon-slayer-3/RESEARCH.md`. Model sheet: `../cast/demon-slayer-3-characters-sheet.jpg`.
+New characters, drawn by us on the hero rig: Zenitsu, Kanao, Sabito, Jigoro (and Giyu at 13). Tanjiro and Giyu keep their looks from set 1. The spoken character lines (Zenitsu, Giyu, Tanjiro) are our own voices. Voice-first mix (25 dB or more voice over effects). Facts: `../demon-slayer-3/RESEARCH.md`. Model sheet: `../cast/demon-slayer-3-characters-sheet.jpg`.
 
 | File | Cover | Title | Length |
 |---|---|---|---|

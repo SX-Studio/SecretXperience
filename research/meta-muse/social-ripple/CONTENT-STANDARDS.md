@@ -143,7 +143,7 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   **From sh29 (Demon Slayer set 3).** Rules 3 and 9 are back; rules 2, 3 and 5 of the sh26 test stay.
   1. **The hook is the viewer's own thought** in second person, three to five words ("You choke under pressure."). The anime and character are named in line two, which says the character has the same problem ("Demon Slayer's Zenitsu does too.").
   2. **The story carries the runtime.** Each Short is one scene told in order. The study is one line (five to eight seconds with a visual that changes at least twice). No line of advice. At most one short line of our own reading, and it is about the character.
-  3. **The planted detail is on screen at frame 0** (Zenitsu's shut eyes, Giyu's two-halved coat, Kanao's coin), and the final line is a complete sentence that tells the viewer to look at it. The cut back to frame 0 lands on the last word, so the restart shows the detail.
+  3. **The planted detail is on screen at frame 0** (Zenitsu's shut eyes, Giyu's two-halved coat, Kanao's coin), and the final line is a complete sentence that tells the viewer to look at it. The cut back to frame 0 lands on the last word, so the restart shows the detail; any label for that word needs at least half a second on screen before the cut.
   4. **One iconic line per Short in the character's voice or on screen**, with the Japanese under it, checked against the captions.
   5. **Upload spacing is the owner's call**; one a day is still untested.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).

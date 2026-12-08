@@ -9,7 +9,7 @@
     noCap: ["g1", "gv"], capStyle: "big", capY: 1560, fix: { g2: { 2: "Giyu" }, g3: { 6: "Sabito", 12: "Giyu", 18: "Sabito" }, g4: { 3: "sixty-two", 10: "impostors" }, g5: { 0: "Tanjiro", 3: "question:", 11: "Sabito" }, g6: { 4: "coat:", 7: "sister's,", 9: "Sabito's." } } });
   const { S, E, W, T, I, Y, el, INKC, RED, clamp, ease } = K, L = LIB(K), C = CAST(I), N = NSHORT(K, L, C), H = HERO(I), X = FX(K), DSK = DS(I), D2 = DS2(K, N), D3 = DS3(K, N), { mk } = N, ink = K.ink;
   const hero = (p, ...a) => { const h = H.make(p, ...a); N.cast.push(h); return h; };
-  const tR = W("g6", 9) - 0.06, BLUE = "#8FD0FF", MAR = "#8C3652";
+  const tR = W("g6", 9) + 0.25, BLUE = "#8FD0FF", MAR = "#8C3652";
   H.designs.tanjiroHT = Object.assign({}, H.designs.tanjiro, { box: null });
   H.designs.giyuKid = Object.assign({}, H.designs.giyu, { h: 0.9, haori: { fill: MAR, arm: MAR, slv: MAR, len: 96 }, katana: { blade: "#C9CED6", edge: "#FFFFFF", guard: "#8A8F99", saya: "#1B1B1F" } });
   const GR = { air: 0, lift: 0, root: 0, drop: 0 }, KAMAE = Object.assign({ torso: 6, head: -4, lL: -30, kL: 34, lR: 22, kR: 10, aR: -58, eR: -58, aL: -40, eL: -84, bR: -64, bL: -64 }, GR);
