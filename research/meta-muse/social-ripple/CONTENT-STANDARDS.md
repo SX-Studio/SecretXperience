@@ -137,6 +137,15 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   3. **Complete final sentence that still loops (replaces rules 8 and 19 for this test).** The last line is a full sentence that points back at the planted detail and names what the hook is about, so the restart reads on naturally ("…like the kid on the broken leg." → "Tanjiro talks to himself."). No unfinished clauses. No "So" opener (rule 7 still holds).
   4. **One Short a day.** Never post a batch within minutes. One per day at the same hour, or at least six to eight hours apart.
   5. **Mainstream first.** Demon Slayer, Jujutsu Kaisen, One Piece, Attack on Titan, Dragon Ball. Game lore only when the owner asks.
+  **Results log (2026-12-08, owner's report).** Demon Slayer set 2 (sh26–sh28): "they are all at 1.4k" about a day after posting. All three went up on the same day, so rule 4 of the test (one a day) was not tried. No retention figures were shared.
+  - Against set 1 (two Shorts past 3K within about a day), the character-led hook did not improve reach. This is one batch, so it is a lead, not a finding.
+  - What set 2 changed besides the hook: about ten seconds of each Short went to the study, a line explaining it and a line of advice, and the Short ended on advice. Set 1 gave that time to the story and ended on a story detail.
+  **From sh29 (Demon Slayer set 3).** Rules 3 and 9 are back; rules 2, 3 and 5 of the sh26 test stay.
+  1. **The hook is the viewer's own thought** in second person, three to five words ("You choke under pressure."). The anime and character are named in line two, which says the character has the same problem ("Demon Slayer's Zenitsu does too.").
+  2. **The story carries the runtime.** Each Short is one scene told in order. The study is one line (five to eight seconds with a visual that changes at least twice). No line of advice. At most one short line of our own reading, and it is about the character.
+  3. **The planted detail is on screen at frame 0** (Zenitsu's shut eyes, Giyu's two-halved coat, Kanao's coin), and the final line is a complete sentence that tells the viewer to look at it. The cut back to frame 0 lands on the last word, so the restart shows the detail.
+  4. **One iconic line per Short in the character's voice or on screen**, with the Japanese under it, checked against the captions.
+  5. **Upload spacing is the owner's call**; one a day is still untested.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)
@@ -157,7 +166,7 @@ The user posted the AoT Shorts and found the characters "don't really look ident
 ---
 
 ## Pre-publish checklist (all must be YES)
-- [ ] Opens on the viewer's thought, in their inner voice? (Shorts in the character-hook test: a three-to-five-word claim about the character, with the viewer addressed in the second line.)
+- [ ] Opens on the viewer's thought, in their inner voice? (Shorts sh26–sh28 tested a character-led hook; from sh29 the hook is the viewer's thought again, with the anime and character named in line two.)
 - [ ] An anime moment mirrors that thought, with its characters on screen?
 - [ ] Every claim verified against a primary source, limits stated?
 - [ ] Each lesson has a one-sentence core truth that gets its own moment?

@@ -30,6 +30,10 @@ case $WHO in
   shinobu)      V=af_nicole;  S=0.92; P=1.0;  FX=plain;;   # soft, airy, gentle, unhurried
   rengoku)      V=am_michael; S=0.98; P=-1.0; FX=bright;;  # big, hearty, certain
   akaza)        V=am_adam;    S=1.0;  P=0.0;  FX=fierce;;  # eager, sharp, taunting
+  zenitsu)      V=am_adam;    S=0.9;  P=1.0;  FX=shadow;;  # asleep: low, calm, level, with a slight ring (not his panicked waking voice)
+  jigoro)       V=bm_george;  S=0.92; P=-2.0; FX=old;;     # old, loud, gruff teacher
+  sabito)       V=am_michael; S=1.0;  P=1.0;  FX=plain;;   # young, firm
+  kanao)        V=af_sky;     S=0.9;  P=1.5;  FX=plain;;   # quiet, soft, hesitant
   handDemon)    V=bm_george;  S=0.84; P=-8.0; FX=monster;; # huge, wet, mocking
   *)        V=af_heart;   S=1.0;  P=0;    FX=plain;;
 esac

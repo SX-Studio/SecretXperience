@@ -196,6 +196,45 @@
       hairBack: [[-0.96, -0.1, 0.1], [-1.2, -0.44, -0.12], [-1.04, -0.7, 0.14], [-1.24, -1.1, -0.12], [-0.84, -1.16, 0.14], [-0.7, -1.54, -0.12], [-0.32, -1.32, 0.14], [0.0, -1.62, -0.12], [0.3, -1.32, 0.14], [0.74, -1.5, -0.12], [0.86, -1.12, 0.14], [1.24, -1.06, -0.12], [1.06, -0.66, 0.14], [1.2, -0.4, -0.1], [0.96, -0.1]],
       rootV: -0.88, cap: [[-1.02, -0.4], [-1.06, -0.78], [-0.84, -1.12], [-0.42, -1.32], [0.08, -1.36], [0.56, -1.28], [0.9, -1.06], [1.08, -0.78], [1.02, -0.4]],
       strands: [[0, 0, -1.0, -0.2, -0.06], [0, 0, -0.74, -0.74, -0.1], [0, 0, -0.4, -0.6, -0.06], [0, 0, -0.06, -0.8, 0.02], [0, 0, 0.3, -0.62, 0.06], [0, 0, 0.64, -0.76, 0.1], [0, 0, 1.0, -0.2, 0.06]], dip: 0.14, hiArcs: [] };
+    // Demon Slayer set 3.
+    D.zenitsu = Object.assign({}, CORPS, { h: 0.95, sw: 56, hw: 36, jacket: "#33282C", jacketSh: "#1A1216", shirt: "#33282C", shirtSh: "#1A1216", pants: "#33282C", pantsSh: "#1A1216", collar: "#33282C", belt: "#F2F0EA", wraps: "#F1EEE6", wrapLine: "#B9B4A6", zori: { sole: "#C9A36B", strap: "#E0A030", tabi: "#F4F1EA" },
+      skin: "#F8E0C8", skinSh: "#E6BB9C", hair: "#F7CE3E", hairSh: "#E39E22", backCol: "#F7CE3E", backGrad: [[0, "#F7CE3E"], [0.5, "#F7CE3E"], [0.82, "#F09A2A"], [1, "#E87A22"]], hairHi: "#FFF2A8", hiW: 5, hiOp: 0.8,
+      eye: { w: 0.33, h: 0.32, peak: 0.5, slant: -3, iris: ["#EDB03A", "#8A5210", "#FFEBA8"], irisR: 0.56, cover: 0.0, lash: 0.3, lower: 0.6 },
+      brow: { thick: 0.11, ang: -8, y: -0.31, len: 0.28, arch: 0.03, col: "#6A4322" }, face: { jaw: 0.76, jawV: 0.6, chin: 0.97, chinW: 0.16 }, ears: true,
+      hairBack: [[-0.9, 0.56, 0.1], [-1.26, 0.74, -0.12], [-1.14, 0.22, 0.12], [-1.44, 0.14, -0.12], [-1.16, -0.36, 0.14], [-1.4, -0.78, -0.12], [-1.0, -1.0, 0.14], [-0.94, -1.42, -0.12], [-0.5, -1.3, 0.14], [-0.12, -1.54, -0.12], [0.3, -1.3, 0.14], [0.8, -1.44, -0.12], [0.98, -1.0, 0.14], [1.4, -0.78, -0.12], [1.16, -0.36, 0.14], [1.44, 0.14, -0.12], [1.14, 0.22, 0.12], [1.26, 0.74, -0.12], [0.9, 0.56]],
+      rootV: -0.84, cap: [[-1.04, -0.3], [-1.08, -0.74], [-0.86, -1.12], [-0.42, -1.32], [0.08, -1.36], [0.56, -1.28], [0.92, -1.06], [1.1, -0.74], [1.04, -0.3]],
+      strands: [[0, 0, -1.04, 0.44, -0.06], [0, 0, -0.78, -0.16, -0.16], [0, 0, -0.48, -0.5, -0.1], [0, 0, -0.14, -0.26, -0.04], [0, 0, 0.18, -0.54, 0.06], [0, 0, 0.5, -0.24, 0.12], [0, 0, 0.8, -0.18, 0.16], [0, 0, 1.04, 0.44, 0.06]], dip: 0.2, hiArcs: [],
+      haori: { fill: { pat: "uroko", a: "#F8CB3E", b: "#FFFCF2", c: "#EE8424", size: 30, at: 100 }, arm: { pat: "uroko", a: "#F8CB3E", b: "#FFFCF2", size: 26 }, slv: { pat: "uroko", a: "#F4A932", b: "#FFFCF2", size: 26 }, len: 100 },
+      katana: { blade: "#C9CED6", edge: "#F7D64A", guard: "#D9DCE2", saya: "#F4F1EA", grip: "#F4F1EA", wrap: "#2A2A30" } });
+    D.kanao = Object.assign({}, CORPS, { h: 0.9, sw: 48, hw: 33, fem: true, baggy: false, jacket: "#2D2836", jacketSh: "#18141F", shirt: "#2D2836", shirtSh: "#18141F", pants: "#F8E3D4", pantsSh: "#E6BFA8", collar: "#2D2836", belt: "#F2F0EA", skirt: "#2D2836", skirtLen: 92,
+      wraps: "#F6F3EE", wrapLine: "#C9C2D2", zori: { sole: "#E6DFD2", strap: "#F6F3EE", tabi: "#F6F3EE" },
+      skin: "#F8E3D4", skinSh: "#E6BFA8", hair: "#1B1820", hairSh: "#0D0B12", backCol: "#1B1820", hairHi: "#4E4860", hiW: 5, hiOp: 0.7,
+      eye: { w: 0.33, h: 0.29, peak: 0.5, slant: 1, iris: ["#E7A6DA", "#9E5CB6", "#FCE6F6"], irisR: 0.6, cover: 0.06, lash: 0.85, lower: 0.6, pupil: "#C583CC" },
+      brow: { thick: 0.04, ang: -3, y: -0.3, len: 0.3, arch: 0.05, col: "#221C2A" }, face: { jaw: 0.7, jawV: 0.6, chin: 0.94, chinW: 0.12 }, ears: false,
+      ribbon: "#F3A3C6", ribbonAt: [-1.22, -0.94], hairSide: true,
+      hairBack: [[-1.0, 0.5, 0.08], [-1.12, -0.12], [-1.36, 0.36, -0.08], [-1.52, 1.2, 0.1], [-1.88, 0.3, 0.1], [-1.74, -0.62, 0.12], [-1.3, -1.0, 0.1], [-0.84, -1.12], [-0.3, -1.29], [0.3, -1.29], [0.84, -1.12], [1.12, -0.62], [1.16, 0.0], [1.0, 0.5, 0.08], [0.76, 0.3], [-0.76, 0.3]],
+      rootV: -0.8, cap: [[-1.08, -0.2], [-1.1, -0.68], [-0.84, -1.1], [-0.36, -1.3], [0.14, -1.32], [0.58, -1.24], [0.94, -1.02], [1.12, -0.66], [1.08, -0.2]],
+      strands: [[0, 0, -1.04, 0.62, -0.03], [0, 0, -0.8, -0.22, -0.12], [0, 0, -0.5, -0.5, -0.08], [0, 0, -0.18, -0.54, -0.04], [0, 0, 0.14, -0.52, 0.04], [0, 0, 0.46, -0.52, 0.08], [0, 0, 0.8, -0.22, 0.12], [0, 0, 1.04, 0.62, 0.03]], dip: 0.07,
+      hiArcs: [[-0.6, -0.96, 0.56, -0.96]],
+      haori: { fill: "#F7F5F1", arm: "#F7F5F1", slv: "#F7F5F1", len: 84, band: "#E4DFE8" }, katana: { blade: "#F0C6D8", edge: "#FFFFFF", guard: "#E88AB0", saya: "#F4F1EA", grip: "#F4F1EA" } });
+    D.sabito = { h: 0.94, sw: 56, hw: 36, outfit: "kimono", top: { pat: "cubes", a: "#699A5E", b: "#E6B856", c: "#8A6238", size: 22 }, inner: "#F4F1EA", obi: "#F2F0EA", robe: 0, sleeve: { pat: "cubes", a: "#699A5E", b: "#E6B856", c: "#8A6238", size: 22 },
+      shirt: "#2E3A44", shirtSh: "#1C252D", haori: { fill: "#F4F1EA", arm: "#F4F1EA", slv: "#F4F1EA", len: 70, band: "#DDD8CC" }, pants: "#3A3F48", pantsSh: "#22262E", baggy: true, wraps: "#F1EEE6", wrapLine: "#B9B4A6", zori: { sole: "#C9A36B", strap: "#35485A", tabi: "#F4F1EA" },
+      skin: "#F7DCC6", skinSh: "#E2B69A", hair: "#F0A88E", hairSh: "#CC7C64", backCol: "#E2937A", hairHi: "#FFD6C4", hiW: 5, hiOp: 0.8, acc: "fox", foxMark: "scar",
+      eye: { w: 0.3, h: 0.24, peak: 0.56, slant: 5, iris: ["#B8AACC", "#6A5C86", "#EEE8F6"], irisR: 0.54, cover: 0.14, lash: 0.3, lower: 0.6 },
+      brow: { thick: 0.07, ang: 10, y: -0.24, len: 0.34, arch: 0, col: "#B8705A" }, face: { jaw: 0.76, jawV: 0.6, chin: 0.97, chinW: 0.16 }, ears: true,
+      fmarks: { col: "#C9796C", w: 5, sym: false, lines: [[[-0.26, 0.66], [-0.5, 0.5], [-0.78, 0.2]]] },
+      hairBack: [[-0.94, 0.5, 0.1], [-1.3, 0.7, -0.12], [-1.16, 0.16, 0.12], [-1.46, 0.0, -0.12], [-1.14, -0.44, 0.14], [-1.4, -0.9, -0.12], [-1.0, -1.02, 0.14], [-0.9, -1.48, -0.12], [-0.46, -1.3, 0.14], [-0.1, -1.6, -0.12], [0.3, -1.3, 0.14], [0.76, -1.5, -0.12], [0.96, -1.04, 0.14], [1.38, -0.9, -0.12], [1.14, -0.44, 0.14], [1.46, 0.0, -0.12], [1.16, 0.16, 0.12], [1.3, 0.7, -0.12], [0.94, 0.5]],
+      rootV: -0.82, cap: [[-1.04, -0.3], [-1.08, -0.74], [-0.86, -1.12], [-0.42, -1.32], [0.08, -1.36], [0.56, -1.28], [0.92, -1.06], [1.1, -0.74], [1.04, -0.3]],
+      strands: [[0, 0, -1.02, 0.36, -0.08], [0, 0, -0.78, -0.24, -0.16], [0, 0, -0.5, -0.02, -0.12], [0, 0, -0.22, -0.4, -0.06], [0, 0, 0.06, -0.04, 0.02], [0, 0, 0.34, -0.42, 0.1], [0, 0, 0.62, -0.1, 0.14], [0, 0, 0.84, -0.3, 0.16], [0, 0, 1.02, 0.36, 0.08]], dip: 0.26, hiArcs: [],
+      katana: { blade: "#9AA6B4", edge: "#E6ECF2", guard: "#8A8E96", saya: "#1C212B", grip: "#2A2A2E" } };
+    D.jigoro = { h: 0.8, sw: 56, hw: 38, outfit: "kimono", top: { pat: "uroko", a: "#F4B93A", b: "#FFFCF2", size: 26 }, inner: "#F4F1EA", obi: "#4A3226", robe: 0, sleeve: { pat: "uroko", a: "#F4B93A", b: "#FFFCF2", size: 26 },
+      shirt: "#F4B93A", shirtSh: "#D2922A", pants: "#3A3436", pantsSh: "#221E20", baggy: true, wraps: "#C9C1B3", wrapLine: "#8E8676", zori: { sole: "#C9A36B", strap: "#35485A", tabi: "#1B1B1F" },
+      skin: "#E9C4A2", skinSh: "#CFA07E", hair: "#DAD7D0", hairSh: "#A9A59C", backCol: "#C9C5BC", hairHi: "#FFFFFF", stache: "#DAD7D0",
+      eye: { w: 0.25, h: 0.15, peak: 0.5, slant: 6, iris: ["#6A5A40", "#3A2E1E", "#A8987C"], irisR: 0.46, cover: 0.28, lash: 0.15, lower: 0.5 }, brow: { thick: 0.1, ang: 16, y: -0.2, len: 0.36, arch: -0.02, col: "#BEBAB2" }, face: { jaw: 0.8, jawV: 0.62, chin: 0.98, chinW: 0.22 }, ears: true,
+      fmarks: { col: "#B07A66", w: 4, sym: false, lines: [[[0.3, 0.22], [0.62, 0.36]]] },
+      hairBack: [[-0.96, 0.1, 0.1], [-1.2, -0.3, -0.1], [-1.06, -0.66, 0.12], [-1.2, -1.06, -0.1], [-0.8, -1.2, 0.12], [-0.5, -1.46, -0.1], [-0.1, -1.34, 0.12], [0.3, -1.5, -0.1], [0.6, -1.26, 0.12], [1.0, -1.3, -0.1], [1.04, -0.9, 0.12], [1.2, -0.5, -0.1], [0.96, 0.1]],
+      rootV: -0.98, cap: [[-1.0, -0.56], [-1.04, -0.86], [-0.8, -1.14], [-0.34, -1.3], [0.2, -1.3], [0.68, -1.18], [0.98, -0.9], [1.0, -0.56]],
+      strands: [[0, 0, -0.98, -0.46, -0.06], [0, 0, -0.5, -0.86, -0.06], [0, 0, 0.0, -0.9, 0.0], [0, 0, 0.5, -0.86, 0.06], [0, 0, 0.98, -0.46, 0.06]], dip: 0.06, hiArcs: [] };
     // Overwatch omnics. `omni` replaces the face with a plate, glowing eyes and a hat; the closed umbrella rides the katana slot.
     const DOME = [[-0.9, -0.2], [-0.94, -0.7], [-0.58, -1.06], [0, -1.12], [0.58, -1.06], [0.94, -0.7], [0.9, -0.2]];
     const OMH = { hairBack: DOME, rootV: -1.0, cap: DOME, strands: [], dip: 0, hiArcs: [], ears: false,
@@ -272,6 +311,9 @@
       else if (spec.pat === "flame") { const w = 4 * s, y = spec.at || 100; dim(w, 1400); // tongues of flame rising from a hem that sits at y = spec.at in the cloth's own space
         const tong = (dy, k) => `M0,${y + 80} L0,${y - 8 * k + dy} Q${0.25 * s},${y - 20 * k + dy} ${0.5 * s},${y - 56 * k + dy} Q${0.75 * s},${y - 18 * k + dy} ${s},${y - 6 * k + dy} Q${1.3 * s},${y - 22 * k + dy} ${1.5 * s},${y - 40 * k + dy} Q${1.8 * s},${y - 14 * k + dy} ${2 * s},${y - 8 * k + dy} Q${2.3 * s},${y - 26 * k + dy} ${2.5 * s},${y - 62 * k + dy} Q${2.8 * s},${y - 18 * k + dy} ${3 * s},${y - 4 * k + dy} Q${3.3 * s},${y - 20 * k + dy} ${3.5 * s},${y - 36 * k + dy} Q${3.8 * s},${y - 12 * k + dy} ${4 * s},${y - 8 * k + dy} L${4 * s},${y + 80} Z`;
         el("path", { d: tong(0, 1), fill: spec.c || spec.b }, p); el("path", { d: tong(16, 0.7), fill: spec.b }, p); }
+      else if (spec.pat === "uroko") { const rh = spec.c ? 1400 / Math.round(1400 / (s * 0.9)) : s * 0.9, n = spec.c ? Math.round(1400 / rh) : 2, y = spec.at || 100; dim(s, n * rh);
+        if (spec.c) el("rect", { width: s + 1, height: 1400, fill: grad("ug" + id, [[0, spec.a], [Math.max(0, y - 100) / 1400, spec.a], [y / 1400, spec.c], [(y + 200) / 1400, spec.c], [(y + 201) / 1400, spec.a], [1, spec.a]]) }, p);
+        for (let r = 0; r < n; r++) { const y0 = r * rh, off = (r % 2) * s / 2; [0, s, -s].forEach((x) => pg([[x - s / 2 + off + 2, y0 + rh - 1.5], [x + off, y0 + 2], [x + s / 2 + off - 2, y0 + rh - 1.5]], spec.b)); } }
       else if (spec.pat === "asanoha") { const w = s, h2 = s * 1.732; dim(w, h2); ln(`M0,0 L${w / 2},${h2 / 2} L${w},0 M0,${h2} L${w / 2},${h2 / 2} L${w},${h2} M0,${h2 / 2} H${w} M${w / 2},0 V${h2} M0,0 V${h2} M${w},0 V${h2}`, 1.5); }
       else if (spec.pat === "web") { const w = s * 3.2; dim(w, w); const c0 = w / 2; let d = ""; for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4; d += `M${c0},${c0} L${(c0 + Math.cos(a) * w).toFixed(1)},${(c0 + Math.sin(a) * w).toFixed(1)} `; }
         [0.16, 0.3, 0.44].forEach((rr) => { for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4, b = a + Math.PI / 4, R = rr * w, m = a + Math.PI / 8; d += `M${(c0 + Math.cos(a) * R).toFixed(1)},${(c0 + Math.sin(a) * R).toFixed(1)} Q${(c0 + Math.cos(m) * R * 0.8).toFixed(1)},${(c0 + Math.sin(m) * R * 0.8).toFixed(1)} ${(c0 + Math.cos(b) * R).toFixed(1)},${(c0 + Math.sin(b) * R).toFixed(1)} `; } }); ln(d, 1.6); }
@@ -355,6 +397,7 @@
         if (c.pouch) path(tG, `M${hw - 4},-6 h22 v26 h-22 z`, c.pouch, 3); }
       if (c.outfit === "corps") { // Demon Slayer Corps uniform: dark closed jacket, standing collar, white belt, hakama trousers
         path(tG, `M${-hw - 8},-14 L${hw + 8},-14 L${hw + 10},22 Q0,34 ${-hw - 10},22 Z`, c.pants, 4.2); el("path", { d: "M-15,-8 L-19,24 M15,-8 L19,24 M0,-8 V27", stroke: c.pantsSh, "stroke-width": 3, "stroke-linecap": "round" }, tG);
+        if (c.skirt) { path(tG, `M${-hw - 8},-14 L${hw + 8},-14 L${hw + 34},${c.skirtLen || 96} Q0,${(c.skirtLen || 96) + 12} ${-hw - 34},${c.skirtLen || 96} Z`, c.skirt, 4.2); [-26, -9, 9, 26].forEach((xx) => el("path", { d: `M${xx * 0.8},-6 L${xx * 1.5},${(c.skirtLen || 96) + 2}`, stroke: c.jacketSh, "stroke-width": 3, "stroke-linecap": "round" }, tG)); }
         path(tG, `M${-hw - 6},-10 L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},-10 Z`, c.jacket, 4.5);
         el("path", { d: `M${hw * 0.45},-180 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},-10 L${hw * 0.5},-10 Z`, fill: c.jacketSh, opacity: 0.85 }, tG);
         el("path", { d: "M0,-176 V-36", stroke: "#0B0A0E", "stroke-width": 3 }, tG); [-152, -120, -88, -58].forEach((yy) => el("circle", { cx: 0, cy: yy, r: 5.5, fill: c.button, stroke: INK, "stroke-width": 2.2 }, tG));
@@ -447,7 +490,7 @@
       const blush = [-1, 1].map(() => el("path", { d: "", fill: "none", stroke: "#E58A80", "stroke-width": 2, opacity: 0 }, hFace));
       const tears = el("path", { d: "", fill: "#BFE3F7", stroke: "#5A9CC6", "stroke-width": 2, opacity: 0 }, hFace);
       const marksG = G(hFace, { style: "display:none" }), markP = el("path", { d: "", fill: "none", stroke: "#1A1414", "stroke-width": 3.6, "stroke-linecap": "round" }, marksG), markE = el("path", { d: "", fill: "#B02A2A", stroke: INK, "stroke-width": 2 }, marksG);
-      const rectS = path(hFace, "", "#2A1818", 3.2); rectS.style.display = "none"; const beard = c.beard ? el("path", { d: "", fill: c.beard, stroke: INK, "stroke-width": 2.4 }, hFace) : null;
+      const rectS = path(hFace, "", "#2A1818", 3.2); rectS.style.display = "none"; const beard = c.beard ? el("path", { d: "", fill: c.beard, stroke: INK, "stroke-width": 2.4 }, hFace) : null, stacheP = c.stache ? el("path", { d: "", fill: c.stache, stroke: INK, "stroke-width": 2.6, "stroke-linejoin": "round" }, hFace) : null;
       const blind = path(hFace, "", "#141418", 4); blind.style.display = "none"; const shades = G(hFace, { style: "display:none" }); const shL = el("ellipse", { fill: "#141418", stroke: INK, "stroke-width": 3 }, shades), shR = el("ellipse", { fill: "#141418", stroke: INK, "stroke-width": 3 }, shades), shB = el("path", { d: "", fill: "none", stroke: INK, "stroke-width": 3 }, shades);
       // Nezuko's bamboo muzzle; Urokodaki's tengu mask
       const muz = G(hFace, { style: "display:none" }), muzS = el("path", { d: "", fill: "none", stroke: "#C8443E", "stroke-width": 5, "stroke-linecap": "round" }, muz), muzT = path(muz, "", "#8DA86A", 3.4), muzN = el("path", { d: "", fill: "none", stroke: "#4E7A3C", "stroke-width": 2.4, "stroke-linecap": "round" }, muz);
@@ -460,7 +503,8 @@
         el("path", { d: "M-20,-3 Q-12,-13 -4,-2 Q-12,2 -20,-3 Z M4,-2 Q12,-13 20,-3 Q12,2 4,-2 Z", fill: "#17171B", stroke: RD, "stroke-width": 2.8, "stroke-linejoin": "round" }, fox); el("path", { d: "M-3,11 L3,11 L0,16 Z", fill: INK }, fox);
         el("path", { d: "M-8,21 Q0,25 8,21", fill: "none", stroke: INK, "stroke-width": 2.2, "stroke-linecap": "round" }, fox); el("circle", { cx: -12, cy: 20, r: 2.8, fill: RD }, fox); el("circle", { cx: 12, cy: 20, r: 2.8, fill: RD }, fox);
         el("path", { d: "M-18,-15 Q-8,-21 2,-18", fill: "none", stroke: RD, "stroke-width": 2.8, "stroke-dasharray": "4 4.5", "stroke-linecap": "round" }, fox);
-        el("circle", { cx: 14, cy: -19, r: 5, fill: RD }, fox); el("path", { d: "M14,-27 v-3 M20.5,-24 l2.4,-2 M22.5,-18 l3,0.4 M7.5,-24 l-2.2,-2.2", stroke: RD, "stroke-width": 1.9, "stroke-linecap": "round" }, fox); return fox; };
+        if (c.foxMark === "scar") el("path", { d: "M9,21 Q20,16 28,4", fill: "none", stroke: "#D98A80", "stroke-width": 4.2, "stroke-linecap": "round" }, fox);
+        else { el("circle", { cx: 14, cy: -19, r: 5, fill: RD }, fox); el("path", { d: "M14,-27 v-3 M20.5,-24 l2.4,-2 M22.5,-18 l3,0.4 M7.5,-24 l-2.2,-2.2", stroke: RD, "stroke-width": 1.9, "stroke-linecap": "round" }, fox); } return fox; };
       const fox = mkFox(G(hFront, { style: "display:none" })), foxB = mkFox(G(hBack, { style: "display:none" })); hBack.insertBefore(foxB, hBack.firstChild);
       const rib = c.ribbon ? path(hFront, "", c.ribbon, 3) : null;
       // ---------- the head drawn for a given turn and expression
@@ -483,7 +527,7 @@
         const U = (u, v) => [u * K, HY + v * K], UF = (u, v) => U(wf(u, v), v), UH = (u, v) => U(u + T * 0.1 * (1 - 0.4 * u * u), v);
         const f = c.face, faceD = curvy([[-0.92, -0.2, 0.0], [-0.98, -0.72, 0.1], [-0.6, -1.1, 0.08], [0, -1.16, 0.08], [0.6, -1.1, 0.1], [0.98, -0.72, 0.0], [0.92, -0.2, 0.02], [0.88, 0.2, 0.04], [f.jaw, f.jawV, 0.07], [f.chinW, f.chin, 0.03], [-f.chinW, f.chin, 0.07], [-f.jaw, f.jawV, 0.03], [-0.88, 0.2, 0.02]], UF);
         parts.face.setAttribute("d", faceD); faceClip.setAttribute("d", faceD);
-        parts.back.setAttribute("d", curvy(c.hairBack, UH)); if (parts.front) parts.front.setAttribute("d", curvy(c.hairFront, UH));
+        parts.back.setAttribute("d", curvy(c.hairSide && mir ? c.hairBack.map(([u, v, b]) => [-u, v, -(b ?? 0.06)]) : c.hairBack, UH)); // hairSide: a side ponytail stays on the character's own side if (parts.front) parts.front.setAttribute("d", curvy(c.hairFront, UH));
         const fr = (a) => `${a[0].toFixed(1)},${a[1].toFixed(1)}`, strandD = ([u0, u1, ut, vt, bd], dv = 0) => { const A = UH(u0, c.rootV), B = UH(u1, c.rootV), Tp = UH(ut, vt + dv);
           const fu = c.full ?? 0.13, k1 = bd - fu, k2 = -bd - fu, q1 = [(A[0] + Tp[0]) / 2 + (Tp[1] - A[1]) * k1, (A[1] + Tp[1]) / 2 - (Tp[0] - A[0]) * k1], q2 = [(B[0] + Tp[0]) / 2 + (B[1] - Tp[1]) * k2, (B[1] + Tp[1]) / 2 - (B[0] - Tp[0]) * k2];
           return `M${fr(A)} Q${fr(q1)} ${fr(Tp)} Q${fr(q2)} ${fr(B)} Z`; };
@@ -508,7 +552,7 @@
         if (scarP) { const sd = mir ? -1 : 1, [sx0, sy0] = UF(sd * c.scar.u, c.scar.v), k = K * c.scar.size, n = (v) => v.toFixed(1); // on his own left forehead
           scarP.setAttribute("d", `M${n(sx0 - k)},${n(sy0 - k * 0.3)} q${n(k * 0.5)},${n(-k * 0.9)} ${n(k * 1.3)},${n(-k * 0.5)} q${n(k * 0.9)},${n(k * 0.5)} ${n(k * 0.5)},${n(k * 1.2)} q${n(-k * 0.6)},${n(k * 0.7)} ${n(-k * 1.3)},${n(k * 0.3)} q${n(-k * 0.9)},${n(-k * 0.3)} ${n(-k * 0.5)},${n(-k * 1.0)} z`); }
         if (dotsP) { let dd = ""; c.dots.at.forEach(([u, v, r]) => { (c.dots.sym === false ? [mir ? -1 : 1] : [-1, 1]).forEach((d) => { const [dx, dy] = UF(d * u, v), rr = r * K; dd += `M${(dx - rr).toFixed(1)},${dy.toFixed(1)} a${rr},${rr} 0 1,0 ${2 * rr},0 a${rr},${rr} 0 1,0 ${-2 * rr},0 `; }); }); dotsP.setAttribute("d", dd); }
-        if (fmP) fmP.setAttribute("d", c.fmarks.lines.map((l2) => [-1, 1].map((d) => "M" + l2.map(([u, v]) => UF(d * u, v).map((n2) => n2.toFixed(1)).join(",")).join(" L")).join(" ")).join(" "));
+        if (fmP) fmP.setAttribute("d", c.fmarks.lines.map((l2) => (c.fmarks.sym === false ? [mir ? -1 : 1] : [-1, 1]).map((d) => "M" + l2.map(([u, v]) => UF(d * u, v).map((n2) => n2.toFixed(1)).join(",")).join(" L")).join(" ")).join(" "));
         if (rib) { const sd = mir ? -1 : 1, [rx0, ry0] = UH(sd * c.ribbonAt[0], c.ribbonAt[1]); rib.setAttribute("d", `M${rx0.toFixed(1)},${ry0.toFixed(1)} l-14,-9 l2,19 Z M${rx0.toFixed(1)},${ry0.toFixed(1)} l14,-9 l-2,19 Z M${(rx0 - 4).toFixed(1)},${(ry0 - 4).toFixed(1)} h8 v8 h-8 z`); }
         // eyes
         const E = EX[ex] || EX.neutral, e = c.eye, shut = blink || E.o === 0 || E.shut;
@@ -562,6 +606,7 @@
         if (acc === "blindfold") { blind.setAttribute("d", `M${UF(-1.0, -0.12)} Q${UF(0, -0.2)} ${UF(1.0, -0.12)} L${UF(0.98, 0.24)} Q${UF(0, 0.18)} ${UF(-0.98, 0.24)} Z`); eyes.forEach((q) => q.g.style.display = "none"); brows.forEach((b) => b.style.display = "none"); }
         else brows.forEach((b) => b.style.display = "inline");
         if (acc === "rect") { const [lx, ly] = UF(-0.4, 0.08), [rx, ry] = UF(0.4, 0.08); rectS.setAttribute("d", `M${lx - 0.26 * K},${ly - 0.09 * K} h${0.52 * K} v${0.18 * K} h${-0.52 * K} z M${rx - 0.26 * K},${ry - 0.09 * K} h${0.52 * K} v${0.18 * K} h${-0.52 * K} z M${lx + 0.26 * K},${ly} L${rx - 0.26 * K},${ry}`); rectS.style.display = "inline"; } else rectS.style.display = "none";
+        if (stacheP) stacheP.setAttribute("d", `M${U(wf(0, 0.46), 0.46)} Q${U(wf(-0.26, 0.4), 0.4)} ${U(wf(-0.5, 0.7), 0.7)} Q${U(wf(-0.3, 0.8), 0.8)} ${U(wf(-0.06, 0.64), 0.64)} L${U(wf(0, 0.6), 0.6)} L${U(wf(0.06, 0.64), 0.64)} Q${U(wf(0.3, 0.8), 0.8)} ${U(wf(0.5, 0.7), 0.7)} Q${U(wf(0.26, 0.4), 0.4)} ${U(wf(0, 0.46), 0.46)} Z`);
         if (beard) { beard.setAttribute("d", `M${U(wf(-0.22, 0.56), 0.56)} Q${U(wf(0, 0.5), 0.5)} ${U(wf(0.22, 0.56), 0.56)} L${U(wf(0.2, 0.62), 0.62)} Q${U(wf(0, 0.57), 0.57)} ${U(wf(-0.2, 0.62), 0.62)} Z M${U(wf(-0.14, 0.76), 0.76)} Q${U(wf(0, 0.72), 0.72)} ${U(wf(0.14, 0.76), 0.76)} L${U(wf(0.1, 0.98), 0.98)} Q${U(wf(0, 1.04), 1.04)} ${U(wf(-0.1, 0.98), 0.98)} Z`); }
         if (acc === "shades") { const [lx, ly] = UF(-0.4, 0.1), [rx, ry] = UF(0.4, 0.1); [[shL, lx, ly], [shR, rx, ry]].forEach(([e2, x2, y2]) => { e2.setAttribute("cx", x2); e2.setAttribute("cy", y2); e2.setAttribute("rx", 0.25 * K); e2.setAttribute("ry", 0.22 * K); }); shB.setAttribute("d", `M${lx + 0.25 * K},${ly} L${rx - 0.25 * K},${ry}`); }
         muz.style.display = acc === "muzzle" ? "inline" : "none"; ten.style.display = acc === "tengu" ? "inline" : "none"; fox.style.display = acc === "fox" && mir ? "inline" : "none"; foxB.style.display = acc === "fox" && !mir ? "inline" : "none";
