@@ -11,8 +11,8 @@ New characters, drawn by us on the hero rig: Zenitsu, Kanao, Sabito, Jigoro (and
 | File | Cover | Title | Length |
 |---|---|---|---|
 | social-ripple-sh29-choke.mp4 | thumb-sh29-choke.jpg | You Choke Under Pressure? (Zenitsu Fights Asleep, Demon Slayer) #Shorts | 0:29 |
-| social-ripple-sh30-fraud.mp4 | thumb-sh30-fraud.jpg | Feel Like a Fraud? (So Does Giyu, Demon Slayer) #Shorts | 0:29 |
-| social-ripple-sh31-coin.mp4 | thumb-sh31-coin.jpg | Can't Decide Anything? (Kanao's Coin, Demon Slayer) #Shorts | 0:25 |
+| social-ripple-sh30-fraud.mp4 | thumb-sh30-fraud.jpg | You Feel Like a Fraud? (So Does Giyu, Demon Slayer) #Shorts | 0:29 |
+| social-ripple-sh31-coin.mp4 | thumb-sh31-coin.jpg | You Can't Decide Anything? (Kanao's Coin, Demon Slayer) #Shorts | 0:25 |
 
 ## Suggested order
 | Order | Short | Why |
@@ -22,6 +22,8 @@ New characters, drawn by us on the hero rig: Zenitsu, Kanao, Sabito, Jigoro (and
 | 3 | sh31 Kanao | The quietest; follows two louder ones |
 
 Spacing them (one a day, or six to eight hours apart) is still untested on this channel; set 1 and set 2 each went up together.
+
+Titles now match the cover and the spoken hook word for word and start with "You", like eight of the channel's top ten (Studio screenshots, 9 Dec). Your viewers are most active from about midday to early evening your time (GMT+1), most on Saturday and Sunday; set 1 went up at about 16:20.
 
 ## Descriptions
 
@@ -77,8 +79,8 @@ Demon Slayer: Kimetsu no Yaiba ©Koyoharu Gotoge / SHUEISHA, Aniplex, ufotable (
 - sh31: `What are you stuck deciding right now? 👇`
 
 ## What to send back (per Short, after a day)
-- **Stayed to watch** ("Viewed vs. swiped away"): target 70%. Channel average 52.9%; best so far 69.7%.
-- **Average viewed**: target 80% or more. Over 100% means people watch the loop twice.
+- **Stayed to watch** ("Viewed vs. swiped away"): target 70%. Channel average 53.0%; the two best so far are 71.1% (sh21, 4.8K views) and 67.9% (sh20, 3.6K views).
+- **Average viewed**: target 80% or more (sh21 80.6%, sh20 78.8%). Over 100% means people watch the loop twice. This number tests the new complete-sentence ending.
 - **Views at 24 hours**, against set 2 (about 1.4K each) and set 1 (two past 3K).
 - The same two retention numbers for sh26–sh28, if you have them: they show whether set 2 lost people at the hook or in the middle.
 
