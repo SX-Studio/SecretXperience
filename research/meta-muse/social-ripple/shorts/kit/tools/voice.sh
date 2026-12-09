@@ -34,6 +34,9 @@ case $WHO in
   jigoro)       V=bm_george;  S=0.92; P=-2.0; FX=old;;     # old, loud, gruff teacher
   sabito)       V=am_michael; S=1.0;  P=1.0;  FX=plain;;   # young, firm
   kanao)        V=af_sky;     S=0.9;  P=1.5;  FX=plain;;   # quiet, soft, hesitant
+  yuichiro)     V=am_adam;    S=0.88; P=3.0;  FX=plain;;   # a boy, weak and quiet, his last words
+  mitsuri)      V=af_nova;    S=1.02; P=2.0;  FX=bright;;  # warm, bubbly, bright
+  sanemi)       V=am_michael; S=1.02; P=-1.0; FX=harsh;;   # rough, loud, sneering
   handDemon)    V=bm_george;  S=0.84; P=-8.0; FX=monster;; # huge, wet, mocking
   *)        V=af_heart;   S=1.0;  P=0;    FX=plain;;
 esac

@@ -235,6 +235,53 @@
       hairBack: [[-0.96, 0.1, 0.1], [-1.2, -0.3, -0.1], [-1.06, -0.66, 0.12], [-1.2, -1.06, -0.1], [-0.8, -1.2, 0.12], [-0.5, -1.46, -0.1], [-0.1, -1.34, 0.12], [0.3, -1.5, -0.1], [0.6, -1.26, 0.12], [1.0, -1.3, -0.1], [1.04, -0.9, 0.12], [1.2, -0.5, -0.1], [0.96, 0.1]],
       rootV: -0.98, cap: [[-1.0, -0.56], [-1.04, -0.86], [-0.8, -1.14], [-0.34, -1.3], [0.2, -1.3], [0.68, -1.18], [0.98, -0.9], [1.0, -0.56]],
       strands: [[0, 0, -0.98, -0.46, -0.06], [0, 0, -0.5, -0.86, -0.06], [0, 0, 0.0, -0.9, 0.0], [0, 0, 0.5, -0.86, 0.06], [0, 0, 0.98, -0.46, 0.06]], dip: 0.06, hiArcs: [] };
+    // Demon Slayer set 4.
+    const MUI = { skin: "#F8E2D2", skinSh: "#E6BDA6", hair: "#16181D", hairSh: "#0B0C10", backCol: "#16181D", backGrad: [[0, "#16181D"], [0.56, "#16181D"], [1, "#62D2C4"]], hairHi: "#4A5560", hiW: 5, hiOp: 0.7,
+      longHair: { len: 250, w: 80, stops: [[0, "#16181D"], [0.5, "#16181D"], [1, "#62D2C4"]] }, face: { jaw: 0.72, jawV: 0.6, chin: 0.95, chinW: 0.13 }, ears: false,
+      hairBack: [[-1.08, 0.96], [-1.2, 0.0], [-1.12, -0.62], [-0.84, -1.12], [-0.3, -1.29], [0.3, -1.29], [0.84, -1.12], [1.12, -0.62], [1.2, 0.0], [1.08, 0.96], [0.74, 0.74], [-0.74, 0.74]],
+      rootV: -0.8, cap: [[-1.1, -0.2], [-1.1, -0.68], [-0.84, -1.1], [-0.36, -1.3], [0.14, -1.32], [0.58, -1.24], [0.94, -1.02], [1.12, -0.66], [1.1, -0.2]],
+      strands: [[0, 0, -1.05, 0.9, -0.03], [0, 0, -0.82, 0.14, -0.14], [0, 0, -0.56, -0.28, -0.12], [0, 0, -0.3, -0.08, -0.06], [0, 0, -0.04, -0.4, 0.0], [0, 0, 0.24, -0.06, 0.06], [0, 0, 0.54, -0.3, 0.12], [0, 0, 0.82, 0.14, 0.14], [0, 0, 1.05, 0.9, 0.03]], dip: 0.2,
+      hiArcs: [[-0.62, -0.94, 0.58, -0.94]] };
+    D.muichiro = Object.assign({}, CORPS, MUI, { h: 0.9, sw: 52, hw: 35, baggy: true, jacket: "#2A3138", jacketSh: "#13181D", shirt: "#2A3138", shirtSh: "#13181D", pants: "#2A3138", pantsSh: "#13181D", collar: "#2A3138", belt: "#F2F0EA", wraps: "#2A3138", wrapLine: "#2A3138", zori: { sole: "#C9A36B", strap: "#F4F1EA", tabi: "#F4F1EA" },
+      eye: { w: 0.33, h: 0.29, peak: 0.5, slant: 0, iris: ["#A6E8DC", "#56B8AA", "#E6FBF7"], irisR: 0.6, cover: 0.12, lash: 0.4, lower: 0.6, pupil: "#7FCFC2" },
+      brow: { thick: 0.04, ang: 0, y: -0.3, len: 0.3, arch: 0.02, col: "#20242A" },
+      katana: { blade: "#F2F4F6", edge: "#FFFFFF", guard: "#B9923E", saya: "#2A2E36", grip: "#2A2A2E" } });
+    D.yuichiro = Object.assign({}, MUI, { h: 0.74, sw: 46, hw: 32, outfit: "kimono", top: "#33506C", topSh: "#1E3348", inner: "#F4F1EA", obi: "#22303E", robe: 0, sleeve: "#33506C", shirt: "#33506C", shirtSh: "#1E3348", pants: "#3A3F48", pantsSh: "#22262E", baggy: true, wraps: "#F1EEE6", wrapLine: "#B9B4A6", zori: { sole: "#C9A36B", strap: "#35485A", tabi: "#F4F1EA" },
+      longHair: { len: 190, w: 70, stops: [[0, "#16181D"], [0.5, "#16181D"], [1, "#62D2C4"]] },
+      eye: { w: 0.33, h: 0.26, peak: 0.54, slant: 5, iris: ["#A6E8DC", "#56B8AA", "#E6FBF7"], irisR: 0.58, cover: 0.2, lash: 0.4, lower: 0.6, pupil: "#3E8E84" },
+      brow: { thick: 0.055, ang: 13, y: -0.25, len: 0.32, arch: 0, col: "#20242A" } });
+    D.muichiroKid = Object.assign({}, D.yuichiro, { top: "#A9D2C6", topSh: "#7FB0A4", sleeve: "#A9D2C6", shirt: "#A9D2C6", shirtSh: "#7FB0A4", obi: "#5E7A74",
+      eye: { w: 0.34, h: 0.3, peak: 0.5, slant: -1, iris: ["#A6E8DC", "#56B8AA", "#E6FBF7"], irisR: 0.6, cover: 0.04, lash: 0.4, lower: 0.6, pupil: "#3E8E84" },
+      brow: { thick: 0.04, ang: -5, y: -0.31, len: 0.3, arch: 0.04, col: "#20242A" } });
+    const MIT = { skin: "#FAE3D4", skinSh: "#EABFA8", face: { jaw: 0.7, jawV: 0.6, chin: 0.94, chinW: 0.12 }, ears: false, fem: true,
+      eye: { w: 0.34, h: 0.3, peak: 0.5, slant: -2, iris: ["#B4E486", "#62AC40", "#EEFBD8"], irisR: 0.6, cover: 0.04, lash: 0.9, lower: 0.6, pupil: "#4E9434" },
+      dots: { col: "#3A2A2E", at: [[0.52, 0.27, 0.034]] },
+      hairBack: [[-1.06, 0.7, 0.08], [-1.2, 0.0], [-1.12, -0.62], [-0.84, -1.12], [-0.3, -1.29], [0.3, -1.29], [0.84, -1.12], [1.12, -0.62], [1.2, 0.0], [1.06, 0.7, 0.08], [0.76, 0.4], [-0.76, 0.4]],
+      rootV: -0.8, cap: [[-1.1, -0.2], [-1.1, -0.68], [-0.84, -1.1], [-0.36, -1.3], [0.14, -1.32], [0.58, -1.24], [0.94, -1.02], [1.12, -0.66], [1.1, -0.2]],
+      strands: [[0, 0, -1.05, 0.5, -0.03], [0, 0, -0.84, -0.02, -0.14], [0, 0, -0.58, -0.38, -0.12], [0, 0, -0.3, -0.24, -0.06], [0, 0, 0.0, -0.44, 0.0], [0, 0, 0.3, -0.24, 0.06], [0, 0, 0.58, -0.38, 0.12], [0, 0, 0.84, -0.02, 0.14], [0, 0, 1.05, 0.5, 0.03]], dip: 0.16,
+      hiArcs: [[-0.62, -0.94, 0.58, -0.94]], hiW: 5, hiOp: 0.75 };
+    D.mitsuri = Object.assign({}, CORPS, MIT, { h: 0.97, sw: 50, hw: 34, baggy: false, jacket: "#33282E", jacketSh: "#1B1318", shirt: "#33282E", shirtSh: "#1B1318", collar: "#33282E", belt: "#F2F0EA", skirt: "#33282E", skirtLen: 74,
+      pants: "#93D26C", pantsSh: "#62A848", wraps: null, zori: { sole: "#C9A36B", strap: "#F29BBC", tabi: "#93D26C" },
+      hair: "#F6A6C4", hairSh: "#E07FA8", backCol: "#F6A6C4", backGrad: [[0, "#F6A6C4"], [0.6, "#F6A6C4"], [1, "#A4DA62"]], hairHi: "#FFE0EC",
+      longHair: { len: 236, w: 38, stops: [[0, "#F6A6C4"], [0.5, "#F6A6C4"], [0.8, "#A4DA62"], [1, "#8ACB4C"]] },
+      braids: { len: 214, w: 36, n: 6, dx: 66, dy: -54, stops: [[0, "#F6A6C4"], [0.52, "#F6A6C4"], [0.8, "#A4DA62"], [1, "#8ACB4C"]] },
+      brow: { thick: 0.04, ang: -4, y: -0.31, len: 0.3, arch: 0.05, col: "#C46A90" },
+      haori: { fill: "#F7F5F1", arm: "#F7F5F1", slv: "#F7F5F1", len: 80, band: "#E4DFE8" } });
+    D.mitsuriOmiai = Object.assign({}, MIT, { h: 0.97, sw: 50, hw: 34, outfit: "kimono", top: "#EADCC6", topSh: "#CDBBA0", inner: "#F6F1EA", obi: "#B85A72", obiCord: "#E8C36A", robe: 200, sleeve: "#EADCC6",
+      shirt: "#EADCC6", shirtSh: "#CDBBA0", pants: "#EADCC6", pantsSh: "#CDBBA0", wraps: "#F4F1EA", wrapLine: "#F4F1EA", zori: { sole: "#C9A36B", strap: "#B85A72", tabi: "#F4F1EA" },
+      hair: "#1C181E", hairSh: "#0E0B10", backCol: "#1C181E", hairHi: "#4E4658",
+      braids: { len: 214, w: 36, n: 6, dx: 66, dy: -54, stops: [[0, "#1C181E"], [1, "#2A242C"]] },
+      brow: { thick: 0.04, ang: -8, y: -0.31, len: 0.3, arch: 0.05, col: "#2A2228" } });
+    D.sanemi = Object.assign({}, CORPS, { h: 1.06, sw: 62, hw: 38, jacket: "#30292E", jacketSh: "#18131A", shirt: "#30292E", shirtSh: "#18131A", pants: "#30292E", pantsSh: "#18131A", collar: "#30292E", belt: "#F2F0EA", wraps: "#F1EEE6", wrapLine: "#B9B4A6", zori: { sole: "#C9A36B", strap: "#35485A", tabi: "#F4F1EA" },
+      openChest: true, chestScar: "#D99C8C", skin: "#F4D8C2", skinSh: "#DDB298", hair: "#EFEDE8", hairSh: "#BDB9B0", backCol: "#DAD6CE", hairHi: "#FFFFFF", hiW: 5, hiOp: 0.8,
+      eye: { w: 0.31, h: 0.27, peak: 0.5, slant: 6, iris: ["#C9B6E2", "#7C6A9E", "#F0EAF8"], irisR: 0.36, cover: 0.0, lash: 0.5, lower: 0.75 },
+      brow: { thick: 0.07, ang: 15, y: -0.25, len: 0.34, arch: -0.02, col: "#A9A59C" }, face: { jaw: 0.78, jawV: 0.6, chin: 0.97, chinW: 0.17 }, ears: true,
+      fmarks: { col: "#D99C8C", w: 5, sym: false, lines: [[[-0.7, -0.62], [-0.16, -0.22], [0.46, 0.12]], [[0.34, -0.7], [0.66, -0.34]], [[-0.74, 0.22], [-0.34, 0.5]]] },
+      hairBack: [[-0.94, 0.3, 0.1], [-1.34, 0.4, -0.12], [-1.16, -0.06, 0.12], [-1.5, -0.3, -0.12], [-1.14, -0.56, 0.14], [-1.44, -1.0, -0.12], [-1.0, -1.06, 0.14], [-0.96, -1.54, -0.12], [-0.48, -1.32, 0.14], [-0.14, -1.66, -0.12], [0.28, -1.32, 0.14], [0.76, -1.56, -0.12], [0.96, -1.06, 0.14], [1.42, -1.0, -0.12], [1.14, -0.56, 0.14], [1.5, -0.3, -0.12], [1.16, -0.06, 0.12], [1.34, 0.4, -0.12], [0.94, 0.3]],
+      rootV: -0.86, cap: [[-1.04, -0.36], [-1.08, -0.76], [-0.86, -1.12], [-0.42, -1.32], [0.08, -1.36], [0.56, -1.28], [0.92, -1.06], [1.1, -0.76], [1.04, -0.36]],
+      strands: [[0, 0, -1.02, 0.1, -0.08], [0, 0, -0.74, -0.44, -0.14], [0, 0, -0.44, -0.24, -0.1], [0, 0, -0.14, -0.6, -0.04], [0, 0, 0.16, -0.3, 0.04], [0, 0, 0.46, -0.62, 0.1], [0, 0, 0.76, -0.4, 0.14], [0, 0, 1.02, 0.1, 0.08]], dip: 0.3, hiArcs: [],
+      haori: { fill: "#F4F1EA", arm: "#F4F1EA", slv: "#F4F1EA", len: 78, band: "#DDD8CC" },
+      katana: { blade: "#7FBF6A", edge: "#E2F6D8", guard: "#8A8E96", saya: "#1C212B", grip: "#2A2A2E" } });
     // Overwatch omnics. `omni` replaces the face with a plate, glowing eyes and a hat; the closed umbrella rides the katana slot.
     const DOME = [[-0.9, -0.2], [-0.94, -0.7], [-0.58, -1.06], [0, -1.12], [0.58, -1.06], [0.94, -0.7], [0.9, -0.2]];
     const OMH = { hairBack: DOME, rootV: -1.0, cap: DOME, strands: [], dip: 0, hiArcs: [], ears: false,
@@ -401,7 +448,8 @@
         path(tG, `M${-hw - 6},-10 L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},-10 Z`, c.jacket, 4.5);
         el("path", { d: `M${hw * 0.45},-180 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},-10 L${hw * 0.5},-10 Z`, fill: c.jacketSh, opacity: 0.85 }, tG);
         el("path", { d: "M0,-176 V-36", stroke: "#0B0A0E", "stroke-width": 3 }, tG); [-152, -120, -88, -58].forEach((yy) => el("circle", { cx: 0, cy: yy, r: 5.5, fill: c.button, stroke: INK, "stroke-width": 2.2 }, tG));
-        path(tG, `M${-hw - 6},-36 L${hw + 6},-36 L${hw + 7},-12 L${-hw - 7},-12 Z`, c.belt, 3.8); path(tG, "M-11,-35 h22 v22 h-22 z", c.buckle || "#C9CED4", 3); el("path", { d: "M-5,-24 h10", stroke: INK, "stroke-width": 2.4 }, tG); }
+        path(tG, `M${-hw - 6},-36 L${hw + 6},-36 L${hw + 7},-12 L${-hw - 7},-12 Z`, c.belt, 3.8); path(tG, "M-11,-35 h22 v22 h-22 z", c.buckle || "#C9CED4", 3); el("path", { d: "M-5,-24 h10", stroke: INK, "stroke-width": 2.4 }, tG);
+        if (c.openChest) { path(tG, "M-21,-184 L21,-184 L12,-38 L-12,-38 Z", c.skin, 3.6); el("path", { d: "M0,-150 V-44", stroke: c.skinSh, "stroke-width": 2.6, "stroke-linecap": "round" }, tG); el("path", { d: "M-13,-152 L11,-126 M10,-108 L-9,-88 M-8,-72 L8,-54", stroke: c.chestScar || c.skinSh, "stroke-width": 4.2, "stroke-linecap": "round" }, tG); } }
       if (c.outfit === "kimono") { // wrap-front robe (the wearer's left panel on top), under-collar, obi; a long skirt is rebuilt each frame so it follows the legs
         const kf = cloth(c.top), yb = robed ? -16 : 22, kd = `M${-hw - 6},${yb} L${-hw - 2},-40 Q${-sw + 12},-110 ${-sw + 2},-150 Q${-sw},-178 ${-sw + 18},-182 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},${yb} ${robed ? "" : `Q0,${yb + 10} ${-hw - 6},${yb}`} Z`;
         path(tG, kd, kf, 4.5); el("path", { d: `M${hw * 0.45},-180 L${sw - 18},-182 Q${sw},-178 ${sw - 2},-150 Q${sw - 12},-110 ${hw + 2},-40 L${hw + 6},${yb} L${hw * 0.5},${yb} Z`, fill: c.topSh || SHADE, opacity: 0.85 }, tG);
@@ -428,12 +476,14 @@
       if (saya) { const kt = c.katana; path(saya, "M-7,0 L7,0 L5,170 Q0,180 -5,170 Z", kt.saya || "#1B1B1F", 3.6); el("path", { d: "M3,8 L2,162", stroke: "rgba(255,255,255,0.22)", "stroke-width": 3 }, saya);
         sayaHilt = G(tG, { transform: `translate(${hw - 2},-28) rotate(70)` }); path(sayaHilt, "M-5.5,-52 h11 v50 h-11 z", kt.grip || "#2A2A2E", 3); el("path", { d: "M-5,-44 L5,-36 M-5,-32 L5,-24 M-5,-20 L5,-12", stroke: kt.wrap || "#E8E4DA", "stroke-width": 2 }, sayaHilt); path(sayaHilt, "M-14,-5 h28 v7 h-28 z", kt.guard || "#1B1B1F", 3); }
       const lhP = c.longHair ? path(Lhair, "", grad(uid + "lh", c.longHair.stops), 4.5) : null;
+      const brP = c.braids ? (() => { const g = G(body); body.insertBefore(g, Lhead); return [-1, 1].map(() => path(g, "", grad(uid + "br", c.braids.stops), 3.6)); })() : null;
       // ---------- neck, scarf / cravat
       path(Lneck, "M-12,-236 L12,-236 L14,-172 L-14,-172 Z", c.skin, 4); el("path", { d: "M-12,-236 L12,-236 L13,-196 Q0,-188 -13,-196 Z", fill: c.skinSh }, Lneck);
       if (c.outfit === "jjk" && c.collar && !c.collarTall) { path(Lneck, "M-25,-212 L25,-212 L28,-174 Q0,-166 -28,-174 Z", c.collar, 4.2); el("path", { d: "M-22,-206 L22,-206", stroke: c.jacketSh, "stroke-width": 2.5 }, Lneck); if (c.shirtCollar) path(Lneck, "M-24,-212 L-6,-212 L-14,-200 Z M24,-212 L6,-212 L14,-200 Z", "#F4F1EA", 3); }
       if (c.outfit === "noir") path(Lneck, "M-28,-208 L-3,-190 L-18,-166 Z M28,-208 L3,-190 L18,-166 Z", "#F6F3EC", 3.2);
       if (c.outfit === "bare") { el("path", { d: "M-12.5,-190 L12.5,-190 L20,-168 L-20,-168 Z", fill: c.skin }, Lneck); el("path", { d: "M-14,-190 Q-22,-180 -40,-177 M14,-190 Q22,-180 40,-177 M-34,-166 Q-16,-160 -4,-166 M4,-166 Q16,-160 34,-166", fill: "none", stroke: INK, "stroke-width": 3, "stroke-linecap": "round" }, Lneck); }
-      if (c.outfit === "corps") { path(Lneck, "M-24,-199 L-5,-196 L0,-188 L5,-196 L24,-199 L28,-172 Q0,-164 -28,-172 Z", c.collar, 4.2); el("path", { d: "M0,-188 V-170", stroke: "#0B0A0E", "stroke-width": 2.6 }, Lneck); el("path", { d: "M-22,-195 L-6,-192 M22,-195 L6,-192", stroke: c.collarTrim || "#F4F1EA", "stroke-width": 2.6, "stroke-linecap": "round" }, Lneck); }
+      if (c.outfit === "corps" && c.openChest) path(Lneck, "M-27,-200 L-15,-201 L-20,-170 L-30,-172 Z M27,-200 L15,-201 L20,-170 L30,-172 Z", c.collar, 3.6);
+      if (c.outfit === "corps" && !c.openChest) { path(Lneck, "M-24,-199 L-5,-196 L0,-188 L5,-196 L24,-199 L28,-172 Q0,-164 -28,-172 Z", c.collar, 4.2); el("path", { d: "M0,-188 V-170", stroke: "#0B0A0E", "stroke-width": 2.6 }, Lneck); el("path", { d: "M-22,-195 L-6,-192 M22,-195 L6,-192", stroke: c.collarTrim || "#F4F1EA", "stroke-width": 2.6, "stroke-linecap": "round" }, Lneck); }
       if (c.funnelHood) { path(LneckF, "M-33,-206 Q-40,-190 -32,-172 Q0,-160 32,-172 Q40,-190 33,-206 Q0,-196 -33,-206 Z", c.funnelHood, 4.5); el("path", { d: "M-30,-198 Q0,-188 30,-198", fill: "none", stroke: "#8E2028", "stroke-width": 3 }, LneckF); [-192, -180].forEach((yy) => el("circle", { cx: 20, cy: yy, r: 5, fill: "#D8B24A", stroke: INK, "stroke-width": 2.2 }, LneckF)); }
       if (c.collarTall) { path(LneckF, `M-30,${c.collarTall} Q-34,-196 -28,-172 Q0,-162 30,-172 Q36,-200 34,${c.collarTall - 10} Q0,${c.collarTall + 4} -30,${c.collarTall} Z`, c.collar, 4.5); el("path", { d: `M10,${c.collarTall - 2} L12,-170`, stroke: c.jacketSh, "stroke-width": 3 }, LneckF); if (!c.zip) el("circle", { cx: 24, cy: -200, r: 5.5, fill: "#D8B24A", stroke: INK, "stroke-width": 2.2 }, LneckF); }
       if (c.cravat) { path(Lneck, "M-17,-188 Q0,-196 17,-188 L13,-170 Q22,-150 8,-136 Q0,-142 -8,-136 Q-22,-150 -13,-170 Z", "#F7F5F0", 3.5); el("path", { d: "M-4,-170 L-2,-140 M5,-168 L4,-142", stroke: "#CFCBC2", "stroke-width": 2.5 }, Lneck); }
@@ -724,6 +774,10 @@
         const blink = (t * 1000 + x * 13) % 3700 < 110 && ex !== "shout"; drawHead(tn * (dir < 0 ? -1 : 1), ex, talkO, blink, cries.some(([a, b]) => t >= a && t < b), accK.filter((q2) => t >= q2[0]).pop()[1], markK.some(([a, b]) => t >= a && t < b), dir < 0, Math.sin(t * 4 + x) * 4 + clamp(Math.abs(vel) / 30, 0, 26));
         if (lhP) { const lag = -flow * 70 + Math.sin(t * 2 + x) * 4, wv = Math.sin(t * 10 + x) * 8 * flow, L = c.longHair.len, w = c.longHair.w || 54, x0 = hx, y0 = hy - 66; // long hair hangs behind the body and trails
           lhP.setAttribute("d", `M${n1(x0 - w * 0.8)},${n1(y0)} Q${n1(x0 - w - 4 + lag * 0.3)},${n1(y0 + L * 0.5)} ${n1(x0 - w * 1.25 + lag + wv)},${n1(y0 + L - 10)} l${n1(w * 0.32)},-24 l${n1(w * 0.3)},40 l${n1(w * 0.36)},-30 l${n1(w * 0.3)},26 l${n1(w * 0.36)},-28 l${n1(w * 0.3)},38 l${n1(w * 0.32)},-22 l${n1(w * 0.24)},10 Q${n1(x0 + w + 4 + lag * 0.3)},${n1(y0 + L * 0.5)} ${n1(x0 + w * 0.8)},${n1(y0)} Z`); }
+        if (brP) brP.forEach((p2, i) => { const d = i ? 1 : -1, Lb = c.braids.len, w = c.braids.w || 30, n = c.braids.n || 6, st = Lb / n, lag = -flow * 40, bx0 = hx + d * (c.braids.dx || 64), by0 = hy + (c.braids.dy || -52); let dd = "";
+          for (let k = 0; k < n; k++) { const f = k / n, ww = w * (1 - 0.4 * f), cx = bx0 + d * 7 * Math.sin(f * 2.6) + lag * f * f + Math.sin(t * 2 + x + k) * 1.5 * f, cy = by0 + k * st, o = k % 2 ? 4 : -4;
+            dd += `M${n1(cx - o)},${n1(cy - 5)} Q${n1(cx + ww * 0.66)},${n1(cy + st * 0.3)} ${n1(cx + o)},${n1(cy + st + 6)} Q${n1(cx - ww * 0.66)},${n1(cy + st * 0.3)} ${n1(cx - o)},${n1(cy - 5)} Z `; }
+          p2.setAttribute("d", dd); });
         // cloak: hangs behind, flaps with pose.cape and speed
         if (capeP) { const cf = clamp(q.cape + Math.abs(vel) / 900, 0, 1.4), wv = Math.sin(t * 13) * 10 * cf, back = -cf * 120, lift2 = -cf * 120;
           const sx = (c.sw + 2) * sq; const L = (k2) => `${(-sx - 10 - k2 * 20 + back * k2).toFixed(1)},${(150 + lift2 * k2 + wv * k2).toFixed(1)}`;
