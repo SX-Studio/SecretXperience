@@ -162,6 +162,14 @@ The user posted the AoT Shorts and found the characters "don't really look ident
     6. **One character, one scene, setup done by about 0:12.** sh10 covered two characters (Nami and Robin) and fell to 46.4% by 0:17. Studio's reading of the top five: setup 0:00–0:12, study 0:12–0:19, character payoff 0:19–0:25, loop. Set 3 for comparison: study at 0:17–0:24 (sh29, after the strike at 0:11), 0:16–0:21 (sh30, after a flashback) and 0:12–0:20 (sh31). sh30 has the longest setup of the three.
     7. **A title that leads with the character's name underperforms** ("Nami Couldn't Say 2 Words for 8 Years" 1,549), which matches set 2's character-led hooks.
     8. **Lore accuracy is part of retention.** Fans argue canon details in the comments; the fact-check stage stays, and any claim we could not confirm is listed in the upload kit.
+  **From sh32 (Demon Slayer set 4, built 2026-12-09 before set 3's numbers came in).** Set 3's rules stay; these tighten them to Studio's blueprint.
+  1. **Setup done by about 0:12.** Hook (about one second), character named in line two with the scene in the same breath, the turn, then the study. Achieved: study line starts at 0:14 (sh32), 0:10 (sh33), 0:12 (sh34); set 3 was 0:12–0:17.
+  2. **Title = cover = spoken hook, word for word, starting with "You".** The bracket carries the character and the detail the ending points at ("You Feel Useless? (The Mu in Muichiro, Demon Slayer)").
+  3. **The viewer's own trait, never a judgement about others** ("you feel useless", "you hide the real you", "you have no self-control").
+  4. **Rule 7 is literal: no line opens with "So", anywhere in the Short**, including mid-story ("So she dyed her hair" became "She dyed her hair").
+  5. **Anything on screen at the loop cut is on screen at frame 0.** A label that pops in after frame 0 makes the restart visibly jump (sh32's "HIS NAME" label was fixed for this).
+  6. **A hook word that is ours, not the character's, is listed in the open checks** ("useless" stands for the episode's "incompetence" and "meaningless").
+  7. **Still open:** the ending (complete sentence against unfinished clause) waits on set 3's average viewed; sh32's study line runs about eight seconds, the top of the range.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)
