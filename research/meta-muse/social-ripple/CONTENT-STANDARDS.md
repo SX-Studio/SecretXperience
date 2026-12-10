@@ -170,6 +170,19 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   5. **Anything on screen at the loop cut is on screen at frame 0.** A label that pops in after frame 0 makes the restart visibly jump (sh32's "HIS NAME" label was fixed for this).
   6. **A hook word that is ours, not the character's, is listed in the open checks** ("useless" stands for the episode's "incompetence" and "meaningless").
   7. **Still open:** the ending (complete sentence against unfinished clause) waits on set 3's average viewed; sh32's study line runs about eight seconds, the top of the range.
+  **Results log (2026-12-10, YouTube Studio's own summary, pasted by the owner).** Channel, last 28 days: 54.20% stayed to watch, 73.10% average viewed, 13.26% likes ratio, 0.10% shares ratio.
+  - sh32 "You Feel Useless? (The Mu in Muichiro)" (set 4): **69.38% stayed, 84.91% average viewed, 3,691 views in 24 hours, 1.08% shares.** The highest average viewed and the highest shares ratio on the channel so far, and the best 24-hour count we have on record.
+  - sh31 "You Can't Decide Anything? (Kanao's Coin)" (set 3): 54.46% stayed, 67.35% average viewed, 1,509 views in 24 hours.
+  - sh21 "Nobody Notices Your Work?" (set 1): 71.29% stayed, 80.62% average viewed, 4,868 views (lifetime).
+  - Shares: sh26 "Always Smiling? (Shinobu's Secret)" 0.48%; most other uploads near 0%.
+  - Set 4 went up at 02:44, 02:45 and 02:46 UTC on 9 Dec: together again, and outside the hours when viewers are most active.
+  - Not yet known: sh33 and sh34 (set 4), sh29 and sh30 (set 3).
+  - What this settles and what it does not (three Shorts are a lead, not a rule):
+    1. **The ending question is answered for now: keep the complete sentence.** sh32 uses it and holds 84.91%, above sh21's unfinished clause (80.62%). sh31 uses the same ending and holds 67.35%, so the ending is not what separates them.
+    2. **The hook is.** Same structure, same franchise, same ending: "You feel useless." kept 69% and "You can't decide anything." kept 54%. With sh21 ("Nobody notices your work?") the two best hooks are both about the viewer's worth; the weak one is about a habit. Lead: the hook names a wound about worth or being seen, not a behaviour.
+    3. **Length is not the lever.** sh32 is the longest of the three (0:29) and has the highest average viewed; sh31 is the shortest (0:25) and the lowest. Studio's "trim to 20–25 seconds" is not supported by our own numbers. Trimming pauses stays good practice.
+    4. **Shares follow a line worth sending.** sh32 gives the viewer a reframe to pass on ("the mu in your name means infinity") and sh26 describes someone the viewer knows (always smiling, hiding it). Lead: every Short ends on, or contains, one line a viewer could send to a friend, and the pain is one people recognise in someone else as well as in themselves.
+    5. **Spacing and time of day are still untested** after four batches. Studio asks for one or two a day, four to six hours apart.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)
