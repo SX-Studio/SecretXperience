@@ -191,6 +191,15 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   - **Where we keep our own way.** Studio's three-beat arc (mirror 0–3 s, character 3–18 s, shift 18–25 s) has no study in it; the study is what the channel is, and sh32 holds 84.91% with an eight-second study line. Studio's "20–25 seconds" stays unsupported by our numbers (see the results log above).
   - **Owner's part:** pin the question at upload and reply to the first comments within the first hour.
   - **Franchise:** three to five more Demon Slayer Shorts on the same emotional angle before the same hook is tried on another anime.
+  **From sh35 (Demon Slayer set 5, built 2026-12-10).** Set 4's rules stay. What changed, and the one thing under test:
+  1. **The test device: a second hook at 0:03–0:06.** After the character is named, one more line raises the stakes and slams on screen as a slab: "HIS SWORD SNAPS." (sh35, words at 0:03–0:06), "EVEN HIS OWN SISTER SAID IT." (sh36, 0:04–0:05), "A HASHIRA JUST DIED SHIELDING HIM." (sh37, 0:03–0:05). Read it in the retention graph at about 0:06 against sets 3 and 4. Nothing else about the structure changed.
+  2. **Hooks name a wound about worth or being seen:** "You have no talent.", "You think nobody likes you.", "You're never good enough."
+  3. **Captions at `capY` 1390** (screen 1318–1422), above y = 1440; checked on every render with an overlay (red below 1440, yellow over the right 150 px). Large headline text may touch the right strip; small labels may not sit wholly inside it.
+  4. **Per-line speed:** the hook line at 1.12, the last line at 0.98, the rest at 1.05 (`nia:<speed>` in the fourth column of `lines.tsv`).
+  5. **A line worth sending:** "Talent is a label.", "Look who's on his back.", "There's always another wall. Set your heart ablaze anyway."
+  6. **Measured:** study line starts at 0:14 (sh35), 0:10 (sh36), 0:17 (sh37: Rengoku's line is voiced in full and runs 6.6 s, so this one is past the 0:12 guideline). Lengths 0:29, 0:28, 0:29. Voice over effects 27.4–29.0 dB, over music 20.0–20.9 dB; −13.9 to −14.2 LUFS.
+  7. **A box never appears before its words.** A slab or quote card that shows empty for more than about a third of a second reads as a mistake (found on sh36's render and fixed: the box now opens on the same word as its text).
+  8. **The ground of one block ends before the next block's view.** A ground rectangle that runs past Y + 900 shows as a dark strip at the top of the following study shot (found on the first renders of all three, fixed).
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)

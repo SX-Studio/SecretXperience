@@ -37,6 +37,11 @@ case $WHO in
   yuichiro)     V=am_adam;    S=0.88; P=3.0;  FX=plain;;   # a boy, weak and quiet, his last words
   mitsuri)      V=af_nova;    S=1.02; P=2.0;  FX=bright;;  # warm, bubbly, bright
   sanemi)       V=am_michael; S=1.02; P=-1.0; FX=harsh;;   # rough, loud, sneering
+  rengokuLast)  V=am_michael; S=0.97; P=-1.0; FX=warm;;    # his last words: the same voice, quiet, steady, no shout
+  ume)          V=af_sky;     S=0.98; P=3.5;  FX=plain;;   # a girl of thirteen, crying and stubborn
+  daki)         V=af_nova;    S=1.04; P=1.0;  FX=fierce;;  # sharp, spoiled, shrill when she lashes out
+  gyutaro)      V=am_adam;    S=0.9;  P=-2.0; FX=harsh;;   # nasal, drawling, bitter
+  genya)        V=am_michael; S=1.0;  P=-2.0; FX=harsh;;   # rough, loud, short-tempered
   handDemon)    V=bm_george;  S=0.84; P=-8.0; FX=monster;; # huge, wet, mocking
   *)        V=af_heart;   S=1.0;  P=0;    FX=plain;;
 esac

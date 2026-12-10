@@ -1,10 +1,10 @@
 #!/bin/bash
-# usage: vo.sh <short_dir>   lines.tsv = id<TAB>gap_before<TAB>text ; makes assets/vo/*.wav, .words/*.json, assets/t.js
+# usage: vo.sh <short_dir>   lines.tsv = id<TAB>gap_before<TAB>text[<TAB>voice] ; voice = a character in voice.sh, or nia:<speed> for the narrator at her own pace (hook faster, reveal slower) ; makes assets/vo/*.wav, .words/*.json, assets/t.js
 D=$1; H=/root/.npm/_npx/f8bff2a7a94cc3a6/node_modules/.bin/hyperframes; export HYPERFRAMES_PYTHON=/tmp/claude-0/-home-user-SecretXperience/d27a313c-2520-5c59-9c99-ff5820403b05/scratchpad/venv/bin/python
 cd $D; mkdir -p assets/vo .words
 while IFS=$'\t' read -r id gap txt who; do [ -z "$id" ] && continue; new=$RETX
   if [ ! -s assets/vo/$id.wav ] || [ "$(cat .words/$id.txt 2>/dev/null)" != "$txt$who" ]; then
-    if [ -n "$who" ]; then bash $(dirname $(readlink -f $0))/voice.sh "$txt" "$who" assets/vo/$id.wav >/dev/null </dev/null; else $H tts "$txt" -o assets/vo/$id.wav -s ${SPEED:-1.05} >/dev/null 2>&1; fi
+    if [ "${who#nia:}" != "$who" ]; then $H tts "$txt" -o assets/vo/$id.wav -s ${who#nia:} >/dev/null 2>&1; elif [ -n "$who" ]; then bash $(dirname $(readlink -f $0))/voice.sh "$txt" "$who" assets/vo/$id.wav >/dev/null </dev/null; else $H tts "$txt" -o assets/vo/$id.wav -s ${SPEED:-1.05} >/dev/null 2>&1; fi
     echo "$txt$who" > .words/$id.txt; new=1; fi
   if [ -n "$new" ] || [ ! -s .words/$id.json ]; then
     $H transcribe assets/vo/$id.wav --json 2>&1 | grep '"type":"words"' | python3 -c "import sys,json; w=[x for l in sys.stdin for x in json.loads(l)['words']]; print(json.dumps({'words':w}))" > .words/$id.json; fi
