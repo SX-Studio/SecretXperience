@@ -1,0 +1,48 @@
+name: YouTube tick
+
+# Every 15 minutes: post the saved question under a Short once it has gone public.
+# Once a day: fetch the channel's numbers, only if the repository variable YT_PUBLIC_STATS is "true"
+# (this repository is public, so committed numbers are visible to everyone).
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+    - cron: '41 5 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youtube
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+      YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+      YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            research/meta-muse/social-ripple/youtube
+      - name: Post questions that are due
+        run: python3 research/meta-muse/social-ripple/youtube/yt.py comments
+      - name: Fetch the numbers
+        if: vars.YT_PUBLIC_STATS == 'true' && (github.event.schedule == '41 5 * * *' || github.event_name == 'workflow_dispatch')
+        run: python3 research/meta-muse/social-ripple/youtube/yt.py stats
+      - name: Save changes
+        if: always()
+        run: |
+          git config user.name "social-ripple-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add research/meta-muse/social-ripple/youtube/published.json 2>/dev/null || true
+          git add research/meta-muse/social-ripple/youtube/stats 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "YouTube: update record"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi

@@ -1,0 +1,45 @@
+name: YouTube publish
+
+# Uploads the Shorts listed in research/meta-muse/social-ripple/youtube/queue/ as PRIVATE videos
+# with a scheduled publish time. Runs only on main, so merging the pull request is the approval.
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'research/meta-muse/social-ripple/youtube/queue/**'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: youtube
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            research/meta-muse/social-ripple/youtube
+            research/meta-muse/social-ripple/shorts
+      - name: Upload new items (private, scheduled)
+        env:
+          YT_CLIENT_ID: ${{ secrets.YT_CLIENT_ID }}
+          YT_CLIENT_SECRET: ${{ secrets.YT_CLIENT_SECRET }}
+          YT_REFRESH_TOKEN: ${{ secrets.YT_REFRESH_TOKEN }}
+        run: python3 research/meta-muse/social-ripple/youtube/yt.py upload
+      - name: Save the record of what was uploaded
+        if: always()
+        run: |
+          git config user.name "social-ripple-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add research/meta-muse/social-ripple/youtube/published.json 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -m "YouTube: record uploads"
+            git pull --rebase origin main && git push origin HEAD:main
+          fi
