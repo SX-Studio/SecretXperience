@@ -42,6 +42,9 @@ case $WHO in
   daki)         V=af_nova;    S=1.04; P=1.0;  FX=fierce;;  # sharp, spoiled, shrill when she lashes out
   gyutaro)      V=am_adam;    S=0.9;  P=-2.0; FX=harsh;;   # nasal, drawling, bitter
   genya)        V=am_michael; S=1.0;  P=-2.0; FX=harsh;;   # rough, loud, short-tempered
+  gyomei)       V=bm_george;  S=0.88; P=-3.0; FX=warm;;    # very deep, slow, gentle, grave
+  uzui)         V=am_michael; S=1.04; P=-1.5; FX=fierce;;  # loud, flashy, snapping back mid-fight
+  ruka)         V=af_nicole;  S=0.9;  P=-0.5; FX=plain;;   # a mother: calm, level, firm
   handDemon)    V=bm_george;  S=0.84; P=-8.0; FX=monster;; # huge, wet, mocking
   *)        V=af_heart;   S=1.0;  P=0;    FX=plain;;
 esac
