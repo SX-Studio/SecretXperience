@@ -200,6 +200,13 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   6. **Measured:** study line starts at 0:14 (sh35), 0:10 (sh36), 0:17 (sh37: Rengoku's line is voiced in full and runs 6.6 s, so this one is past the 0:12 guideline). Lengths 0:29, 0:28, 0:29. Voice over effects 27.4–29.0 dB, over music 20.0–20.9 dB; −13.9 to −14.2 LUFS.
   7. **A box never appears before its words.** A slab or quote card that shows empty for more than about a third of a second reads as a mistake (found on sh36's render and fixed: the box now opens on the same word as its text).
   8. **The ground of one block ends before the next block's view.** A ground rectangle that runs past Y + 900 shows as a dark strip at the top of the following study shot (found on the first renders of all three, fixed).
+  **From sh38 (Demon Slayer set 6, built 2026-12-13).** Set 5's rules stay and set 6 keeps set 5's shape: no new device, so set 5's numbers can be read cleanly when they come in.
+  1. **Hooks:** "You can't trust anyone." (Gyomei), "You're nothing special." (Uzui), "You never made them proud." (Rengoku and his father). Second hook at 0:03–0:06 in each.
+  2. **Lines worth sending:** "One child broke his trust. Another one earned it back.", "You measure yourself against the best you know. Somebody does that with you.", "They may never say it. Know what you're for anyway."
+  3. **Measured:** study line starts at 0:11 (sh38), 0:10 (sh39), 0:12 (sh40). Lengths 0:31, 0:26, 0:26. Voice over effects 27.7–29.7 dB, over music 18.7–21.2 dB; −13.9 to −14.3 LUFS.
+  4. **The next block's background starts at about Y − 1195 to Y − 1300, not Y − 1400.** A taller background shows as a strip along the bottom of the block above it, including on frame 0 and the cover (found on sh38's first render and on sh40's frame check, fixed).
+  5. **A tint that stays on is off again before the loop cut.** A full-scene colour wash (sh38's dawn) left on to the end shows at the cut as a coloured strip that frame 0 does not have.
+  6. **Kimono characters sit with the seated pose, not the kneel pose** (the kneel pose reads as falling over on a long kimono).
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)
