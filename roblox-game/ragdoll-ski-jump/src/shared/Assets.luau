@@ -9,13 +9,13 @@
 
 local Assets = {
 	-- Icons
-	Icon_Coin = 0,
+	Icon_Coin = 85371221098468,
 	Icon_Best = 0,
 	Icon_Multiplier = 0,
-	Icon_Shop = 0,
-	Icon_Rebirth = 0,
-	Icon_Daily = 0,
-	Icon_Codes = 0,
+	Icon_Shop = 136715862444798,
+	Icon_Rebirth = 105682063316452,
+	Icon_Daily = 103132703939780,
+	Icon_Codes = 129754158256130,
 	Icon_Settings = 0,
 	Icon_Leaderboard = 0,
 	Icon_Invite = 0,
