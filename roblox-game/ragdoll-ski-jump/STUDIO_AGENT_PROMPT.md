@@ -93,6 +93,13 @@ flight distance to first contact, final distance, time from JUMP to results. Com
    play again, confirm coins / best / upgrades / onboarding stage persisted. Check the
    console for `[DataService]` warnings.
 
+7. **Later-game systems** (use the probe to set `stats.jumps` / coins instead of grinding):
+   daily objectives progress and can be claimed once; the weekly chest fills; a jump
+   milestone shows its bonus row; at 70 jumps the BOOST button appears mid-air, works once
+   per flight and does not cause a rejected jump; the Index panel scrolls and a tapped
+   paint / trail shows on the next sled; a second test player sees the first player's
+   name flag on the slope and the title above the head.
+
 Also run the device emulator once on a small phone and report anything that overlaps or is
 too small to tap.
 

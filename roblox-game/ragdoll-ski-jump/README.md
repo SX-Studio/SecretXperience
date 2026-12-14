@@ -64,7 +64,11 @@ src/server/                 -> ServerScriptService.Server
   JumpService.luau          jump cycle, distance measurement, anti-cheat checks
   Ragdoll.luau, Sled.luau   R15 ragdoll on/off, sled model + rail constraints
   EconomyService.luau       upgrades, sleds, rebirth, settings
-  RewardsService.luau       daily streak, codes, playtime gifts, friend boost
+  RewardsService.luau       daily streak, daily objectives, weekly chest, codes, playtime
+                            gifts, friend boost
+  Goals.luau                pure profile logic for daily objectives + weekly chest rollover
+  ShowcaseService.luau      what other players see: named record flag on the slope, title
+                            above the head (sled paint / trail are applied in Sled.luau)
   MonetizationService.luau  passes + the single ProcessReceipt handler
   LeaderboardService.luau   OrderedDataStore board, record flags
   LiveConfig.luau           remotely tunable table + live coin event (DataStore + Messaging)
@@ -75,9 +79,18 @@ src/client/                 -> StarterPlayer.StarterPlayerScripts.Client
   State.luau, Api.luau, Store.luau, Prices.luau, SoundController.luau, ChatTags.luau
   UI/Theme.luau, UI/Kit.luau          shared theme and builders
   UI/Hud.luau, UI/ResultsPopup.luau   HUD, JUMP button, results
-  UI/Panels.luau + ShopPanel, RebirthPanel, RewardsPanel, MiscPanels (codes, settings,
-  leaders), AdminPanel
+  UI/Panels.luau + ShopPanel, RebirthPanel, RewardsPanel, GoalsPanel (daily objectives,
+  weekly chest, milestones), IndexPanel (collection silhouettes, sled paint / trail),
+  MiscPanels (codes, settings, leaders), AdminPanel
 ```
+
+**Reusable core vs game content.** A later game can copy these unchanged or nearly so:
+`Remotes`, `Actions`, `RateLimiter`, `Session`, `DataService`, `Analytics`, `LiveConfig`,
+`AdminService`, `MonetizationService`, `LeaderboardService`, `Goals`, `Net`, `Format` on the
+server / shared side and `Signal`, `State`, `Api`, `Store`, `Prices`, `SoundController`,
+`ChatTags`, `UI/Theme`, `UI/Kit`, `UI/Panels` on the client. Game-specific content lives in
+`Config`, `Assets`, `Formulas`, `RampPath`, `WorldBuilder`, `JumpService`, `Ragdoll`, `Sled`,
+`ShowcaseService`, `JumpController` and the individual panels.
 
 ## How it works (decisions worth knowing)
 
@@ -108,7 +121,9 @@ All in `src/shared/Config.luau`. The comment at the top holds the tuning table.
 | Want | Change |
 | --- | --- |
 | Faster / slower early game | `Upgrades.*.baseCost`, `Coins.PerStud` |
-| First rebirth sooner / later (target 30-45 min) | `Upgrades.*.growth` (1.27 = ~27 min, 1.30 = ~36 min, 1.33 = ~48 min), `Rebirth.BaseCost` |
+| First rebirth sooner / later (target 30-45 min; model says 27-38 min with ~4 s between jumps) | `Rebirth.BaseCost` (80,000), `Upgrades.*.growth` (1.30), reward factors in `Milestones` / `Playtime` / `QuestRewardFactor` / `Weekly` |
+| When the Air Boost mechanic unlocks | `AirBoost.UnlockJumps` (70 jumps, about minute 20-25) |
+| Daily objectives, weekly chest, milestones, titles, paints, trails, badges | the matching tables in `Config` |
 | Later rebirths | `Rebirth.CostGrowth`, `Rebirth.MultiplierBase` |
 | Longer flights | `Physics.BaseAccel`, `BaseRunLength`, `PowerPerLevel`, or lower `Gravity` (also in project file) |
 | More / less tumbling after landing | `Physics.SlopeFriction`, `RagdollFriction`, `BaseElasticity`, `ElasticityPerLevel` |
@@ -140,20 +155,61 @@ Progressive reveal (saved in `profile.onboarding`, sent as `state.ui`):
 | Best pill | after the first landing |
 | Shop button (+ arrow until first purchase) | first upgrade is affordable |
 | Rebirth button | coins reach 50% of the rebirth cost (or after a rebirth) |
-| Rewards, Codes, Invite, Leaders, Settings, Admin, multiplier pill, event banner | onboarding complete: 3 jumps and a jump using a bought upgrade (or 8 jumps) |
+| "Next upgrade" progress bar under the coin counter | after the first landing |
+| Rewards, Goals, Index, Leaders, Settings (holds Codes and Invite), Admin, multiplier pill, event banner | onboarding complete: 3 jumps and a jump using a bought upgrade (or 8 jumps) |
+| BOOST button (mid-air only) | Air Boost unlocked at 70 lifetime jumps |
 | Passes / Coins shop tabs, Instant Rebirth, VIP sled prompt | onboarding complete AND (second session OR 5 minutes into the first), only between rounds, only if ids are set |
 
-Nothing opens by itself, ever. Daily rewards only add a small dot on the Rewards button.
+Nothing opens by itself, ever. Daily rewards and claimable goals only add a small dot on
+their HUD button. Purchase prompts open only when the player taps a buy button, so a
+dismissed prompt is never shown again unless the player asks for it.
 Teaching is done without tutorial text: pad glow, arrows that disappear after first use,
 spawn orientation, automatic seating, one primary button.
 
-Onboarding funnel (server-side `AnalyticsService:LogOnboardingFunnelStepEvent`, always in
-order): Joined, ControlsReady, FirstJumpStarted, FirstLanding, FirstRewardShown,
-SecondVoluntaryJump, FirstUpgradeAffordable, FirstUpgradeBought, FirstJumpUsingUpgrade,
-OnboardingComplete. Custom events: ShopOpened, PassPromptShown, ProductPromptShown,
-InvitePromptShown, DailyClaimed, CodeRedeemed, PlaytimeClaimed, Rebirth,
-ReturningSessionJump, PassPurchased, ProductPurchased, AdminEventStarted. Coins are logged
-as economy source / sink events.
+Analytics (all server-side through `server/Analytics.luau`, every call in `pcall`, no
+personal data). Every event carries the game version (`Config.GAME_VERSION`) and a
+"time since join | time since controls" bucket in its custom fields.
+
+Onboarding funnel (`LogOnboardingFunnelStepEvent`, always sent in this order, once per player):
+
+| Step | Sent when |
+| --- | --- |
+| 01_PlayerJoined | profile loaded |
+| 02_CharacterReady | first character spawned |
+| 03_ControlsAvailable | client UI built and first state received |
+| 04_FirstObjectiveVisible | JUMP button on screen |
+| 05_FirstInteraction | first jump started |
+| 06_FirstSuccess | first landing measured by the server |
+| 07_FirstReward | first results screen shown |
+| 08_SecondInteraction | second jump started |
+| 09_FirstUpgradeAffordable | coins reach the cheapest upgrade (shop button appears) |
+| 10_FirstUpgradePurchased | first upgrade bought with earned coins |
+| 11_FirstUpgradeUsed | first jump after that purchase |
+| 12_FirstMajorMilestone | onboarding complete |
+
+Progression custom events (not in the funnel): `13_NextAreaUnlocked` (first rebirth),
+`14_CollectionStarted` (first distance badge), `17_ReturningPlayer` (first jump of a later
+session). Commerce custom events, kept apart from onboarding: `15_ShopOpened`,
+`16_PurchaseCompleted` (detail `pass=...` / `product=...`), `PassPromptShown`,
+`ProductPromptShown`. Other custom events: InvitePromptShown, IndexOpened, GoalsOpened,
+DailyClaimed, CodeRedeemed, PlaytimeClaimed, QuestClaimed, WeeklyClaimed, MilestoneReached,
+AirBoostUnlocked, Rebirth, AdminEventStarted. Coins are logged as economy source / sink
+events.
+
+## Goals at every timescale
+
+| Timescale | Goal | Where it is shown |
+| --- | --- | --- |
+| Seconds | next distance target | green GOAL flag on the slope, goal row on the results |
+| Minutes | next upgrade (or the rebirth once upgrades are capped) | progress bar under the coin counter |
+| Session | jump milestones at 5 / 15 / 30 / 60 / 100 ... jumps, playtime gifts at 2 / 5 / 10 / 20 / 30 min | results bonus row, Goals panel, Rewards panel |
+| 20-30 min | new mechanic: Air Boost (one mid-air boost per flight) at 70 jumps | results bonus row, BOOST button |
+| Day | 3 rotating daily objectives, daily reward (7 days previewed, streak never resets) | Goals panel, Rewards panel |
+| Week | distance chest with three tiers | Goals panel |
+| Long term | collection index (sleds, mountains, badges, titles, paints, trails as silhouettes), 6 mountains visible from spawn, global leaderboard | Index panel, world |
+
+What other players see of you: a flag with your name at your best distance on your current
+mountain, your title above your head, your sled, its paint and its trail.
 
 ## First playtest checklist (most likely to need adjusting)
 
@@ -210,7 +266,9 @@ as economy source / sink events.
 - In flight: lean is undiscovered (no prompt on purpose; consider a subtle stick hint).
 - Landed but still sliding slowly: waiting for the results (rest detection too slow?).
 - Results shown: JUMP AGAIN vs UPGRADE vs LOBBY (LOBBY is hidden during onboarding).
-- Shop opened with not enough coins for anything.
+- Shop opened with not enough coins for anything (the HUD bar shows how far the next one is).
+- Air Boost just unlocked: is the BOOST button noticed mid-air?
+- Codes and Invite live inside Settings: are they found?
 - All upgrades at the tier cap but far from the rebirth cost (rows say "MAX", the Rebirth
   button shows progress).
 - After a rebirth: coins and upgrades are zero on a new, taller mountain.
@@ -233,6 +291,11 @@ Static checks passed, but none of this has executed in Roblox:
 - ProcessReceipt, pass verification, price lookup (no pass or product exists yet).
 - OrderedDataStore leaderboard, record flags, MessagingService events, tunables.
 - Daily streak, codes, playtime gifts, friend boost, invite prompt.
+- Daily objectives (rollover, progress, claims), weekly chest, jump milestones.
+- Air Boost: the push itself, the server's widened limits, the BOOST button.
+- Named record flags, titles above heads (may overlap the name tag), sled paint / trail.
+- Index panel layout inside a scrolling frame, Goals panel layout.
+- Lighting technology "Future" set through the project file.
 - TextChatService VIP tag and system messages.
 - AnalyticsService events.
 - Economy pacing (from an offline model with an assumed tumble ratio).

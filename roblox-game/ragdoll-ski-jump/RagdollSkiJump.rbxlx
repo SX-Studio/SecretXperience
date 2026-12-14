@@ -126,17 +126,27 @@ return Module
 	coins. First upgrades cost 40 / 50 / 65 coins, so the first upgrade is affordable after ONE
 	jump (well inside the 5 minute target). The table below ignores the rookie boost.
 
-	Rebirth  Cost         Coin mult  Jumps  Minutes  Top speed  Level cap  Top distance (model)
-	0 -> 1        60,000    x1.0     ~111    ~36     300 st/s      20        ~2,300
-	1 -> 2       300,000    x2.5     ~107    ~39     371 st/s      25        ~3,600
-	2 -> 3     1,500,000    x6.25    ~113    ~48     446 st/s      30        ~5,300
-	3 -> 4     7,500,000    x15.6    ~130    ~62     526 st/s      35        ~7,500
-	4 -> 5    37,500,000    x39      ~160    ~87     611 st/s      40       ~10,300
-	5 -> 6   187,500,000    x97.6    ~209   ~126     699 st/s      45       ~13,800
+	Columns "Jumps / Minutes": first number = jump income only, second = also claiming the
+	jump milestones, playtime gifts, daily objectives and weekly chest as they come up.
+	The model has only ~4 s between jumps, so real sessions run somewhat longer.
+
+	Rebirth  Cost         Coin mult  Jumps      Minutes    Top speed  Level cap  Top distance
+	0 -> 1        80,000    x1.0     115 / 81    38 / 27   300 st/s      20        ~2,300
+	1 -> 2       400,000    x2.5     119 / 84    44 / 32   371 st/s      25        ~3,600
+	2 -> 3     2,000,000    x6.25    128 / 118   55 / 50   446 st/s      30        ~5,300
+	3 -> 4    10,000,000    x15.6    152 / 140   74 / 68   526 st/s      35        ~7,500
+	4 -> 5    50,000,000    x39      191 / 191  105 / 105  611 st/s      40       ~10,300
+	5 -> 6   250,000,000    x97.6    256 / 242  155 / 147  699 st/s      45       ~13,800
+
+	Pacing inside the first rebirth (same model): at minute 5 / 10 / 15 / 20 the next upgrade
+	costs about 1,000-1,500 / 2,600-4,300 / 4,300-5,800 / 5,800-7,600 coins while one jump pays
+	about 900-1,100 / 1,400-1,700 / 1,700-2,100 / 2,000-2,300, i.e. the next upgrade is never
+	more than ~3 jumps away. All upgrades reach the cap around minute 20-30; from then on the
+	HUD bar shows progress to the rebirth itself.
 
 	Upgrade cost = floor(baseCost * growth ^ level). Growth 1.30 for the three launch
-	upgrades and 1.50 for Bounce. Raising growth to 1.33 moves the first rebirth to ~48 min,
-	lowering it to 1.27 moves it to ~27 min.
+	upgrades and 1.50 for Bounce. Raising growth to 1.33 lengthens the first rebirth by about a
+	third, lowering it to 1.27 shortens it by about a quarter.
 ]]
 
 local Config = {}
@@ -340,7 +350,7 @@ Config.Sleds = {
 -- Rebirth and coins
 ---------------------------------------------------------------------------------------------
 Config.Rebirth = {
-	BaseCost = 60000,
+	BaseCost = 80000,
 	CostGrowth = 5,
 	MultiplierBase = 2.5, -- permanent coin multiplier = MultiplierBase ^ rebirths
 	MaxRebirths = 10, -- mountains stop getting taller after tier 6, the multiplier keeps growing
@@ -399,18 +409,18 @@ Config.Codes = {
 export type Milestone = { jumps: number, factor: number, megaLaunches: number }
 Config.Milestones = {
 	{ jumps = 5, factor = 2, megaLaunches = 0 },
-	{ jumps = 15, factor = 4, megaLaunches = 0 },
-	{ jumps = 30, factor = 8, megaLaunches = 1 },
-	{ jumps = 60, factor = 12, megaLaunches = 0 },
-	{ jumps = 100, factor = 20, megaLaunches = 2 },
-	{ jumps = 200, factor = 30, megaLaunches = 0 },
-	{ jumps = 400, factor = 40, megaLaunches = 2 },
-	{ jumps = 800, factor = 50, megaLaunches = 3 },
+	{ jumps = 15, factor = 3, megaLaunches = 0 },
+	{ jumps = 30, factor = 5, megaLaunches = 1 },
+	{ jumps = 60, factor = 6, megaLaunches = 0 },
+	{ jumps = 100, factor = 8, megaLaunches = 2 },
+	{ jumps = 200, factor = 10, megaLaunches = 0 },
+	{ jumps = 400, factor = 12, megaLaunches = 2 },
+	{ jumps = 800, factor = 15, megaLaunches = 3 },
 } :: { Milestone }
 
 -- New mechanic unlocked mid-session: one mid-air boost per flight (BOOST button / E / X).
 Config.AirBoost = {
-	UnlockJumps = 50, -- about 20-25 minutes in
+	UnlockJumps = 70, -- about 20-25 minutes into a first session
 	SpeedFraction = 0.35, -- adds this fraction of the launch speed...
 	MinSpeed = 40, -- ...but at least this many studs/s
 	AngleDeg = 25, -- direction of the boost above horizontal
@@ -428,16 +438,16 @@ Config.QuestPool = {
 	{ id = "coins", text = "Earn %d coins from jumps", base = 500, valueScale = 6 },
 } :: { QuestDef }
 Config.QuestsPerDay = 3
-Config.QuestRewardFactor = 3 -- coins = factor * jumpValue
+Config.QuestRewardFactor = 2 -- coins = factor * jumpValue
 Config.QuestLongFraction = 0.7 -- "near your best" = at least this fraction of it
 
 -- Weekly distance chest: total distance travelled this week, three tiers.
 -- Targets are multiplied by the player's mountain tier when the week starts.
 export type WeeklyTier = { distance: number, factor: number, megaLaunches: number }
 Config.Weekly = {
-	{ distance = 5000, factor = 6, megaLaunches = 0 },
-	{ distance = 20000, factor = 18, megaLaunches = 1 },
-	{ distance = 60000, factor = 45, megaLaunches = 3 },
+	{ distance = 25000, factor = 4, megaLaunches = 0 },
+	{ distance = 100000, factor = 8, megaLaunches = 1 },
+	{ distance = 300000, factor = 15, megaLaunches = 3 },
 } :: { WeeklyTier }
 
 ---------------------------------------------------------------------------------------------
