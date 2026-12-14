@@ -62,7 +62,13 @@ function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Mode
 	local dark = info.color:Lerp(Color3.new(0, 0, 0), 0.45)
 	piece(root, Vector3.new(0.35, 0.45, 7), CFrame.new(-1.3, -0.4, 0), dark, Enum.Material.Metal)
 	piece(root, Vector3.new(0.35, 0.45, 7), CFrame.new(1.3, -0.4, 0), dark, Enum.Material.Metal)
-	piece(root, Vector3.new(3.4, 0.5, 1.4), CFrame.new(0, 0.35, -3.6) * CFrame.Angles(math.rad(35), 0, 0), info.color, info.material)
+	piece(
+		root,
+		Vector3.new(3.4, 0.5, 1.4),
+		CFrame.new(0, 0.35, -3.6) * CFrame.Angles(math.rad(35), 0, 0),
+		info.color,
+		info.material
+	)
 
 	local centre = Instance.new("Attachment")
 	centre.Name = "Centre"

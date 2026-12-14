@@ -11,6 +11,7 @@
 	  _stroke  Color3   adds a UIStroke of that colour
 	  _strokeWidth number
 	  _aspect  number   adds a UIAspectRatioConstraint (width / height)
+	  _aspectWidth number  same, but height always follows the parent's width (list rows)
 	  _maxText number   max text size for scaled text (default 28)
 	  _min / _max Vector2  UISizeConstraint in pixels
 ]]
@@ -41,6 +42,14 @@ local function decorate(instance: Instance, props: Props)
 	if props._aspect then
 		local aspect = Instance.new("UIAspectRatioConstraint")
 		aspect.AspectRatio = props._aspect
+		aspect.Parent = instance
+	end
+	if props._aspectWidth then
+		-- Height follows width: safe inside auto-sizing scrolling lists.
+		local aspect = Instance.new("UIAspectRatioConstraint")
+		aspect.AspectRatio = props._aspectWidth
+		aspect.AspectType = Enum.AspectType.ScaleWithParentSize
+		aspect.DominantAxis = Enum.DominantAxis.Width
 		aspect.Parent = instance
 	end
 	if props._min or props._max then
@@ -156,7 +165,7 @@ function Kit.button(props: Props?, parent: Instance?): TextButton
 	button.InputEnded:Connect(function()
 		Theme.tween(scale, Theme.Tweens.Fast, { Scale = 1 })
 	end)
-	local onClick = if props then props._onClick else nil
+	local onClick: (() -> ())? = if props then props._onClick else nil
 	button.Activated:Connect(function()
 		if not button.Active then
 			return
@@ -176,10 +185,7 @@ function Kit.setEnabled(button: TextButton, enabled: boolean, color: Color3?)
 	button.TextTransparency = if enabled then 0 else 0.35
 end
 
-function Kit.list(parent: Instance, direction: Enum.FillDirection, paddingScale: number, props: Props?): UIListLayout
-	local padding = if direction == Enum.FillDirection.Horizontal
-		then UDim.new(paddingScale, 0)
-		else UDim.new(paddingScale, 0)
+function Kit.list(parent: Instance, direction: Enum.FillDirection, padding: UDim, props: Props?): UIListLayout
 	return Kit.new("UIListLayout", {
 		FillDirection = direction,
 		SortOrder = Enum.SortOrder.LayoutOrder,

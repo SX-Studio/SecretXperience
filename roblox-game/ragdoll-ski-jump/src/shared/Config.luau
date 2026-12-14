@@ -121,7 +121,13 @@ Config.Mountains = {
 		bounceCap = 18,
 		accent = Color3.fromRGB(235, 87, 87),
 	},
-	{ name = "The Moonshot", slopeLength = 13800, levelCap = 45, bounceCap = 20, accent = Color3.fromRGB(187, 107, 217) },
+	{
+		name = "The Moonshot",
+		slopeLength = 13800,
+		levelCap = 45,
+		bounceCap = 20,
+		accent = Color3.fromRGB(187, 107, 217),
+	},
 } :: { Mountain }
 
 ---------------------------------------------------------------------------------------------
@@ -135,7 +141,13 @@ Config.Upgrades = {
 	ramp = { name = "Ramp Height", desc = "Start higher up the ramp.", baseCost = 40, growth = 1.30, glyph = "RH" },
 	wax = { name = "Wax", desc = "Faster acceleration down the ramp.", baseCost = 50, growth = 1.30, glyph = "WX" },
 	power = { name = "Launch Power", desc = "A bigger kick off the lip.", baseCost = 65, growth = 1.30, glyph = "LP" },
-	bounce = { name = "Bounce", desc = "A springier ragdoll keeps tumbling.", baseCost = 150, growth = 1.50, glyph = "BO" },
+	bounce = {
+		name = "Bounce",
+		desc = "A springier ragdoll keeps tumbling.",
+		baseCost = 150,
+		growth = 1.50,
+		glyph = "BO",
+	},
 } :: { [string]: Upgrade }
 
 ---------------------------------------------------------------------------------------------

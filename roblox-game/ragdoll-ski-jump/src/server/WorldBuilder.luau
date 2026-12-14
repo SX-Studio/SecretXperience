@@ -9,10 +9,10 @@
 	  * Many players can use the same mountain at once because characters, ragdolls and sleds
 	    are in collision groups that do not collide with each other.
 
-	Part budget (all anchored, mostly CastShadow off): about 2,000 parts in total for all six
-	mountains (slopes ~250, ramps ~200, distance signs/lines ~560, obstacles ~900, lobby ~45).
-	The exact number is printed once at startup. Lower OBSTACLE_SPACING / sign density here if
-	a low-end device needs less.
+	Part budget (all anchored, CastShadow off): roughly 1,450 parts for all six mountains
+	(slopes and walls ~170, ramps ~160, distance lines and signs ~550, obstacles ~530,
+	lobby ~25). The exact number is printed once at startup. For very low-end devices raise
+	OBSTACLE_SPACING or thin out the signs in buildMarkers.
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -193,7 +193,11 @@ local function buildSlope(tier: number, folder: Instance)
 		part({
 			Name = "OutrunWall",
 			Size = Vector3.new(4, 300, W.OutrunLength),
-			CFrame = CFrame.new(RampPath.laneX(tier) + side * (halfWidth + 10), W.BaseY + 150, length + W.OutrunLength / 2),
+			CFrame = CFrame.new(
+				RampPath.laneX(tier) + side * (halfWidth + 10),
+				W.BaseY + 150,
+				length + W.OutrunLength / 2
+			),
 			Transparency = 1,
 			CanQuery = false,
 		}, folder)
@@ -206,7 +210,13 @@ local function buildSlope(tier: number, folder: Instance)
 		Color = mountain.accent,
 		Transparency = 0.25,
 	}, folder)
-	textSurface(finish, Enum.NormalId.Front, "FINISH  " .. tostring(length) .. " " .. Config.DISTANCE_UNIT, Color3.new(1, 1, 1), 1500)
+	textSurface(
+		finish,
+		Enum.NormalId.Front,
+		"FINISH  " .. tostring(length) .. " " .. Config.DISTANCE_UNIT,
+		Color3.new(1, 1, 1),
+		1500
+	)
 	-- Checkered finish line across the bottom of the slope.
 	decor({
 		Name = "FinishLine",
@@ -428,7 +438,10 @@ local function buildLobby(folder: Instance): (BasePart, Frame)
 	spawn.Duration = 0
 	spawn.Size = Vector3.new(16, 1, 16)
 	-- A SpawnLocation spawns characters facing its front, so it is rotated to face the gate.
-	spawn.CFrame = CFrame.lookAt(Vector3.new(spawnCFrame.X, top + 0.5, spawnCFrame.Z), Vector3.new(spawnCFrame.X + 10, top + 0.5, spawnCFrame.Z))
+	spawn.CFrame = CFrame.lookAt(
+		Vector3.new(spawnCFrame.X, top + 0.5, spawnCFrame.Z),
+		Vector3.new(spawnCFrame.X + 10, top + 0.5, spawnCFrame.Z)
+	)
 	spawn.Material = Enum.Material.SmoothPlastic
 	spawn.Color = Color3.fromRGB(200, 220, 245)
 	spawn.TopSurface = Enum.SurfaceType.Smooth

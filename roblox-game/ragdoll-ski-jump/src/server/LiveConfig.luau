@@ -81,7 +81,11 @@ local function applyEvent(raw: any): boolean
 		end
 	end
 	local changed = (newEvent == nil) ~= (event == nil)
-		or (newEvent ~= nil and event ~= nil and (newEvent.endsAt ~= event.endsAt or newEvent.multiplier ~= event.multiplier))
+		or (
+			newEvent ~= nil
+			and event ~= nil
+			and (newEvent.endsAt ~= event.endsAt or newEvent.multiplier ~= event.multiplier)
+		)
 	event = newEvent
 	return changed
 end

@@ -113,7 +113,7 @@ end
 
 -- Where characters stand after spawning / returning; faces +X (towards the jump gate).
 function RampPath.lobbySpawn(): CFrame
-	local centre = RampPath.lobbyCentre() + Vector3.new(-10, 4, 0)
+	local centre = RampPath.lobbyCentre() + Vector3.new(-10, 5, 0)
 	return CFrame.lookAt(centre, centre + Vector3.xAxis)
 end
 

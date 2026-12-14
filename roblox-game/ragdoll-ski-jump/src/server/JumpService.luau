@@ -408,7 +408,12 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 		gift = true
 		local cap = Formulas.levelCap("ramp", st.tier)
 		data.upgrades.ramp = math.min(data.upgrades.ramp + Config.Onboarding.GiftRampLevels, cap)
-		PlayerState.addCoins(player, Config.Onboarding.GiftCoins, Enum.AnalyticsEconomyTransactionType.Onboarding, "FirstLandingGift")
+		PlayerState.addCoins(
+			player,
+			Config.Onboarding.GiftCoins,
+			Enum.AnalyticsEconomyTransactionType.Onboarding,
+			"FirstLandingGift"
+		)
 	end
 	Analytics.funnel(player, "FirstLanding")
 
@@ -440,7 +445,12 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 			if now - (lastAnnounce[player] or -100) > 60 then
 				lastAnnounce[player] = now
 				systemMessage:FireAllClients(
-					string.format("%s set a new personal best: %.0f %s!", player.DisplayName, distance, Config.DISTANCE_UNIT)
+					string.format(
+						"%s set a new personal best: %.0f %s!",
+						player.DisplayName,
+						distance,
+						Config.DISTANCE_UNIT
+					)
 				)
 			end
 		end

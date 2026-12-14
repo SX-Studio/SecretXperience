@@ -351,7 +351,11 @@ function DataService.start()
 		while true do
 			task.wait(15)
 			for player, profile in profiles do
-				if not profile.released and not profile.saving and os.clock() - profile.lastSave >= AUTOSAVE_INTERVAL then
+				if
+					not profile.released
+					and not profile.saving
+					and os.clock() - profile.lastSave >= AUTOSAVE_INTERVAL
+				then
 					task.spawn(DataService.save, player, false)
 					task.wait(0.5) -- spread writes out
 				end
