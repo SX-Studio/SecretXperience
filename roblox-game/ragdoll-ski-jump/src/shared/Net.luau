@@ -21,6 +21,7 @@ Net.Events = {
 	"RequestJump", -- start a jump (also "jump again")
 	"JumpLaunched", -- the client rail reached the lip
 	"ReturnToLobby", -- leave the results screen
+	"UseAirBoost", -- the one mid-air boost of this flight was used
 	"UiEvent", -- analytics only: one of Config.UiEvents
 	-- server -> client
 	"StateUpdate", -- full public snapshot of the player's profile and session

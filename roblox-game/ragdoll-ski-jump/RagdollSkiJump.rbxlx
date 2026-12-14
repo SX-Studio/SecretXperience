@@ -951,7 +951,7 @@ end
 
 -- Where characters stand after spawning / returning; faces +X (towards the jump gate).
 function RampPath.lobbySpawn(): CFrame
-	local centre = RampPath.lobbyCentre() + Vector3.new(-10, 4, 0)
+	local centre = RampPath.lobbyCentre() + Vector3.new(-10, 5, 0)
 	return CFrame.lookAt(centre, centre + Vector3.xAxis)
 end
 
@@ -4204,10 +4204,10 @@ return Sled
 	  * Many players can use the same mountain at once because characters, ragdolls and sleds
 	    are in collision groups that do not collide with each other.
 
-	Part budget (all anchored, mostly CastShadow off): about 2,000 parts in total for all six
-	mountains (slopes ~250, ramps ~200, distance signs/lines ~560, obstacles ~900, lobby ~45).
-	The exact number is printed once at startup. Lower OBSTACLE_SPACING / sign density here if
-	a low-end device needs less.
+	Part budget (all anchored, CastShadow off): roughly 1,450 parts for all six mountains
+	(slopes and walls ~170, ramps ~160, distance lines and signs ~550, obstacles ~530,
+	lobby ~25). The exact number is printed once at startup. For very low-end devices raise
+	OBSTACLE_SPACING or thin out the signs in buildMarkers.
 ]]
 
 local Lighting = game:GetService("Lighting")

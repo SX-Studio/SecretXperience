@@ -32,6 +32,8 @@
 local Config = {}
 
 Config.DATA_VERSION = 1
+-- Sent with analytics events so results can be compared between releases. Bump per publish.
+Config.GAME_VERSION = "0.1.0"
 Config.GAME_NAME = "Ragdoll Ski Jump"
 -- Distances are shown to players in "m"; 1 m is simply 1 stud.
 Config.DISTANCE_UNIT = "m"
@@ -239,7 +241,7 @@ Config.Coins = {
 	FinishBonus = 1.25, -- reaching the finish wall at the bottom of the slope
 	FriendBoost = 0.10, -- additive bonus while a friend is in the same server
 	PassMultiplier = 2, -- "2x Coins" pass
-	AnnounceDistance = 500, -- new bests at or above this distance are announced in chat
+	AnnounceMinDistance = 1000, -- only global top-3 jumps of at least this distance are announced
 }
 
 ---------------------------------------------------------------------------------------------
@@ -256,6 +258,7 @@ Config.Daily = {
 	{ factor = 5, megaLaunches = 0 },
 	{ factor = 10, megaLaunches = 2 },
 } :: { DailyReward }
+-- The streak never resets: a missed day simply pauses it (no punitive streak loss).
 Config.DailyVipBonus = 1.5 -- VIP pass multiplies the daily coin reward
 Config.MinJumpValue = 150 -- floor for scaled rewards so new players still get something
 
@@ -278,10 +281,123 @@ Config.Codes = {
 } :: { [string]: Code }
 
 ---------------------------------------------------------------------------------------------
+-- Goals at several timescales (seconds: goal flag, minutes: next-upgrade bar on the HUD,
+-- session: milestones, 20-30 min: Air Boost, daily: objectives, weekly: distance chest).
+---------------------------------------------------------------------------------------------
+-- Lifetime jump milestones, granted automatically with the landing that reaches them.
+-- 30 jumps is roughly minute 10-12 of a first session.
+export type Milestone = { jumps: number, factor: number, megaLaunches: number }
+Config.Milestones = {
+	{ jumps = 5, factor = 2, megaLaunches = 0 },
+	{ jumps = 15, factor = 4, megaLaunches = 0 },
+	{ jumps = 30, factor = 8, megaLaunches = 1 },
+	{ jumps = 60, factor = 12, megaLaunches = 0 },
+	{ jumps = 100, factor = 20, megaLaunches = 2 },
+	{ jumps = 200, factor = 30, megaLaunches = 0 },
+	{ jumps = 400, factor = 40, megaLaunches = 2 },
+	{ jumps = 800, factor = 50, megaLaunches = 3 },
+} :: { Milestone }
+
+-- New mechanic unlocked mid-session: one mid-air boost per flight (BOOST button / E / X).
+Config.AirBoost = {
+	UnlockJumps = 50, -- about 20-25 minutes in
+	SpeedFraction = 0.35, -- adds this fraction of the launch speed...
+	MinSpeed = 40, -- ...but at least this many studs/s
+	AngleDeg = 25, -- direction of the boost above horizontal
+	DistanceAllowance = 1.35, -- server plausibility limit is widened by this when used
+}
+
+-- Daily objectives: 3 are picked per day (same for everyone, seeded by the day number).
+-- target = base, or scaled to the player's own best / earning rate at assignment time.
+export type QuestDef = { id: string, text: string, base: number, bestScale: number?, valueScale: number? }
+Config.QuestPool = {
+	{ id = "jumps", text = "Complete %d jumps", base = 8 },
+	{ id = "distance", text = "Travel %d m in total", base = 600, bestScale = 6 },
+	{ id = "long", text = "Land %d jumps near your best", base = 3 },
+	{ id = "upgrades", text = "Buy %d upgrades", base = 5 },
+	{ id = "coins", text = "Earn %d coins from jumps", base = 500, valueScale = 6 },
+} :: { QuestDef }
+Config.QuestsPerDay = 3
+Config.QuestRewardFactor = 3 -- coins = factor * jumpValue
+Config.QuestLongFraction = 0.7 -- "near your best" = at least this fraction of it
+
+-- Weekly distance chest: total distance travelled this week, three tiers.
+-- Targets are multiplied by the player's mountain tier when the week starts.
+export type WeeklyTier = { distance: number, factor: number, megaLaunches: number }
+Config.Weekly = {
+	{ distance = 5000, factor = 6, megaLaunches = 0 },
+	{ distance = 20000, factor = 18, megaLaunches = 1 },
+	{ distance = 60000, factor = 45, megaLaunches = 3 },
+} :: { WeeklyTier }
+
+---------------------------------------------------------------------------------------------
+-- Things a player owns that other players can see: sled paint and trail, a title over the
+-- head, and a personal record flag on the slope. All free, unlocked by playing.
+---------------------------------------------------------------------------------------------
+export type Unlock = { best: number?, rebirths: number? }
+export type Paint = { name: string, color: Color3?, unlock: Unlock }
+Config.PaintOrder = { "default", "cherry", "ocean", "lime", "midnight", "gold", "bubblegum" }
+Config.Paints = {
+	default = { name = "Factory", unlock = {} },
+	cherry = { name = "Cherry", color = Color3.fromRGB(220, 60, 70), unlock = { best = 150 } },
+	ocean = { name = "Ocean", color = Color3.fromRGB(50, 120, 230), unlock = { best = 400 } },
+	lime = { name = "Lime", color = Color3.fromRGB(130, 220, 70), unlock = { best = 800 } },
+	midnight = { name = "Midnight", color = Color3.fromRGB(30, 30, 50), unlock = { best = 2000 } },
+	gold = { name = "Gold", color = Color3.fromRGB(255, 200, 60), unlock = { rebirths = 1 } },
+	bubblegum = { name = "Bubblegum", color = Color3.fromRGB(255, 130, 200), unlock = { rebirths = 3 } },
+} :: { [string]: Paint }
+
+export type TrailStyle = { name: string, colors: { Color3 }?, unlock: Unlock }
+Config.TrailOrder = { "default", "frost", "flame", "rainbow", "comet" }
+Config.Trails = {
+	default = { name = "Sled Trail", unlock = {} },
+	frost = { name = "Frost", colors = { Color3.fromRGB(160, 230, 255), Color3.new(1, 1, 1) }, unlock = { best = 250 } },
+	flame = {
+		name = "Flame",
+		colors = { Color3.fromRGB(255, 230, 90), Color3.fromRGB(255, 90, 30) },
+		unlock = { best = 1000 },
+	},
+	rainbow = {
+		name = "Rainbow",
+		colors = { Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 230, 70), Color3.fromRGB(70, 200, 255) },
+		unlock = { best = 3000 },
+	},
+	comet = {
+		name = "Comet",
+		colors = { Color3.new(1, 1, 1), Color3.fromRGB(170, 110, 255) },
+		unlock = { rebirths = 2 },
+	},
+} :: { [string]: TrailStyle }
+
+-- Titles, lowest to highest. The highest one earned is shown above the player's head.
+export type Title = { name: string, unlock: Unlock }
+Config.Titles = {
+	{ name = "Snow Rookie", unlock = { best = 100 } },
+	{ name = "Slope Tumbler", unlock = { best = 500 } },
+	{ name = "Air Rider", unlock = { best = 1500 } },
+	{ name = "Summit Flyer", unlock = { rebirths = 1 } },
+	{ name = "Sky Breaker", unlock = { best = 5000 } },
+	{ name = "Avalanche Ace", unlock = { rebirths = 3 } },
+	{ name = "Moonshot Legend", unlock = { rebirths = 5 } },
+} :: { Title }
+
+-- Distance badges shown in the collection index.
+Config.Badges = { 100, 250, 500, 1000, 2500, 5000, 10000 }
+
+---------------------------------------------------------------------------------------------
 -- Monetization. Every id defaults to 0. An item whose id is 0 is hidden and disabled, so the
 -- game runs before any pass or product exists. Prices are never written here: the client
 -- reads them at run time with MarketplaceService:GetProductInfo.
 ---------------------------------------------------------------------------------------------
+--
+-- Suggested Robux price tiers to set when creating the items (hypotheses to test, taken
+-- from the project design directive; they are NOT read by the game):
+--   entry    19-49 R$   : Snack Sack (coins small), Mega Launch x3
+--   standard 79-149 R$  : Sled Load (coins medium), Instant Rebirth, 2x Launch Power
+--   premium  249-499 R$ : Avalanche Vault (coins large), 2x Coins, VIP
+-- Rules the code follows: no prompt at spawn or during onboarding, prompts only when the
+-- player taps a buy button between rounds, no countdown / discount / scarcity UI, nothing
+-- random is sold.
 export type Pass = { id: number, name: string, desc: string }
 export type Product = {
 	id: number,
@@ -386,22 +502,46 @@ Config.Onboarding = {
 }
 
 -- Onboarding funnel (AnalyticsService:LogOnboardingFunnelStepEvent), logged server-side,
--- once per player, strictly in this order (server/Analytics keeps the order).
+-- once per player, strictly in this order (server/Analytics keeps the order). Names follow
+-- section 12 of ROBLOX_GAME_DESIGN.md. Milestones 13-17 are NOT part of the onboarding
+-- funnel: 13, 14 and 17 are progression custom events, 15 and 16 are commerce custom events.
 Config.FunnelOrder = {
-	"Joined",
-	"ControlsReady",
-	"FirstJumpStarted",
-	"FirstLanding",
-	"FirstRewardShown",
-	"SecondVoluntaryJump",
-	"FirstUpgradeAffordable",
-	"FirstUpgradeBought",
-	"FirstJumpUsingUpgrade",
-	"OnboardingComplete",
+	"01_PlayerJoined", -- profile loaded
+	"02_CharacterReady", -- first character spawned
+	"03_ControlsAvailable", -- client UI built and state received
+	"04_FirstObjectiveVisible", -- JUMP button on screen
+	"05_FirstInteraction", -- first jump started
+	"06_FirstSuccess", -- first landing measured
+	"07_FirstReward", -- first results screen shown
+	"08_SecondInteraction", -- second, voluntary jump started
+	"09_FirstUpgradeAffordable",
+	"10_FirstUpgradePurchased", -- bought with earned coins
+	"11_FirstUpgradeUsed", -- first jump after buying an upgrade
+	"12_FirstMajorMilestone", -- onboarding complete
+}
+Config.ProgressionEvents = {
+	NextAreaUnlocked = "13_NextAreaUnlocked", -- first rebirth (mountain 2)
+	CollectionStarted = "14_CollectionStarted", -- first distance badge
+	ReturningPlayer = "17_ReturningPlayer", -- first jump of a later session
+}
+Config.CommerceEvents = {
+	ShopOpened = "15_ShopOpened",
+	PurchaseCompleted = "16_PurchaseCompleted",
+	PassPromptShown = "PassPromptShown",
+	ProductPromptShown = "ProductPromptShown",
 }
 
 -- UI events a client may report for analytics (custom events, never trusted for gameplay).
-Config.UiEvents = { "RewardShown", "ShopOpened", "PassPromptShown", "ProductPromptShown", "InvitePromptShown" }
+Config.UiEvents = {
+	"ObjectiveVisible",
+	"RewardShown",
+	"ShopOpened",
+	"PassPromptShown",
+	"ProductPromptShown",
+	"InvitePromptShown",
+	"IndexOpened",
+	"GoalsOpened",
+}
 
 Config.SettingKeys = { "music", "sfx", "shake" }
 

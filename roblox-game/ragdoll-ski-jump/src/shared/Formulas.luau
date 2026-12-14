@@ -92,16 +92,20 @@ end
 
 -- Generous upper bound on a legitimate distance. Anything beyond is clamped by the server.
 -- Tighten the 4x factor once real flight/tumble ratios have been measured in playtests.
-function Formulas.maxPlausibleDistance(launchSpeed: number, slopeLength: number): number
+function Formulas.maxPlausibleDistance(launchSpeed: number, slopeLength: number, boosted: boolean): number
 	local flight = Formulas.flightDistance(launchSpeed * 1.1)
-	return math.min(flight * 4 + 300, slopeLength)
+	local limit = flight * 4 + 300
+	if boosted then
+		limit *= Config.AirBoost.DistanceAllowance
+	end
+	return math.min(limit, slopeLength)
 end
 
 -- Upper bound on speed at any moment of a flight (energy conservation plus allowances).
-function Formulas.maxPlausibleSpeed(launchSpeed: number, dropBelowLip: number, elapsed: number): number
+function Formulas.maxPlausibleSpeed(launchSpeed: number, dropBelowLip: number, elapsed: number, extra: number): number
 	local energy = launchSpeed * launchSpeed * 1.2 + 2 * P.Gravity * math.max(dropBelowLip, 0)
 	local lean = (P.LeanForwardAccel + P.LeanSteerAccel) * math.min(elapsed, P.MaxFlightTime)
-	return math.sqrt(energy) * 1.25 + lean + 30
+	return math.sqrt(energy) * 1.25 + lean + 30 + extra * 1.25
 end
 
 function Formulas.elasticity(bounceLevel: number): number
@@ -134,6 +138,42 @@ function Formulas.coinPack(productKey: string, bestDistance: number, coinMultipl
 	local jumps = product.jumps or 0
 	local floor = product.floor or 0
 	return math.floor(math.max(floor, jumps * Formulas.jumpValue(bestDistance, coinMultiplier)) * scale)
+end
+
+-- Speed added by the mid-air boost for a jump with this launch speed.
+function Formulas.airBoostSpeed(launchSpeed: number): number
+	return math.max(Config.AirBoost.MinSpeed, launchSpeed * Config.AirBoost.SpeedFraction)
+end
+
+function Formulas.airBoostUnlocked(jumps: number): boolean
+	return jumps >= Config.AirBoost.UnlockJumps
+end
+
+-- Is a cosmetic / title / badge requirement met?
+function Formulas.unlocked(unlock: Config.Unlock, best: number, rebirths: number): boolean
+	if unlock.best and best < unlock.best then
+		return false
+	end
+	if unlock.rebirths and rebirths < unlock.rebirths then
+		return false
+	end
+	return true
+end
+
+-- Index into Config.Titles of the highest title earned (0 = none).
+function Formulas.titleIndex(best: number, rebirths: number): number
+	local index = 0
+	for i, title in Config.Titles do
+		if Formulas.unlocked(title.unlock, best, rebirths) then
+			index = i
+		end
+	end
+	return index
+end
+
+-- Next lifetime jump milestone after `claimed` milestones have been granted (or nil).
+function Formulas.nextMilestone(claimed: number): Config.Milestone?
+	return Config.Milestones[claimed + 1]
 end
 
 -- Cheapest upgrade the player could still buy on this tier: (id, cost) or (nil, math.huge).

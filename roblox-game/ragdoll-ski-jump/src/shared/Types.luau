@@ -32,8 +32,14 @@ export type ProfileData = {
 		upgradeBought: boolean,
 		usedUpgrade: boolean,
 	},
+	style: { paint: string, trail: string },
+	quests: { day: number, list: { Quest } },
+	weekly: { week: number, distance: number, scale: number, claimed: { [string]: boolean } },
+	milestones: number, -- how many entries of Config.Milestones have been granted
 	sessionLock: { jobId: string, time: number }?,
 }
+
+export type Quest = { id: string, target: number, param: number, progress: number, claimed: boolean }
 
 export type PassFlags = { DoubleCoins: boolean, DoubleLaunch: boolean, VIP: boolean }
 
@@ -58,6 +64,11 @@ export type PublicState = {
 	tunables: { [string]: number },
 	-- Progressive UI reveal (see README "First minute"). offersAt is the server time from
 	-- which pass / product offers may be shown (-1 = not yet, onboarding incomplete).
+	style: { paint: string, trail: string },
+	quests: { Quest },
+	weekly: { distance: number, scale: number, claimed: { [string]: boolean } },
+	milestones: number,
+	airBoost: boolean, -- the mid-air boost mechanic is unlocked
 	ui: { shop: boolean, rebirth: boolean, extras: boolean, offersAt: number, shopArrow: boolean },
 }
 
@@ -84,6 +95,8 @@ export type JumpResultPayload = {
 	rejected: boolean, -- failed the server sanity checks, no coins
 	megaLaunch: boolean,
 	gift: boolean, -- the one-time first landing gift was just granted
+	milestone: { jumps: number, coins: number, megaLaunches: number }?, -- milestone just reached
+	airBoostUnlocked: boolean, -- this landing unlocked the Air Boost mechanic
 	nextGoal: number, -- distance of the next target flag
 	tier: number,
 }
