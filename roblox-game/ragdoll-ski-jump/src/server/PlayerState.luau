@@ -155,6 +155,7 @@ function PlayerState.build(player: Player): Types.PublicState?
 		best = data.best,
 		rebirths = data.rebirths,
 		tier = Formulas.mountainTier(data.rebirths),
+		course = Formulas.activeCourse(data.course, data.best, data.rebirths),
 		upgrades = data.upgrades,
 		sleds = data.sleds,
 		equippedSled = data.equippedSled,

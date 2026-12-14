@@ -21,11 +21,42 @@ export type Launch = {
 }
 
 function Formulas.mountainTier(rebirths: number): number
-	return math.clamp(rebirths + 1, 1, #Config.Mountains)
+	return math.clamp(rebirths + 1, 1, Config.TierCount)
+end
+
+-- Can this player use course `index` (an index into Config.Mountains)?
+function Formulas.courseUnlocked(index: number, best: number, rebirths: number): boolean
+	local course = Config.Mountains[index]
+	if not course then
+		return false
+	end
+	local unlock = course.unlock
+	if unlock.rebirths and rebirths < unlock.rebirths then
+		return false
+	end
+	if unlock.best and best < unlock.best then
+		return false
+	end
+	return true
+end
+
+-- The course a player actually jumps on: their selected one if it is (still) unlocked,
+-- otherwise the mountain of their rebirth tier.
+function Formulas.activeCourse(selected: number, best: number, rebirths: number): number
+	if selected % 1 == 0 and Formulas.courseUnlocked(selected, best, rebirths) then
+		return selected
+	end
+	return Formulas.mountainTier(rebirths)
+end
+
+-- Timeout for flight + tumble on a course. Reaching it still counts the run.
+function Formulas.maxFlightTime(course: number): number
+	local mountain = Config.Mountains[math.clamp(course, 1, #Config.Mountains)]
+	return P.MaxFlightTime + mountain.slopeLength / 120
 end
 
 function Formulas.levelCap(upgradeId: string, tier: number): number
-	local mountain = Config.Mountains[math.clamp(tier, 1, #Config.Mountains)]
+	local mountain = Config.Mountains[math.clamp(tier, 1, Config.TierCount)]
 	if upgradeId == "bounce" then
 		return mountain.bounceCap
 	end
@@ -90,21 +121,10 @@ function Formulas.flightDistance(launchSpeed: number): (number, number)
 	return launchSpeed * math.cos(theta) * t, t
 end
 
--- Generous upper bound on a legitimate distance. Anything beyond is clamped by the server.
--- Tighten the 4x factor once real flight/tumble ratios have been measured in playtests.
-function Formulas.maxPlausibleDistance(launchSpeed: number, slopeLength: number, boosted: boolean): number
-	local flight = Formulas.flightDistance(launchSpeed * 1.1)
-	local limit = flight * 4 + 300
-	if boosted then
-		limit *= Config.AirBoost.DistanceAllowance
-	end
-	return math.min(limit, slopeLength)
-end
-
 -- Upper bound on speed at any moment of a flight (energy conservation plus allowances).
 function Formulas.maxPlausibleSpeed(launchSpeed: number, dropBelowLip: number, elapsed: number, extra: number): number
 	local energy = launchSpeed * launchSpeed * 1.2 + 2 * P.Gravity * math.max(dropBelowLip, 0)
-	local lean = (P.LeanForwardAccel + P.LeanSteerAccel) * math.min(elapsed, P.MaxFlightTime)
+	local lean = (P.LeanForwardAccel + P.LeanSteerAccel) * math.min(elapsed, 30)
 	return math.sqrt(energy) * 1.25 + lean + 30 + extra * 1.25
 end
 

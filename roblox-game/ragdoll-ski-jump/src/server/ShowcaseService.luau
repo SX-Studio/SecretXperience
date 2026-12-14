@@ -147,7 +147,8 @@ local function applyTitle(player: Player, titleIndex: number)
 end
 
 local function update(player: Player, data: Types.ProfileData, force: boolean)
-	local tier = Formulas.mountainTier(data.rebirths)
+	-- The flag stands on the course the player is currently playing.
+	local tier = Formulas.activeCourse(data.course, data.best, data.rebirths)
 	local title = Formulas.titleIndex(data.best, data.rebirths)
 	local last = shown[player]
 	if force or not last or last.title ~= title then

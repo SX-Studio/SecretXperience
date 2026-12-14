@@ -166,7 +166,7 @@ local function renderFlags()
 	if not top or top.distance <= 0 then
 		return
 	end
-	for tier = 1, RampPath.tierCount() do
+	for tier = 1, RampPath.courseCount() do
 		if top.distance < RampPath.slopeLength(tier) then
 			local base = RampPath.slopePoint(tier, top.distance, -Config.World.SlopeWidth / 2 + 10)
 			local flag = Instance.new("Part")

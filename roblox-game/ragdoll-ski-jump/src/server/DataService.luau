@@ -74,6 +74,7 @@ local function template(): Types.ProfileData
 			upgradeBought = false,
 			usedUpgrade = false,
 		},
+		course = 1,
 		style = { paint = "default", trail = "default" },
 		quests = { day = 0, list = {} },
 		weekly = { week = 0, distance = 0, scale = 1, claimed = {} },
@@ -127,6 +128,9 @@ local function prepare(raw: any): Types.ProfileData
 		data.equippedSled = "plank"
 	end
 	data.sleds.plank = true
+	if type(data.course) ~= "number" or not Config.Mountains[data.course] then
+		data.course = 1
+	end
 	if not Config.Paints[data.style.paint] then
 		data.style.paint = "default"
 	end

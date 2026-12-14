@@ -7,7 +7,10 @@
 	  * the client rail that drives the sled down the in-run,
 	  * the server sanity checks (lip position, slope height under a ragdoll).
 
-	Coordinates: each tier has its own mountain at X = laneX(tier). +Z is downhill and the lip
+	"tier" in this module means a COURSE index into Config.Mountains (the six rebirth
+	mountains plus bonus courses).
+
+	Coordinates: each course has its own mountain at X = laneX(tier). +Z is downhill and the lip
 	of every ramp is at Z = 0. "s" is the distance along the ramp surface measured BACK from
 	the lip, so s = 0 is the lip and larger s is higher up the in-run.
 ]]
@@ -30,7 +33,8 @@ RampPath.SlopeTan = math.tan(ALPHA)
 RampPath.SlopeDirection = Vector3.new(0, -math.sin(ALPHA), math.cos(ALPHA))
 RampPath.LaunchDirection = Vector3.new(0, math.sin(THETA), math.cos(THETA))
 
-function RampPath.tierCount(): number
+-- Number of courses that exist in the world (rebirth mountains + bonus courses).
+function RampPath.courseCount(): number
 	return #Config.Mountains
 end
 
@@ -39,7 +43,7 @@ function RampPath.mountain(tier: number): Config.Mountain
 end
 
 function RampPath.laneX(tier: number): number
-	return (tier - 1) * W.LaneSpacing
+	return RampPath.mountain(tier).lane * W.LaneSpacing
 end
 
 function RampPath.slopeLength(tier: number): number

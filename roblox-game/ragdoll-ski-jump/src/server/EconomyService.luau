@@ -115,12 +115,32 @@ function EconomyService.rebirth(player: Player, free: boolean): (boolean, string
 	data.coins = 0
 	data.upgrades = { ramp = 0, wax = 0, power = 0, bounce = 0 }
 	data.rebirths += 1
+	data.course = Formulas.mountainTier(data.rebirths) -- move to the newly unlocked mountain
 	data.onboarding.rebirthRevealed = true
 	Analytics.custom(player, "Rebirth", data.rebirths, if free then "paid_skip" else "coins")
 	Analytics.once(player, Config.ProgressionEvents.NextAreaUnlocked, data.rebirths)
 	if not free and JumpService.isJumping(player) then
 		JumpService.returnToLobby(player) -- was on the results screen
 	end
+	PlayerState.push(player)
+	return true, nil
+end
+
+-- Course selector: any unlocked course can be replayed. Only between jumps.
+local function selectCourse(player: Player, index: any): (boolean, string?)
+	local profile = DataService.get(player)
+	if not profile or type(index) ~= "number" or index % 1 ~= 0 or not Config.Mountains[index] then
+		return false, "Bad request"
+	end
+	local data = profile.data
+	if not Formulas.courseUnlocked(index, data.best, data.rebirths) then
+		return false, "Not unlocked yet"
+	end
+	if JumpService.isBusy(player) then
+		return false, "Finish your jump first"
+	end
+	data.course = index
+	Analytics.custom(player, "CourseSelected", index)
 	PlayerState.push(player)
 	return true, nil
 end
@@ -175,6 +195,7 @@ function EconomyService.start()
 	end)
 	Actions.register("SetSetting", 0.1, setSetting)
 	Actions.register("SetStyle", 0.3, setStyle)
+	Actions.register("SelectCourse", 0.3, selectCourse)
 end
 
 return EconomyService

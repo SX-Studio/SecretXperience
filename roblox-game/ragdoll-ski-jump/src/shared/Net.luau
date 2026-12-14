@@ -22,6 +22,7 @@ Net.Events = {
 	"JumpLaunched", -- the client rail reached the lip
 	"ReturnToLobby", -- leave the results screen
 	"UseAirBoost", -- the one mid-air boost of this flight was used
+	"UseGimmick", -- a course gimmick (pad, ring, geyser...) was triggered: gimmick index
 	"UiEvent", -- analytics only: one of Config.UiEvents
 	-- server -> client
 	"StateUpdate", -- full public snapshot of the player's profile and session

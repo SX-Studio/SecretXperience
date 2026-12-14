@@ -6,20 +6,31 @@
 	  InRun   - character lies on a sled at the start point. The OWNING CLIENT drives the sled
 	            down a mathematical rail (smooth for the player), the server only watches.
 	  Flight  - the server detaches the sled, ragdolls the character and samples its position
-	            ten times a second until it rests, times out, or reaches the finish.
+	            ten times a second until it rests, times out, or reaches the bottom.
 	  Results - coins are already paid; the ragdoll lies there until "jump again" or lobby.
 
 	Trust model: the client has network ownership (smooth physics), so the server NEVER takes a
 	distance or coin value from a remote. It measures distance itself from the replicated
-	position and rejects or clamps anything that is physically impossible for the player's
-	upgrade levels:
-	  * launch must happen near the lip and not faster than the expected launch speed,
-	  * speed at any moment must respect energy conservation (launch energy + height lost),
-	  * position must stay on the player's own mountain,
-	  * the final distance is clamped to Formulas.maxPlausibleDistance.
-	The Air Boost (unlocked after Config.AirBoost.UnlockJumps jumps) is applied by the owning
-	client; the server only records that it was used, once per flight, and widens the two
-	limits above by the boost's known size.
+	position.
+
+	A run is NEVER thrown away. (The first version zeroed a whole run when its speed check
+	tripped, which punished honest fast runs; see DEVELOPMENT_REPORT "wall bug".) Instead the
+	distance that can be CREDITED grows by at most the physically plausible speed per sample:
+	    zCap += maxPlausibleSpeed(launch speed, height lost, gimmick allowances) * dt
+	    credited distance = clamp(measured z, 0, zCap)
+	An honest player is always below that cap, so they are credited exactly what they did.
+	A teleport or speed hack is simply credited no faster than an honest run could go.
+
+	Every way a run can end pays for the distance reached:
+	  bottom of the slope  -> full slope length + "mountain cleared" bonus (the best outcome)
+	  came to rest         -> where it rests
+	  timeout              -> where it is
+	  left the mountain, fell out of the world, died, respawned mid-flight -> last in-bounds spot
+	A sled that never reaches the lip is restarted once automatically; nothing is lost.
+
+	Gimmicks (bounce pads, boost rings, geysers...) and the Air Boost are applied by the owning
+	client. The server checks each report (real gimmick on this course, close by, not used
+	yet this run) and only then adds that gimmick's known kick to the speed allowance.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -28,6 +39,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Courses = require(ReplicatedStorage.Shared.Courses)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local RampPath = require(ReplicatedStorage.Shared.RampPath)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -50,7 +62,7 @@ type JumpState = {
 	phase: "InRun" | "Flight" | "Results",
 	character: Model,
 	root: BasePart,
-	tier: number,
+	tier: number, -- COURSE index this jump runs on
 	launch: Formulas.Launch,
 	megaLaunch: boolean,
 	startedAt: number,
@@ -60,13 +72,14 @@ type JumpState = {
 	sledWeld: WeldConstraint?,
 	lastPos: Vector3,
 	lastSampleAt: number,
-	lastGoodZ: number,
+	zCap: number, -- furthest distance that can be credited so far (see header)
+	lastZ: number, -- last credited, in-bounds distance
 	restTimer: number,
-	strikes: number,
-	flagged: boolean,
 	airBoost: boolean, -- the boost is unlocked for this flight
 	boostUsed: boolean,
-	boostSpeed: number, -- speed added by the boost (0 until used)
+	extraSpeed: number, -- speed allowance from the Air Boost and accepted gimmicks
+	usedGimmicks: { [number]: boolean },
+	retried: boolean, -- this in-run is already an automatic restart
 }
 
 local JumpService = {}
@@ -151,24 +164,12 @@ function JumpService.returnToLobby(player: Player)
 	jumpPhase:FireClient(player, "Lobby")
 end
 
-local function abortInRun(player: Player, st: JumpState, message: string?)
-	-- Give back a Mega Launch charge that was never used.
-	local profile = DataService.get(player)
-	if profile and st.megaLaunch then
-		profile.data.megaLaunches += 1
-	end
-	JumpService.returnToLobby(player)
-	PlayerState.push(player)
-	if message then
-		Remotes.toast(player, message, "bad")
-	end
-end
-
 ---------------------------------------------------------------------------------------------
 -- Start
 ---------------------------------------------------------------------------------------------
-function JumpService.startJump(player: Player)
-	if not RateLimiter.allow(player, "jump", P.JumpCooldown) then
+-- isRetry: an automatic restart after a stuck sled (skips the cooldown, restarts only once).
+function JumpService.startJump(player: Player, isRetry: boolean?)
+	if not isRetry and not RateLimiter.allow(player, "jump", P.JumpCooldown) then
 		return
 	end
 	local profile = DataService.get(player)
@@ -188,7 +189,7 @@ function JumpService.startJump(player: Player)
 
 	local data = profile.data
 	local jumpsDone = data.stats.jumps
-	local tier = Formulas.mountainTier(data.rebirths)
+	local tier = Formulas.activeCourse(data.course, data.best, data.rebirths)
 	local megaLaunch = data.megaLaunches > 0
 	if megaLaunch then
 		data.megaLaunches -= 1
@@ -233,13 +234,14 @@ function JumpService.startJump(player: Player)
 		sledWeld = weld,
 		lastPos = root.Position,
 		lastSampleAt = now,
-		lastGoodZ = 0,
+		zCap = 0,
+		lastZ = 0,
 		restTimer = 0,
-		strikes = 0,
-		flagged = false,
 		airBoost = Formulas.airBoostUnlocked(jumpsDone),
 		boostUsed = false,
-		boostSpeed = 0,
+		extraSpeed = 0,
+		usedGimmicks = {},
+		retried = isRetry == true,
 	}
 
 	-- Onboarding funnel and optional events.
@@ -280,6 +282,32 @@ function JumpService.startJump(player: Player)
 	end
 end
 
+-- The sled never reached the lip (lost ownership hand-over, a physics hiccup...). Nothing is
+-- lost: a Mega Launch charge is returned and the jump restarts once on its own.
+local function abortInRun(player: Player, st: JumpState)
+	local profile = DataService.get(player)
+	if profile and st.megaLaunch then
+		profile.data.megaLaunches += 1
+	end
+	states[player] = nil
+	destroySled(st)
+	if st.character.Parent then
+		standUp(st.character)
+	end
+	if not st.retried and st.character.Parent then
+		JumpService.startJump(player, true)
+		if states[player] then
+			return
+		end
+	end
+	if st.character.Parent then
+		teleportToLobby(st.character)
+	end
+	jumpPhase:FireClient(player, "Lobby")
+	PlayerState.push(player)
+	Remotes.toast(player, "Sled reset. Tap JUMP to go again!", nil)
+end
+
 ---------------------------------------------------------------------------------------------
 -- Launch (in-run -> flight)
 ---------------------------------------------------------------------------------------------
@@ -290,16 +318,6 @@ local function launchNow(player: Player, st: JumpState)
 	end
 	local root = st.root
 	local lip = RampPath.lip(st.tier)
-
-	-- Sanity: must be close to the lip (allowing for replication lag at speed)...
-	local distanceFromLip = (root.Position - lip).Magnitude
-	if distanceFromLip > 50 + st.launch.launchSpeed * 0.4 then
-		st.flagged = true
-	end
-	-- ...and not faster than this player's upgrades allow.
-	if root.AssemblyLinearVelocity.Magnitude > st.launch.launchSpeed * 1.2 + 15 then
-		st.flagged = true
-	end
 
 	-- Free the sled: it tumbles away on its own and is cleaned up shortly after.
 	local sled = st.sled
@@ -355,7 +373,10 @@ local function launchNow(player: Player, st: JumpState)
 	st.launchedAt = now
 	st.lastPos = root.Position
 	st.lastSampleAt = now
-	st.lastGoodZ = math.max(root.Position.Z - lip.Z, 0)
+	-- Credit starts at the lip (plus a little room for replication lag), wherever the
+	-- client says it is; from here on it can only grow at a plausible speed.
+	st.zCap = 20 + st.launch.launchSpeed * 0.3
+	st.lastZ = 0
 	st.restTimer = 0
 	jumpPhase:FireClient(player, "Flight")
 end
@@ -367,9 +388,13 @@ local function onClientLaunched(player: Player)
 	if not st or st.phase ~= "InRun" then
 		return
 	end
-	-- The in-run cannot physically finish much faster than the computed run time.
-	if os.clock() - st.startedAt < st.launch.runTime * 0.6 then
-		st.flagged = true
+	-- The in-run cannot physically finish much faster than the computed run time. A message
+	-- that is too early AND from far behind the lip is ignored: the monitor below launches the
+	-- player as soon as the server itself sees them pass the lip.
+	local early = os.clock() - st.startedAt < st.launch.runTime * 0.6
+	local far = (st.root.Position - RampPath.lip(st.tier)).Magnitude > 60 + st.launch.launchSpeed * 0.4
+	if early and far then
+		return
 	end
 	launchNow(player, st)
 end
@@ -377,47 +402,56 @@ end
 ---------------------------------------------------------------------------------------------
 -- Finish (flight -> results)
 ---------------------------------------------------------------------------------------------
-local function finishJump(player: Player, st: JumpState, finalZ: number, reachedFinish: boolean)
+-- distance: credited studs from the lip. reachedFinish: got to the bottom of the slope.
+local function finishJump(player: Player, st: JumpState, creditedDistance: number, reachedFinish: boolean)
 	local profile = DataService.get(player)
 	if not profile then
 		states[player] = nil
 		return
 	end
 	local data = profile.data
-	local slopeLength = RampPath.slopeLength(st.tier)
-	local lipZ = RampPath.lip(st.tier).Z
+	local mountain = RampPath.mountain(st.tier)
+	local slopeLength = mountain.slopeLength
 
-	local distance = math.clamp(finalZ - lipZ, 0, slopeLength)
-	local plausible = Formulas.maxPlausibleDistance(st.launch.launchSpeed, slopeLength, st.boostUsed)
-	local rejected = st.flagged
-	if rejected then
-		distance = 0
-		reachedFinish = false
-		warn(string.format("[JumpService] rejected an implausible jump by %s (%d)", player.Name, player.UserId))
-	elseif distance > plausible then
-		distance = plausible
-		reachedFinish = false
+	local distance = math.clamp(creditedDistance, 0, slopeLength)
+	if reachedFinish then
+		distance = slopeLength
 	end
 	distance = math.floor(distance * 10) / 10
 
-	local multiplier = PlayerState.coinMultiplier(player)
-	local coins = math.floor(distance * Config.Coins.PerStud * multiplier)
+	local multiplier = PlayerState.coinMultiplier(player) * (1 + mountain.coinBonus)
+	local baseCoins = math.floor(distance * Config.Coins.PerStud * multiplier)
+	local coins = baseCoins
 	if reachedFinish then
-		coins = math.floor(coins * Config.Coins.FinishBonus)
+		-- Clearing the mountain is the best possible result on this course.
+		coins = math.floor(baseCoins * Config.Coins.FinishBonus)
+		Analytics.custom(player, "MountainCleared", st.tier)
 	end
 	if coins > 0 then
 		PlayerState.addCoins(player, coins, Enum.AnalyticsEconomyTransactionType.Gameplay, "Jump")
 	end
 
 	local newBest = distance > data.best
+	local courseUnlocked: string? = nil
 	if newBest then
+		-- Did this landing open a distance-unlocked course?
+		for index, course in Config.Mountains do
+			if
+				course.unlock.best
+				and not Formulas.courseUnlocked(index, data.best, data.rebirths)
+				and Formulas.courseUnlocked(index, distance, data.rebirths)
+			then
+				courseUnlocked = course.name
+				Analytics.custom(player, "CourseUnlocked", index)
+			end
+		end
 		data.best = distance
 	end
 	data.stats.jumps += 1
 
 	-- One-time first landing gift: makes jump two clearly better and teaches upgrades.
 	local gift = false
-	if not rejected and not data.onboarding.giftGiven then
+	if not data.onboarding.giftGiven then
 		data.onboarding.giftGiven = true
 		gift = true
 		local cap = Formulas.levelCap("ramp", st.tier)
@@ -434,7 +468,7 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	-- Goals at longer timescales: daily objectives, weekly chest, lifetime milestones.
 	local milestonePayload = nil
 	local airBoostUnlocked = false
-	if not rejected then
+	do
 		local jumpValue = PlayerState.jumpValue(player)
 		Goals.recordJump(data, distance, coins, jumpValue)
 		local milestone = Formulas.nextMilestone(data.milestones)
@@ -466,11 +500,12 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	local payload: Types.JumpResultPayload = {
 		distance = distance,
 		coins = coins,
-		newBest = newBest and not rejected,
+		newBest = newBest,
 		best = data.best,
 		multiplier = multiplier,
 		finished = reachedFinish,
-		rejected = rejected,
+		finishBonus = coins - baseCoins,
+		courseUnlocked = courseUnlocked,
 		megaLaunch = st.megaLaunch,
 		gift = gift,
 		milestone = milestonePayload,
@@ -481,10 +516,8 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	PlayerState.push(player)
 	jumpResult:FireClient(player, payload)
 
-	if not rejected then
-		for _, callback in JumpService.onResult do
-			task.spawn(callback, player, distance, newBest)
-		end
+	for _, callback in JumpService.onResult do
+		task.spawn(callback, player, distance, newBest)
 	end
 end
 
@@ -494,7 +527,7 @@ end
 local function monitorInRun(player: Player, st: JumpState, now: number)
 	local root = st.root
 	if root.Parent == nil then
-		abortInRun(player, st, nil)
+		abortInRun(player, st)
 		return
 	end
 	local lip = RampPath.lip(st.tier)
@@ -503,7 +536,7 @@ local function monitorInRun(player: Player, st: JumpState, now: number)
 		-- Passed the lip without telling us (lost packet or a modified client): launch anyway.
 		launchNow(player, st)
 	elseif elapsed > st.launch.runTime + P.InRunGraceTime then
-		abortInRun(player, st, "The sled got stuck. Try again!")
+		abortInRun(player, st)
 	end
 end
 
@@ -517,7 +550,7 @@ local function monitorFlight(player: Player, st: JumpState, now: number)
 	local slopeLength = RampPath.slopeLength(st.tier)
 
 	if root.Parent == nil or st.character.Parent == nil then
-		finishJump(player, st, lip.Z + st.lastGoodZ, false)
+		finishJump(player, st, st.lastZ, false)
 		return
 	end
 
@@ -527,30 +560,28 @@ local function monitorFlight(player: Player, st: JumpState, now: number)
 	st.lastPos = pos
 	st.lastSampleAt = now
 
-	-- Left the mountain (fell through, flew over a wall, teleported): pay for the last good spot.
+	-- Left the mountain (fell through, flew over a wall, teleported): pay for the last
+	-- in-bounds spot. The Results monitor then brings the character back.
 	local z = pos.Z - lip.Z
 	local outOfBounds = math.abs(pos.X - lip.X) > W.SlopeWidth / 2 + 40
 		or pos.Y < RampPath.slopeY(st.tier, z) - 80
 		or z < -120
 	if outOfBounds then
-		finishJump(player, st, lip.Z + st.lastGoodZ, false)
+		finishJump(player, st, st.lastZ, false)
 		return
 	end
 
-	-- Energy check. A few strikes are tolerated because replicated positions jitter.
-	local maxSpeed = Formulas.maxPlausibleSpeed(st.launch.launchSpeed, lip.Y - pos.Y, elapsed, st.boostSpeed)
-	if speed > maxSpeed then
-		st.strikes += 1
-		if st.strikes >= 4 then
-			st.flagged = true
-		end
-	else
-		st.strikes = math.max(0, st.strikes - 0.2)
-		st.lastGoodZ = math.max(z, 0)
-	end
+	-- The credit cap advances at the fastest speed this run could honestly have.
+	local maxSpeed = Formulas.maxPlausibleSpeed(st.launch.launchSpeed, lip.Y - pos.Y, elapsed, st.extraSpeed)
+	st.zCap += maxSpeed * dt
+	local credited = math.clamp(z, 0, st.zCap)
+	st.lastZ = credited
 
 	if z >= slopeLength then
-		finishJump(player, st, lip.Z + slopeLength, not st.flagged)
+		-- Bottom of the slope: the best outcome. (Only a run that got here faster than is
+		-- physically possible has a cap below the slope length, and is paid up to its cap.)
+		local cleared = st.zCap >= slopeLength - 5
+		finishJump(player, st, if cleared then slopeLength else credited, cleared)
 		return
 	end
 
@@ -559,8 +590,33 @@ local function monitorFlight(player: Player, st: JumpState, now: number)
 	else
 		st.restTimer = 0
 	end
-	if st.restTimer >= P.RestTime or elapsed >= P.MaxFlightTime then
-		finishJump(player, st, pos.Z, false)
+	if st.restTimer >= P.RestTime or elapsed >= Formulas.maxFlightTime(st.tier) then
+		finishJump(player, st, credited, false)
+	end
+end
+
+-- Results: the ragdoll is still a live physics body. If it leaves the mountain (over a wall,
+-- through the end, into the void) it is stood up in the lobby instead of dying; the results
+-- screen stays up.
+local function monitorResults(player: Player, st: JumpState, now: number)
+	if now - st.resultAt > P.ResultsAutoReturn then
+		JumpService.returnToLobby(player)
+		return
+	end
+	local root = st.root
+	if root.Parent == nil or st.character.Parent == nil or not Ragdoll.isRagdolled(st.character) then
+		return
+	end
+	local lip = RampPath.lip(st.tier)
+	local pos = root.Position
+	local z = pos.Z - lip.Z
+	local lost = pos.Y < W.BaseY - 60
+		or math.abs(pos.X - lip.X) > W.SlopeWidth / 2 + 60
+		or z > RampPath.slopeLength(st.tier) + W.OutrunLength + 40
+		or z < -160
+	if lost then
+		standUp(st.character)
+		teleportToLobby(st.character)
 	end
 end
 
@@ -571,8 +627,8 @@ local function step()
 			monitorInRun(player, st, now)
 		elseif st.phase == "Flight" then
 			monitorFlight(player, st, now)
-		elseif now - st.resultAt > P.ResultsAutoReturn then
-			JumpService.returnToLobby(player)
+		else
+			monitorResults(player, st, now)
 		end
 	end
 end
@@ -587,11 +643,19 @@ local function setGroup(instance: Instance)
 end
 
 local function onCharacterAdded(player: Player, character: Model)
-	-- A new character always starts in the lobby with controls visible.
+	-- A new character starts in the lobby with controls visible. A results screen that is
+	-- still open survives the respawn (the run was already paid).
 	local st = states[player]
-	if st then
+	local keepResults = st ~= nil and st.phase == "Results"
+	if st and not keepResults then
 		states[player] = nil
 		destroySled(st)
+		if st.phase == "InRun" and st.megaLaunch then
+			local profile = DataService.get(player)
+			if profile then
+				profile.data.megaLaunches += 1
+			end
+		end
 	end
 	for _, descendant in character:GetDescendants() do
 		setGroup(descendant)
@@ -600,6 +664,11 @@ local function onCharacterAdded(player: Player, character: Model)
 
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if st and keepResults and states[player] == st and root and root:IsA("BasePart") then
+		destroySled(st)
+		st.character = character
+		st.root = root
+	end
 	if humanoid and humanoid:IsA("Humanoid") then
 		humanoid.RequiresNeck = false
 		humanoid.BreakJointsOnDeath = false
@@ -612,16 +681,17 @@ local function onCharacterAdded(player: Player, character: Model)
 				return
 			end
 			if current.phase == "Flight" then
-				-- Died mid-flight (fell out of the world): still pay for the distance covered.
-				finishJump(player, current, RampPath.lip(current.tier).Z + current.lastGoodZ, false)
+				-- Died mid-flight (reset, fell out of the world): the distance still counts and
+				-- the results screen stays open through the respawn.
+				finishJump(player, current, current.lastZ, false)
 			elseif current.phase == "InRun" then
 				local profile = DataService.get(player)
 				if profile and current.megaLaunch then
 					profile.data.megaLaunches += 1
 				end
+				states[player] = nil
+				destroySled(current)
 			end
-			states[player] = nil
-			destroySled(current)
 		end)
 	end
 	-- Rojo-built places have no hand-placed spawn; make sure nobody starts in the void.
@@ -632,7 +702,9 @@ local function onCharacterAdded(player: Player, character: Model)
 			end
 		end)
 	end
-	jumpPhase:FireClient(player, "Lobby")
+	if not keepResults then
+		jumpPhase:FireClient(player, "Lobby")
+	end
 end
 
 function JumpService.start(dynamic: Instance, jumpPad: BasePart)
@@ -650,14 +722,38 @@ function JumpService.start(dynamic: Instance, jumpPad: BasePart)
 		local st = states[player]
 		if st and st.phase == "Flight" and st.airBoost and not st.boostUsed then
 			st.boostUsed = true
-			st.boostSpeed = Formulas.airBoostSpeed(st.launch.launchSpeed)
+			st.extraSpeed += Formulas.airBoostSpeed(st.launch.launchSpeed)
 			st.restTimer = 0
 		end
 	end)
+	-- Course gimmicks, same pattern: each one is accepted once per run and only when the
+	-- server sees the player near it.
+	Remotes.event("UseGimmick").OnServerEvent:Connect(function(player: Player, index: any)
+		local st = states[player]
+		if not st or st.phase ~= "Flight" or type(index) ~= "number" or index % 1 ~= 0 then
+			return
+		end
+		local gimmick = Courses.gimmicks(st.tier)[index]
+		if not gimmick or st.usedGimmicks[index] or st.root.Parent == nil then
+			return
+		end
+		local z = st.root.Position.Z - RampPath.lip(st.tier).Z
+		if math.abs(z - gimmick.z) > 220 + gimmick.length then
+			return
+		end
+		st.usedGimmicks[index] = true
+		st.extraSpeed += Courses.allowance(gimmick)
+		st.restTimer = 0
+	end)
 	Remotes.event("ReturnToLobby").OnServerEvent:Connect(function(player: Player)
 		local st = states[player]
-		if st and st.phase == "Results" and RateLimiter.allow(player, "lobby", 0.5) then
+		if not RateLimiter.allow(player, "lobby", 0.5) then
+			return
+		end
+		if st and st.phase == "Results" then
 			JumpService.returnToLobby(player)
+		elseif not st then
+			jumpPhase:FireClient(player, "Lobby") -- keeps a client that lost track in sync
 		end
 	end)
 

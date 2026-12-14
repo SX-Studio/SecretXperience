@@ -32,6 +32,7 @@ export type ProfileData = {
 		upgradeBought: boolean,
 		usedUpgrade: boolean,
 	},
+	course: number, -- selected course (index into Config.Mountains)
 	style: { paint: string, trail: string },
 	quests: { day: number, list: { Quest } },
 	weekly: { week: number, distance: number, scale: number, claimed: { [string]: boolean } },
@@ -48,7 +49,8 @@ export type PublicState = {
 	coins: number,
 	best: number,
 	rebirths: number,
-	tier: number,
+	tier: number, -- rebirth tier: decides the upgrade caps
+	course: number, -- course the next jump will use (index into Config.Mountains)
 	upgrades: Upgrades,
 	sleds: { [string]: boolean },
 	equippedSled: string,
@@ -75,7 +77,7 @@ export type PublicState = {
 export type LiveEvent = { multiplier: number, endsAt: number, global: boolean }
 
 export type JumpStartPayload = {
-	tier: number,
+	tier: number, -- COURSE index this jump runs on (name kept from the first version)
 	runLength: number,
 	accel: number,
 	lipSpeed: number,
@@ -92,8 +94,9 @@ export type JumpResultPayload = {
 	newBest: boolean,
 	best: number,
 	multiplier: number,
-	finished: boolean, -- reached the finish wall
-	rejected: boolean, -- failed the server sanity checks, no coins
+	finished: boolean, -- reached the bottom of the slope: "mountain cleared"
+	finishBonus: number, -- extra coins included in `coins` for clearing the mountain
+	courseUnlocked: string?, -- name of a course this landing unlocked
 	megaLaunch: boolean,
 	gift: boolean, -- the one-time first landing gift was just granted
 	milestone: { jumps: number, coins: number, megaLaunches: number }?, -- milestone just reached

@@ -71,14 +71,22 @@ Config.Physics = {
 	ElasticityPerLevel = 0.03,
 	RagdollFriction = 0.7,
 	SlopeFriction = 0.7,
+	-- A tumbling ragdoll ROLLS, and rolling ignores friction, so on its own it never stops on
+	-- a 14 degree slope (found in the first playtest: early runs reached the end wall).
+	-- SnowDrag is a constant deceleration (studs/s^2) the owning client applies to every body
+	-- part that is touching the snow. It must be larger than Gravity * sin(slope) = 24 for a
+	-- run to end. Higher = shorter slides. 0 switches it off.
+	SnowDrag = 60,
+	SnowDragHeight = 3.5, -- a part closer than this to the slope surface counts as touching
 
-	LeanSteerAccel = 30, -- studs/s^2 sideways while leaning
-	LeanForwardAccel = 10, -- studs/s^2 forward tuck
+	LeanSteerAccel = 45, -- studs/s^2 sideways while leaning
+	LeanForwardAccel = 16, -- studs/s^2 forward tuck
+	LeanBrakeAccel = 14, -- studs/s^2 backwards (air brake) when leaning back
 	LeanMinSpeed = 15, -- lean is ignored below this speed so a ragdoll can come to rest
 
 	RestSpeed = 4, -- below this speed (studs/s) the ragdoll counts as resting
 	RestTime = 1.2, -- seconds it must stay below RestSpeed
-	MaxFlightTime = 35, -- hard timeout for flight + tumble
+	MaxFlightTime = 45, -- flight + tumble timeout = this + slopeLength / 120 (the run still counts)
 	InRunGraceTime = 8, -- extra seconds the server waits for a client to finish the in-run
 	ResultsAutoReturn = 25, -- seconds before an idle results screen returns to the lobby
 	JumpCooldown = 1.0,
@@ -100,31 +108,189 @@ Config.World = {
 	LobbySize = 120,
 }
 
+-- How a course is unlocked: by rebirths (the six main mountains) or by best distance.
+export type CourseUnlock = { rebirths: number?, best: number? }
+
+-- Visual theme of a course. Lighting values are applied on the CLIENT of the player who is
+-- on that course (see client/Ambience), so every player sees the right sky for their run.
+export type Theme = {
+	label: string, -- short theme name for the course selector
+	snow: Color3, -- slope surface
+	snowMaterial: Enum.Material,
+	berm: Color3, -- snow banks and decoration base
+	tree: Color3, -- crown colour of the decoration "trees"
+	trunk: Color3,
+	rock: Color3,
+	treeStyle: "pine" | "spike" | "crystal" | "charred" | "cloud" | "crater",
+	glow: boolean, -- decoration crowns are Neon (night / lava / crystal themes)
+	clockTime: number,
+	brightness: number,
+	ambient: Color3,
+	fog: Color3, -- Atmosphere colour
+	haze: number,
+	density: number,
+	tint: Color3, -- ColorCorrection tint
+	snowfall: number, -- falling particle rate (0 = none)
+	snowfallColor: Color3,
+}
+
+-- One unique, server-bounded gimmick per course (layout generated in shared/Courses).
+--   pads    bounce pads: an upward kick on touch
+--   rings   boost rings: a forward kick when flown / slid through
+--   ice     slick ice sheets: no snow drag while on them
+--   wind    tailwind gates: a forward push for a moment
+--   geyser  lava geysers: a big upward launch
+--   cloud   cloud cushions: a soft lift that keeps you airborne
+--   lowgrav low gravity for the whole run
+export type GimmickKind = "pads" | "rings" | "ice" | "wind" | "geyser" | "cloud" | "lowgrav"
+
 export type Mountain = {
 	name: string,
 	slopeLength: number, -- horizontal studs of landing slope (also the maximum distance)
 	levelCap: number, -- cap for Ramp Height / Wax / Launch Power on this tier
 	bounceCap: number,
 	accent: Color3,
+	lane: number, -- position on the X axis in units of World.LaneSpacing
+	unlock: CourseUnlock,
+	gimmick: GimmickKind,
+	gimmickHint: string, -- 2-4 words for the course selector
+	coinBonus: number, -- additive coin bonus for playing this course
+	theme: Theme,
 }
 
--- Tier = min(rebirths + 1, #Mountains).
+-- The first TierCount entries are the six rebirth mountains (tier = min(rebirths + 1,
+-- TierCount)); upgrade caps come from the player's TIER. Entries after that are bonus courses
+-- unlocked by distance. Players may replay any course they have unlocked (course selector).
+Config.TierCount = 6
+
 Config.Mountains = {
-	{ name = "Bunny Bump", slopeLength = 2600, levelCap = 20, bounceCap = 10, accent = Color3.fromRGB(86, 204, 242) },
+	{
+		name = "Bunny Bump",
+		slopeLength = 2600,
+		levelCap = 20,
+		bounceCap = 10,
+		accent = Color3.fromRGB(86, 204, 242),
+		lane = 0,
+		unlock = {},
+		gimmick = "pads",
+		gimmickHint = "Bounce pads",
+		coinBonus = 0,
+		theme = {
+			label = "Pine forest",
+			snow = Color3.fromRGB(240, 246, 255),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(214, 228, 246),
+			tree = Color3.fromRGB(58, 128, 92),
+			trunk = Color3.fromRGB(104, 74, 50),
+			rock = Color3.fromRGB(112, 120, 138),
+			treeStyle = "pine",
+			glow = false,
+			clockTime = 13.5,
+			brightness = 2.6,
+			ambient = Color3.fromRGB(150, 164, 190),
+			fog = Color3.fromRGB(208, 228, 248),
+			haze = 1.3,
+			density = 0.26,
+			tint = Color3.fromRGB(244, 250, 255),
+			snowfall = 14,
+			snowfallColor = Color3.new(1, 1, 1),
+		},
+	},
 	{
 		name = "Frostbite Ridge",
 		slopeLength = 3900,
 		levelCap = 25,
 		bounceCap = 12,
 		accent = Color3.fromRGB(111, 207, 151),
+		lane = 1,
+		unlock = { rebirths = 1 },
+		gimmick = "ice",
+		gimmickHint = "Slick ice sheets",
+		coinBonus = 0,
+		theme = {
+			label = "Ice canyon",
+			snow = Color3.fromRGB(214, 236, 250),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(150, 205, 238),
+			tree = Color3.fromRGB(165, 225, 250),
+			trunk = Color3.fromRGB(120, 180, 220),
+			rock = Color3.fromRGB(120, 160, 200),
+			treeStyle = "spike",
+			glow = false,
+			clockTime = 9.2,
+			brightness = 2.2,
+			ambient = Color3.fromRGB(130, 165, 205),
+			fog = Color3.fromRGB(180, 220, 250),
+			haze = 1.8,
+			density = 0.32,
+			tint = Color3.fromRGB(225, 242, 255),
+			snowfall = 22,
+			snowfallColor = Color3.fromRGB(215, 240, 255),
+		},
 	},
-	{ name = "Mount Wobble", slopeLength = 5600, levelCap = 30, bounceCap = 14, accent = Color3.fromRGB(242, 201, 76) },
+	{
+		name = "Mount Wobble",
+		slopeLength = 5600,
+		levelCap = 30,
+		bounceCap = 14,
+		accent = Color3.fromRGB(242, 201, 76),
+		lane = 2,
+		unlock = { rebirths = 2 },
+		gimmick = "wind",
+		gimmickHint = "Aurora tailwinds",
+		coinBonus = 0,
+		theme = {
+			label = "Night aurora",
+			snow = Color3.fromRGB(150, 170, 220),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(110, 128, 190),
+			tree = Color3.fromRGB(90, 255, 190),
+			trunk = Color3.fromRGB(60, 70, 110),
+			rock = Color3.fromRGB(70, 80, 120),
+			treeStyle = "crystal",
+			glow = true,
+			clockTime = 0.4,
+			brightness = 1.4,
+			ambient = Color3.fromRGB(95, 110, 170),
+			fog = Color3.fromRGB(40, 60, 110),
+			haze = 1.0,
+			density = 0.3,
+			tint = Color3.fromRGB(205, 220, 255),
+			snowfall = 10,
+			snowfallColor = Color3.fromRGB(150, 255, 210),
+		},
+	},
 	{
 		name = "Avalanche Alley",
 		slopeLength = 7800,
 		levelCap = 35,
 		bounceCap = 16,
 		accent = Color3.fromRGB(242, 153, 74),
+		lane = 3,
+		unlock = { rebirths = 3 },
+		gimmick = "geyser",
+		gimmickHint = "Lava geysers",
+		coinBonus = 0,
+		theme = {
+			label = "Volcano",
+			snow = Color3.fromRGB(96, 88, 92),
+			snowMaterial = Enum.Material.Slate,
+			berm = Color3.fromRGB(60, 52, 56),
+			tree = Color3.fromRGB(255, 120, 40),
+			trunk = Color3.fromRGB(40, 34, 36),
+			rock = Color3.fromRGB(50, 44, 48),
+			treeStyle = "charred",
+			glow = true,
+			clockTime = 18.1,
+			brightness = 1.9,
+			ambient = Color3.fromRGB(150, 110, 100),
+			fog = Color3.fromRGB(190, 110, 80),
+			haze = 2.2,
+			density = 0.36,
+			tint = Color3.fromRGB(255, 232, 215),
+			snowfall = 16,
+			snowfallColor = Color3.fromRGB(255, 150, 70), -- embers
+		},
 	},
 	{
 		name = "Skyshatter Peak",
@@ -132,6 +298,31 @@ Config.Mountains = {
 		levelCap = 40,
 		bounceCap = 18,
 		accent = Color3.fromRGB(235, 87, 87),
+		lane = 4,
+		unlock = { rebirths = 4 },
+		gimmick = "cloud",
+		gimmickHint = "Cloud cushions",
+		coinBonus = 0,
+		theme = {
+			label = "Cloud peaks",
+			snow = Color3.fromRGB(255, 244, 248),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(255, 220, 232),
+			tree = Color3.fromRGB(255, 255, 255),
+			trunk = Color3.fromRGB(240, 220, 235),
+			rock = Color3.fromRGB(215, 195, 225),
+			treeStyle = "cloud",
+			glow = false,
+			clockTime = 6.4,
+			brightness = 2.3,
+			ambient = Color3.fromRGB(190, 160, 190),
+			fog = Color3.fromRGB(255, 205, 215),
+			haze = 2.4,
+			density = 0.4,
+			tint = Color3.fromRGB(255, 240, 245),
+			snowfall = 6,
+			snowfallColor = Color3.new(1, 1, 1),
+		},
 	},
 	{
 		name = "The Moonshot",
@@ -139,8 +330,87 @@ Config.Mountains = {
 		levelCap = 45,
 		bounceCap = 20,
 		accent = Color3.fromRGB(187, 107, 217),
+		lane = 5,
+		unlock = { rebirths = 5 },
+		gimmick = "lowgrav",
+		gimmickHint = "Low gravity",
+		coinBonus = 0,
+		theme = {
+			label = "Moon",
+			snow = Color3.fromRGB(170, 172, 186),
+			snowMaterial = Enum.Material.Concrete,
+			berm = Color3.fromRGB(130, 132, 150),
+			tree = Color3.fromRGB(120, 122, 140),
+			trunk = Color3.fromRGB(100, 102, 120),
+			rock = Color3.fromRGB(95, 97, 115),
+			treeStyle = "crater",
+			glow = false,
+			clockTime = 23.2,
+			brightness = 1.6,
+			ambient = Color3.fromRGB(110, 110, 150),
+			fog = Color3.fromRGB(20, 20, 40),
+			haze = 0.3,
+			density = 0.12,
+			tint = Color3.fromRGB(225, 225, 255),
+			snowfall = 4,
+			snowfallColor = Color3.fromRGB(190, 170, 255), -- drifting star dust
+		},
+	},
+	-- Bonus course: the early unlock. A short sunset run next to the lobby, opened by distance
+	-- (normally inside the first ten minutes), so new players see a second course quickly.
+	{
+		name = "Pinewood Dash",
+		slopeLength = 2000,
+		levelCap = 20,
+		bounceCap = 10,
+		accent = Color3.fromRGB(255, 140, 90),
+		lane = -1.75,
+		unlock = { best = 500 },
+		gimmick = "rings",
+		gimmickHint = "Boost rings",
+		coinBonus = 0.1,
+		theme = {
+			label = "Sunset woods",
+			snow = Color3.fromRGB(255, 232, 220),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(245, 200, 190),
+			tree = Color3.fromRGB(70, 110, 90),
+			trunk = Color3.fromRGB(96, 62, 46),
+			rock = Color3.fromRGB(130, 104, 110),
+			treeStyle = "pine",
+			glow = false,
+			clockTime = 17.6,
+			brightness = 2.1,
+			ambient = Color3.fromRGB(180, 140, 140),
+			fog = Color3.fromRGB(255, 190, 150),
+			haze = 2.0,
+			density = 0.34,
+			tint = Color3.fromRGB(255, 236, 222),
+			snowfall = 10,
+			snowfallColor = Color3.fromRGB(255, 235, 215),
+		},
 	},
 } :: { Mountain }
+
+-- Gimmick strengths. Every effect is applied by the owning client and separately allowed
+-- for by the server (JumpService adds the matching speed allowance, once per gimmick per run).
+Config.Gimmicks = {
+	Spacing = 260, -- about one gimmick per this many studs of slope
+	FirstZ = 220,
+	Radius = 13, -- trigger radius (studs) for pads, rings, geysers, wind gates and clouds
+	PadUp = 85, -- studs/s upward
+	PadForward = 25,
+	RingForward = 70,
+	RingUp = 18,
+	WindForward = 90,
+	WindUp = 10,
+	GeyserUp = 150,
+	GeyserForward = 40,
+	CloudUp = 60,
+	CloudForward = 30,
+	IceLength = 150, -- studs of slick ice per sheet
+	LowGravity = 0.45, -- fraction of gravity cancelled on the low gravity course
+}
 
 ---------------------------------------------------------------------------------------------
 -- Upgrades
@@ -248,7 +518,7 @@ Config.Rebirth = {
 
 Config.Coins = {
 	PerStud = 1,
-	FinishBonus = 1.25, -- reaching the finish wall at the bottom of the slope
+	FinishBonus = 1.5, -- "mountain cleared": reaching the bottom of the slope
 	FriendBoost = 0.10, -- additive bonus while a friend is in the same server
 	PassMultiplier = 2, -- "2x Coins" pass
 	AnnounceMinDistance = 1000, -- only global top-3 jumps of at least this distance are announced
@@ -497,6 +767,10 @@ Config.Event = { MinMinutes = 1, MaxMinutes = 180, MaxMultiplier = 5 }
 ---------------------------------------------------------------------------------------------
 -- First minute / onboarding
 ---------------------------------------------------------------------------------------------
+-- Control hints: shown large for the first FullJumps jumps, then as small reminders until
+-- ReminderJumps, then only for things that are new (Air Boost).
+Config.Hints = { FullJumps = 5, ReminderJumps = 30 }
+
 Config.Onboarding = {
 	-- Hidden launch ENERGY boost for a player's first jumps (index = jump number). It makes the
 	-- very first jump spectacular and tapers off while the first upgrades take over.
@@ -551,6 +825,8 @@ Config.UiEvents = {
 	"InvitePromptShown",
 	"IndexOpened",
 	"GoalsOpened",
+	"CoursesOpened",
+	"HowToPlayOpened",
 }
 
 Config.SettingKeys = { "music", "sfx", "shake" }
