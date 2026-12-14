@@ -1,0 +1,5 @@
+std = "roblox"
+
+[lints]
+# Client UI modules build big tables of instances; shadowing is used deliberately in a few loops.
+shadowing = "allow"
