@@ -44,7 +44,7 @@ function ResultsPopup.build(screen: ScreenGui, handlers: Handlers)
 	root = Kit.panel({
 		Name = "Results",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.535), -- leaves the next-upgrade bar visible above
 		Size = UDim2.fromScale(0.5, 0.7),
 		Visible = false,
 		ZIndex = 10,

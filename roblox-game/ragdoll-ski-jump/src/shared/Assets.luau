@@ -20,6 +20,8 @@ local Assets = {
 	Icon_Leaderboard = 0,
 	Icon_Invite = 0,
 	Icon_Admin = 0,
+	Icon_Goals = 0,
+	Icon_Index = 0,
 	Icon_MegaLaunch = 0,
 	Icon_Close = 0,
 

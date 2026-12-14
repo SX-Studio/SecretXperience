@@ -56,7 +56,10 @@ local function fields(player: Player, detail: string?): { [string]: any }
 	local control = if session.controlAt > 0 then bucket(now - session.controlAt) else "none"
 	local result: { [string]: any } = {
 		[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = "v" .. Config.GAME_VERSION,
-		[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = "join " .. bucket(now - session.joinedAt) .. " | ctrl " .. control,
+		[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = "join "
+			.. bucket(now - session.joinedAt)
+			.. " | ctrl "
+			.. control,
 	}
 	if detail then
 		result[Enum.AnalyticsCustomFieldKeys.CustomField03.Name] = detail

@@ -18,6 +18,7 @@
         <G>0.66</G>
         <B>0.78</B>
       </Color3>
+      <token name="Technology">4</token>
     </Properties>
   </Item>
   <Item class="Players" referent="1">
@@ -60,6 +61,8 @@ local Assets = {
 	Icon_Leaderboard = 0,
 	Icon_Invite = 0,
 	Icon_Admin = 0,
+	Icon_Goals = 0,
+	Icon_Index = 0,
 	Icon_MegaLaunch = 0,
 	Icon_Close = 0,
 
@@ -139,6 +142,8 @@ return Module
 local Config = {}
 
 Config.DATA_VERSION = 1
+-- Sent with analytics events so results can be compared between releases. Bump per publish.
+Config.GAME_VERSION = "0.1.0"
 Config.GAME_NAME = "Ragdoll Ski Jump"
 -- Distances are shown to players in "m"; 1 m is simply 1 stud.
 Config.DISTANCE_UNIT = "m"
@@ -346,7 +351,7 @@ Config.Coins = {
 	FinishBonus = 1.25, -- reaching the finish wall at the bottom of the slope
 	FriendBoost = 0.10, -- additive bonus while a friend is in the same server
 	PassMultiplier = 2, -- "2x Coins" pass
-	AnnounceDistance = 500, -- new bests at or above this distance are announced in chat
+	AnnounceMinDistance = 1000, -- only global top-3 jumps of at least this distance are announced
 }
 
 ---------------------------------------------------------------------------------------------
@@ -363,6 +368,7 @@ Config.Daily = {
 	{ factor = 5, megaLaunches = 0 },
 	{ factor = 10, megaLaunches = 2 },
 } :: { DailyReward }
+-- The streak never resets: a missed day simply pauses it (no punitive streak loss).
 Config.DailyVipBonus = 1.5 -- VIP pass multiplies the daily coin reward
 Config.MinJumpValue = 150 -- floor for scaled rewards so new players still get something
 
@@ -385,10 +391,123 @@ Config.Codes = {
 } :: { [string]: Code }
 
 ---------------------------------------------------------------------------------------------
+-- Goals at several timescales (seconds: goal flag, minutes: next-upgrade bar on the HUD,
+-- session: milestones, 20-30 min: Air Boost, daily: objectives, weekly: distance chest).
+---------------------------------------------------------------------------------------------
+-- Lifetime jump milestones, granted automatically with the landing that reaches them.
+-- 30 jumps is roughly minute 10-12 of a first session.
+export type Milestone = { jumps: number, factor: number, megaLaunches: number }
+Config.Milestones = {
+	{ jumps = 5, factor = 2, megaLaunches = 0 },
+	{ jumps = 15, factor = 4, megaLaunches = 0 },
+	{ jumps = 30, factor = 8, megaLaunches = 1 },
+	{ jumps = 60, factor = 12, megaLaunches = 0 },
+	{ jumps = 100, factor = 20, megaLaunches = 2 },
+	{ jumps = 200, factor = 30, megaLaunches = 0 },
+	{ jumps = 400, factor = 40, megaLaunches = 2 },
+	{ jumps = 800, factor = 50, megaLaunches = 3 },
+} :: { Milestone }
+
+-- New mechanic unlocked mid-session: one mid-air boost per flight (BOOST button / E / X).
+Config.AirBoost = {
+	UnlockJumps = 50, -- about 20-25 minutes in
+	SpeedFraction = 0.35, -- adds this fraction of the launch speed...
+	MinSpeed = 40, -- ...but at least this many studs/s
+	AngleDeg = 25, -- direction of the boost above horizontal
+	DistanceAllowance = 1.35, -- server plausibility limit is widened by this when used
+}
+
+-- Daily objectives: 3 are picked per day (same for everyone, seeded by the day number).
+-- target = base, or scaled to the player's own best / earning rate at assignment time.
+export type QuestDef = { id: string, text: string, base: number, bestScale: number?, valueScale: number? }
+Config.QuestPool = {
+	{ id = "jumps", text = "Complete %d jumps", base = 8 },
+	{ id = "distance", text = "Travel %d m in total", base = 600, bestScale = 6 },
+	{ id = "long", text = "Land %d jumps near your best", base = 3 },
+	{ id = "upgrades", text = "Buy %d upgrades", base = 5 },
+	{ id = "coins", text = "Earn %d coins from jumps", base = 500, valueScale = 6 },
+} :: { QuestDef }
+Config.QuestsPerDay = 3
+Config.QuestRewardFactor = 3 -- coins = factor * jumpValue
+Config.QuestLongFraction = 0.7 -- "near your best" = at least this fraction of it
+
+-- Weekly distance chest: total distance travelled this week, three tiers.
+-- Targets are multiplied by the player's mountain tier when the week starts.
+export type WeeklyTier = { distance: number, factor: number, megaLaunches: number }
+Config.Weekly = {
+	{ distance = 5000, factor = 6, megaLaunches = 0 },
+	{ distance = 20000, factor = 18, megaLaunches = 1 },
+	{ distance = 60000, factor = 45, megaLaunches = 3 },
+} :: { WeeklyTier }
+
+---------------------------------------------------------------------------------------------
+-- Things a player owns that other players can see: sled paint and trail, a title over the
+-- head, and a personal record flag on the slope. All free, unlocked by playing.
+---------------------------------------------------------------------------------------------
+export type Unlock = { best: number?, rebirths: number? }
+export type Paint = { name: string, color: Color3?, unlock: Unlock }
+Config.PaintOrder = { "default", "cherry", "ocean", "lime", "midnight", "gold", "bubblegum" }
+Config.Paints = {
+	default = { name = "Factory", unlock = {} },
+	cherry = { name = "Cherry", color = Color3.fromRGB(220, 60, 70), unlock = { best = 150 } },
+	ocean = { name = "Ocean", color = Color3.fromRGB(50, 120, 230), unlock = { best = 400 } },
+	lime = { name = "Lime", color = Color3.fromRGB(130, 220, 70), unlock = { best = 800 } },
+	midnight = { name = "Midnight", color = Color3.fromRGB(30, 30, 50), unlock = { best = 2000 } },
+	gold = { name = "Gold", color = Color3.fromRGB(255, 200, 60), unlock = { rebirths = 1 } },
+	bubblegum = { name = "Bubblegum", color = Color3.fromRGB(255, 130, 200), unlock = { rebirths = 3 } },
+} :: { [string]: Paint }
+
+export type TrailStyle = { name: string, colors: { Color3 }?, unlock: Unlock }
+Config.TrailOrder = { "default", "frost", "flame", "rainbow", "comet" }
+Config.Trails = {
+	default = { name = "Sled Trail", unlock = {} },
+	frost = { name = "Frost", colors = { Color3.fromRGB(160, 230, 255), Color3.new(1, 1, 1) }, unlock = { best = 250 } },
+	flame = {
+		name = "Flame",
+		colors = { Color3.fromRGB(255, 230, 90), Color3.fromRGB(255, 90, 30) },
+		unlock = { best = 1000 },
+	},
+	rainbow = {
+		name = "Rainbow",
+		colors = { Color3.fromRGB(255, 70, 70), Color3.fromRGB(255, 230, 70), Color3.fromRGB(70, 200, 255) },
+		unlock = { best = 3000 },
+	},
+	comet = {
+		name = "Comet",
+		colors = { Color3.new(1, 1, 1), Color3.fromRGB(170, 110, 255) },
+		unlock = { rebirths = 2 },
+	},
+} :: { [string]: TrailStyle }
+
+-- Titles, lowest to highest. The highest one earned is shown above the player's head.
+export type Title = { name: string, unlock: Unlock }
+Config.Titles = {
+	{ name = "Snow Rookie", unlock = { best = 100 } },
+	{ name = "Slope Tumbler", unlock = { best = 500 } },
+	{ name = "Air Rider", unlock = { best = 1500 } },
+	{ name = "Summit Flyer", unlock = { rebirths = 1 } },
+	{ name = "Sky Breaker", unlock = { best = 5000 } },
+	{ name = "Avalanche Ace", unlock = { rebirths = 3 } },
+	{ name = "Moonshot Legend", unlock = { rebirths = 5 } },
+} :: { Title }
+
+-- Distance badges shown in the collection index.
+Config.Badges = { 100, 250, 500, 1000, 2500, 5000, 10000 }
+
+---------------------------------------------------------------------------------------------
 -- Monetization. Every id defaults to 0. An item whose id is 0 is hidden and disabled, so the
 -- game runs before any pass or product exists. Prices are never written here: the client
 -- reads them at run time with MarketplaceService:GetProductInfo.
 ---------------------------------------------------------------------------------------------
+--
+-- Suggested Robux price tiers to set when creating the items (hypotheses to test, taken
+-- from the project design directive; they are NOT read by the game):
+--   entry    19-49 R$   : Snack Sack (coins small), Mega Launch x3
+--   standard 79-149 R$  : Sled Load (coins medium), Instant Rebirth, 2x Launch Power
+--   premium  249-499 R$ : Avalanche Vault (coins large), 2x Coins, VIP
+-- Rules the code follows: no prompt at spawn or during onboarding, prompts only when the
+-- player taps a buy button between rounds, no countdown / discount / scarcity UI, nothing
+-- random is sold.
 export type Pass = { id: number, name: string, desc: string }
 export type Product = {
 	id: number,
@@ -493,22 +612,46 @@ Config.Onboarding = {
 }
 
 -- Onboarding funnel (AnalyticsService:LogOnboardingFunnelStepEvent), logged server-side,
--- once per player, strictly in this order (server/Analytics keeps the order).
+-- once per player, strictly in this order (server/Analytics keeps the order). Names follow
+-- section 12 of ROBLOX_GAME_DESIGN.md. Milestones 13-17 are NOT part of the onboarding
+-- funnel: 13, 14 and 17 are progression custom events, 15 and 16 are commerce custom events.
 Config.FunnelOrder = {
-	"Joined",
-	"ControlsReady",
-	"FirstJumpStarted",
-	"FirstLanding",
-	"FirstRewardShown",
-	"SecondVoluntaryJump",
-	"FirstUpgradeAffordable",
-	"FirstUpgradeBought",
-	"FirstJumpUsingUpgrade",
-	"OnboardingComplete",
+	"01_PlayerJoined", -- profile loaded
+	"02_CharacterReady", -- first character spawned
+	"03_ControlsAvailable", -- client UI built and state received
+	"04_FirstObjectiveVisible", -- JUMP button on screen
+	"05_FirstInteraction", -- first jump started
+	"06_FirstSuccess", -- first landing measured
+	"07_FirstReward", -- first results screen shown
+	"08_SecondInteraction", -- second, voluntary jump started
+	"09_FirstUpgradeAffordable",
+	"10_FirstUpgradePurchased", -- bought with earned coins
+	"11_FirstUpgradeUsed", -- first jump after buying an upgrade
+	"12_FirstMajorMilestone", -- onboarding complete
+}
+Config.ProgressionEvents = {
+	NextAreaUnlocked = "13_NextAreaUnlocked", -- first rebirth (mountain 2)
+	CollectionStarted = "14_CollectionStarted", -- first distance badge
+	ReturningPlayer = "17_ReturningPlayer", -- first jump of a later session
+}
+Config.CommerceEvents = {
+	ShopOpened = "15_ShopOpened",
+	PurchaseCompleted = "16_PurchaseCompleted",
+	PassPromptShown = "PassPromptShown",
+	ProductPromptShown = "ProductPromptShown",
 }
 
 -- UI events a client may report for analytics (custom events, never trusted for gameplay).
-Config.UiEvents = { "RewardShown", "ShopOpened", "PassPromptShown", "ProductPromptShown", "InvitePromptShown" }
+Config.UiEvents = {
+	"ObjectiveVisible",
+	"RewardShown",
+	"ShopOpened",
+	"PassPromptShown",
+	"ProductPromptShown",
+	"InvitePromptShown",
+	"IndexOpened",
+	"GoalsOpened",
+}
 
 Config.SettingKeys = { "music", "sfx", "shake" }
 
@@ -673,16 +816,20 @@ end
 
 -- Generous upper bound on a legitimate distance. Anything beyond is clamped by the server.
 -- Tighten the 4x factor once real flight/tumble ratios have been measured in playtests.
-function Formulas.maxPlausibleDistance(launchSpeed: number, slopeLength: number): number
+function Formulas.maxPlausibleDistance(launchSpeed: number, slopeLength: number, boosted: boolean): number
 	local flight = Formulas.flightDistance(launchSpeed * 1.1)
-	return math.min(flight * 4 + 300, slopeLength)
+	local limit = flight * 4 + 300
+	if boosted then
+		limit *= Config.AirBoost.DistanceAllowance
+	end
+	return math.min(limit, slopeLength)
 end
 
 -- Upper bound on speed at any moment of a flight (energy conservation plus allowances).
-function Formulas.maxPlausibleSpeed(launchSpeed: number, dropBelowLip: number, elapsed: number): number
+function Formulas.maxPlausibleSpeed(launchSpeed: number, dropBelowLip: number, elapsed: number, extra: number): number
 	local energy = launchSpeed * launchSpeed * 1.2 + 2 * P.Gravity * math.max(dropBelowLip, 0)
 	local lean = (P.LeanForwardAccel + P.LeanSteerAccel) * math.min(elapsed, P.MaxFlightTime)
-	return math.sqrt(energy) * 1.25 + lean + 30
+	return math.sqrt(energy) * 1.25 + lean + 30 + extra * 1.25
 end
 
 function Formulas.elasticity(bounceLevel: number): number
@@ -715,6 +862,42 @@ function Formulas.coinPack(productKey: string, bestDistance: number, coinMultipl
 	local jumps = product.jumps or 0
 	local floor = product.floor or 0
 	return math.floor(math.max(floor, jumps * Formulas.jumpValue(bestDistance, coinMultiplier)) * scale)
+end
+
+-- Speed added by the mid-air boost for a jump with this launch speed.
+function Formulas.airBoostSpeed(launchSpeed: number): number
+	return math.max(Config.AirBoost.MinSpeed, launchSpeed * Config.AirBoost.SpeedFraction)
+end
+
+function Formulas.airBoostUnlocked(jumps: number): boolean
+	return jumps >= Config.AirBoost.UnlockJumps
+end
+
+-- Is a cosmetic / title / badge requirement met?
+function Formulas.unlocked(unlock: Config.Unlock, best: number, rebirths: number): boolean
+	if unlock.best and best < unlock.best then
+		return false
+	end
+	if unlock.rebirths and rebirths < unlock.rebirths then
+		return false
+	end
+	return true
+end
+
+-- Index into Config.Titles of the highest title earned (0 = none).
+function Formulas.titleIndex(best: number, rebirths: number): number
+	local index = 0
+	for i, title in Config.Titles do
+		if Formulas.unlocked(title.unlock, best, rebirths) then
+			index = i
+		end
+	end
+	return index
+end
+
+-- Next lifetime jump milestone after `claimed` milestones have been granted (or nil).
+function Formulas.nextMilestone(claimed: number): Config.Milestone?
+	return Config.Milestones[claimed + 1]
 end
 
 -- Cheapest upgrade the player could still buy on this tier: (id, cost) or (nil, math.huge).
@@ -770,6 +953,7 @@ Net.Events = {
 	"RequestJump", -- start a jump (also "jump again")
 	"JumpLaunched", -- the client rail reached the lip
 	"ReturnToLobby", -- leave the results screen
+	"UseAirBoost", -- the one mid-air boost of this flight was used
 	"UiEvent", -- analytics only: one of Config.UiEvents
 	-- server -> client
 	"StateUpdate", -- full public snapshot of the player's profile and session
@@ -996,8 +1180,14 @@ export type ProfileData = {
 		upgradeBought: boolean,
 		usedUpgrade: boolean,
 	},
+	style: { paint: string, trail: string },
+	quests: { day: number, list: { Quest } },
+	weekly: { week: number, distance: number, scale: number, claimed: { [string]: boolean } },
+	milestones: number, -- how many entries of Config.Milestones have been granted
 	sessionLock: { jobId: string, time: number }?,
 }
+
+export type Quest = { id: string, target: number, param: number, progress: number, claimed: boolean }
 
 export type PassFlags = { DoubleCoins: boolean, DoubleLaunch: boolean, VIP: boolean }
 
@@ -1020,6 +1210,11 @@ export type PublicState = {
 	isAdmin: boolean,
 	jumps: number,
 	tunables: { [string]: number },
+	style: { paint: string, trail: string },
+	quests: { Quest },
+	weekly: { distance: number, scale: number, claimed: { [string]: boolean } },
+	milestones: number,
+	airBoost: boolean, -- the mid-air boost mechanic is unlocked
 	-- Progressive UI reveal (see README "First minute"). offersAt is the server time from
 	-- which pass / product offers may be shown (-1 = not yet, onboarding incomplete).
 	ui: { shop: boolean, rebirth: boolean, extras: boolean, offersAt: number, shopArrow: boolean },
@@ -1036,6 +1231,7 @@ export type JumpStartPayload = {
 	xOffset: number,
 	sledName: string,
 	megaLaunch: boolean,
+	airBoost: boolean, -- one mid-air boost may be used this flight
 }
 
 export type JumpResultPayload = {
@@ -1048,6 +1244,8 @@ export type JumpResultPayload = {
 	rejected: boolean, -- failed the server sanity checks, no coins
 	megaLaunch: boolean,
 	gift: boolean, -- the one-time first landing gift was just granted
+	milestone: { jumps: number, coins: number, megaLaunches: number }?, -- milestone just reached
+	airBoostUnlocked: boolean, -- this landing unlocked the Air Boost mechanic
 	nextGoal: number, -- distance of the next target flag
 	tier: number,
 }
@@ -1164,7 +1362,7 @@ function AdminService.start()
 			return false, "Multiplier out of range"
 		end
 		LiveConfig.startEvent(multiplier, math.floor(minutes * 60), global)
-		Analytics.custom(player, "AdminEventStarted", multiplier, { minutes = minutes, global = global })
+		Analytics.custom(player, "AdminEventStarted", multiplier, if global then "global" else "server")
 		return true, "Event started"
 	end)
 
@@ -1199,13 +1397,24 @@ return AdminService
           <string name="Name">Analytics</string>
           <string name="Source"><![CDATA[--!strict
 --[[
-	Analytics: thin, pcall-wrapped wrapper around AnalyticsService.
+	Analytics: thin, pcall-wrapped wrapper around AnalyticsService. Nothing here can throw
+	into gameplay code, and no personal data is ever sent (only the Player object the API
+	requires, numbers, and fixed strings from Config).
 
-	* funnel(): onboarding funnel. Steps are defined in Config.FunnelOrder and are always sent
-	  in that order, once per player: a step reached early is remembered in the profile and
-	  sent as soon as every earlier step has been sent.
+	* funnel(): the ONBOARDING funnel only. Steps are defined in Config.FunnelOrder and are
+	  always sent in that order, once per player: a step reached early is remembered in the
+	  profile and sent as soon as every earlier step has been sent.
+	* once(): progression milestones outside the funnel (13, 14, 17), sent once per player.
+	* commerce(): shop / purchase events (15, 16, prompts). Kept apart from the funnel so
+	  store behaviour never distorts onboarding numbers.
 	* source()/sink(): economy events for coins.
-	* custom(): everything optional (shop opened, prompts shown, daily claimed, code redeemed).
+	* custom(): everything else (daily claimed, code redeemed, quest claimed...).
+
+	Every event carries three custom fields (the API allows exactly three string fields):
+	  CustomField01 = game version          ("v0.1.0")
+	  CustomField02 = time since join / time since controls became available, bucketed
+	                  ("join 1-2m | ctrl 30-60s")
+	  CustomField03 = optional detail       ("pass=VIP")
 ]]
 
 local AnalyticsService = game:GetService("AnalyticsService")
@@ -1213,6 +1422,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local DataService = require(script.Parent.DataService)
+local Session = require(script.Parent.Session)
 
 local Analytics = {}
 
@@ -1223,6 +1433,35 @@ local function safe(label: string, fn: () -> ())
 	if not ok then
 		warn("[Analytics] " .. label .. " failed: " .. tostring(err))
 	end
+end
+
+local BUCKETS = { 10, 30, 60, 120, 300, 600, 1200, 1800, 3600 }
+local BUCKET_NAMES = { "0-10s", "10-30s", "30-60s", "1-2m", "2-5m", "5-10m", "10-20m", "20-30m", "30-60m" }
+
+local function bucket(seconds: number): string
+	for index, limit in BUCKETS do
+		if seconds < limit then
+			return BUCKET_NAMES[index]
+		end
+	end
+	return "60m+"
+end
+
+local function fields(player: Player, detail: string?): { [string]: any }
+	local session = Session.get(player)
+	local now = workspace:GetServerTimeNow()
+	local control = if session.controlAt > 0 then bucket(now - session.controlAt) else "none"
+	local result: { [string]: any } = {
+		[Enum.AnalyticsCustomFieldKeys.CustomField01.Name] = "v" .. Config.GAME_VERSION,
+		[Enum.AnalyticsCustomFieldKeys.CustomField02.Name] = "join "
+			.. bucket(now - session.joinedAt)
+			.. " | ctrl "
+			.. control,
+	}
+	if detail then
+		result[Enum.AnalyticsCustomFieldKeys.CustomField03.Name] = detail
+	end
+	return result
 end
 
 -- Marks a funnel step as reached and sends every step that is now in order.
@@ -1241,7 +1480,7 @@ function Analytics.funnel(player: Player, stepName: string)
 		end
 		data.funnelLogged = nextIndex
 		safe("funnel " .. nextName, function()
-			AnalyticsService:LogOnboardingFunnelStepEvent(player, nextIndex, nextName)
+			AnalyticsService:LogOnboardingFunnelStepEvent(player, nextIndex, nextName, fields(player, nil))
 		end)
 	end
 end
@@ -1298,10 +1537,25 @@ function Analytics.sink(
 	end)
 end
 
-function Analytics.custom(player: Player, eventName: string, value: number?, fields: { [string]: any }?)
+function Analytics.custom(player: Player, eventName: string, value: number?, detail: string?)
 	safe("custom " .. eventName, function()
-		AnalyticsService:LogCustomEvent(player, eventName, value or 1, fields)
+		AnalyticsService:LogCustomEvent(player, eventName, value or 1, fields(player, detail))
 	end)
+end
+
+-- Store / purchase events. Same transport as custom(), separate name space (Config.CommerceEvents).
+function Analytics.commerce(player: Player, eventName: string, value: number?, detail: string?)
+	Analytics.custom(player, eventName, value, detail)
+end
+
+-- A progression milestone that is sent at most once per player (remembered in the profile).
+function Analytics.once(player: Player, eventName: string, value: number?, detail: string?)
+	local profile = DataService.get(player)
+	if not profile or profile.data.funnel[eventName] then
+		return
+	end
+	profile.data.funnel[eventName] = true
+	Analytics.custom(player, eventName, value, detail)
 end
 
 return Analytics
@@ -1387,6 +1641,10 @@ local function template(): Types.ProfileData
 			upgradeBought = false,
 			usedUpgrade = false,
 		},
+		style = { paint = "default", trail = "default" },
+		quests = { day = 0, list = {} },
+		weekly = { week = 0, distance = 0, scale = 1, claimed = {} },
+		milestones = 0,
 	}
 end
 
@@ -1436,6 +1694,12 @@ local function prepare(raw: any): Types.ProfileData
 		data.equippedSled = "plank"
 	end
 	data.sleds.plank = true
+	if not Config.Paints[data.style.paint] then
+		data.style.paint = "default"
+	end
+	if not Config.Trails[data.style.trail] then
+		data.style.trail = "default"
+	end
 	return data
 end
 
@@ -1714,6 +1978,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Actions = require(script.Parent.Actions)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local Goals = require(script.Parent.Goals)
 local JumpService = require(script.Parent.JumpService)
 local PlayerState = require(script.Parent.PlayerState)
 local Session = require(script.Parent.Session)
@@ -1737,9 +2002,11 @@ local function buyUpgrade(player: Player, upgradeId: any): (boolean, string?)
 		return false, "Not enough coins"
 	end
 	upgrades[upgradeId] = level + 1
+	Goals.refresh(data, PlayerState.jumpValue(player))
+	Goals.progress(data, "upgrades", 1)
 	if not data.onboarding.upgradeBought then
 		data.onboarding.upgradeBought = true
-		Analytics.funnel(player, "FirstUpgradeBought")
+		Analytics.funnel(player, "10_FirstUpgradePurchased")
 	end
 	PlayerState.push(player)
 	return true, nil
@@ -1817,9 +2084,38 @@ function EconomyService.rebirth(player: Player, free: boolean): (boolean, string
 	data.upgrades = { ramp = 0, wax = 0, power = 0, bounce = 0 }
 	data.rebirths += 1
 	data.onboarding.rebirthRevealed = true
-	Analytics.custom(player, "Rebirth", data.rebirths, { free = free })
+	Analytics.custom(player, "Rebirth", data.rebirths, if free then "paid_skip" else "coins")
+	Analytics.once(player, Config.ProgressionEvents.NextAreaUnlocked, data.rebirths)
 	if not free and JumpService.isJumping(player) then
 		JumpService.returnToLobby(player) -- was on the results screen
+	end
+	PlayerState.push(player)
+	return true, nil
+end
+
+-- Sled paint / trail. Free cosmetics unlocked by best distance or rebirths.
+local function setStyle(player: Player, kind: any, id: any): (boolean, string?)
+	local profile = DataService.get(player)
+	if not profile or type(kind) ~= "string" or type(id) ~= "string" then
+		return false, "Bad request"
+	end
+	local data = profile.data
+	local entry: { unlock: Config.Unlock }? = nil
+	if kind == "paint" then
+		entry = Config.Paints[id]
+	elseif kind == "trail" then
+		entry = Config.Trails[id]
+	end
+	if not entry then
+		return false, "Bad request"
+	end
+	if not Formulas.unlocked(entry.unlock, data.best, data.rebirths) then
+		return false, "Not unlocked yet"
+	end
+	if kind == "paint" then
+		data.style.paint = id
+	else
+		data.style.trail = id
 	end
 	PlayerState.push(player)
 	return true, nil
@@ -1846,6 +2142,7 @@ function EconomyService.start()
 		return EconomyService.rebirth(player, false)
 	end)
 	Actions.register("SetSetting", 0.1, setSetting)
+	Actions.register("SetStyle", 0.3, setStyle)
 end
 
 return EconomyService
@@ -1853,6 +2150,121 @@ return EconomyService
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="18">
+        <Properties>
+          <string name="Name">Goals</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Goals: pure profile logic for daily objectives and the weekly distance chest.
+	No dependency on other services, so both PlayerState (snapshot) and JumpService /
+	EconomyService (progress) can use it. Claims are handled in RewardsService.
+
+	Rollover is lazy: Goals.refresh() is called whenever a snapshot is built or progress is
+	added, and replaces the objective list when the UTC day (or week) number has changed.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local Goals = {}
+
+local function roundNice(value: number): number
+	if value >= 1000 then
+		return math.floor(value / 100 + 0.5) * 100
+	elseif value >= 100 then
+		return math.floor(value / 10 + 0.5) * 10
+	end
+	return math.max(1, math.floor(value + 0.5))
+end
+
+function Goals.questDef(id: string): Config.QuestDef?
+	for _, def in Config.QuestPool do
+		if def.id == id then
+			return def
+		end
+	end
+	return nil
+end
+
+local function newQuests(day: number, best: number, jumpValue: number): { Types.Quest }
+	local order = {}
+	for index = 1, #Config.QuestPool do
+		order[index] = index
+	end
+	Random.new(day):Shuffle(order)
+	local list: { Types.Quest } = {}
+	for slot = 1, math.min(Config.QuestsPerDay, #order) do
+		local def = Config.QuestPool[order[slot]]
+		local target = def.base
+		if def.bestScale then
+			target = math.max(target, best * def.bestScale)
+		end
+		if def.valueScale then
+			target = math.max(target, jumpValue * def.valueScale)
+		end
+		local param = 0
+		if def.id == "long" then
+			param = math.max(30, math.floor(best * Config.QuestLongFraction))
+		end
+		table.insert(list, { id = def.id, target = roundNice(target), param = param, progress = 0, claimed = false })
+	end
+	return list
+end
+
+-- Rolls the daily objectives and the weekly chest over when the day / week has changed.
+function Goals.refresh(data: Types.ProfileData, jumpValue: number)
+	local day = os.time() // 86400
+	if data.quests.day ~= day or #data.quests.list == 0 then
+		data.quests.day = day
+		data.quests.list = newQuests(day, data.best, jumpValue)
+	end
+	local week = day // 7
+	if data.weekly.week ~= week then
+		data.weekly.week = week
+		data.weekly.distance = 0
+		data.weekly.claimed = {}
+		data.weekly.scale = Formulas.mountainTier(data.rebirths)
+	end
+end
+
+-- Adds progress to every active objective of this kind.
+function Goals.progress(data: Types.ProfileData, id: string, amount: number)
+	if amount <= 0 then
+		return
+	end
+	for _, quest in data.quests.list do
+		if quest.id == id and quest.progress < quest.target then
+			quest.progress = math.min(quest.target, quest.progress + amount)
+		end
+	end
+end
+
+-- Records one finished, accepted jump.
+function Goals.recordJump(data: Types.ProfileData, distance: number, coins: number, jumpValue: number)
+	Goals.refresh(data, jumpValue)
+	Goals.progress(data, "jumps", 1)
+	Goals.progress(data, "distance", distance)
+	Goals.progress(data, "coins", coins)
+	for _, quest in data.quests.list do
+		if quest.id == "long" and distance >= quest.param and quest.progress < quest.target then
+			quest.progress += 1
+		end
+	end
+	data.weekly.distance += distance
+end
+
+function Goals.weeklyTarget(data: Types.ProfileData, index: number): number
+	local tier = Config.Weekly[index]
+	return if tier then tier.distance * math.max(1, data.weekly.scale) else math.huge
+end
+
+return Goals
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">JumpService</string>
           <string name="Source"><![CDATA[--!strict
@@ -1874,6 +2286,9 @@ return EconomyService
 	  * speed at any moment must respect energy conservation (launch energy + height lost),
 	  * position must stay on the player's own mountain,
 	  * the final distance is clamped to Formulas.maxPlausibleDistance.
+	The Air Boost (unlocked after Config.AirBoost.UnlockJumps jumps) is applied by the owning
+	client; the server only records that it was used, once per flight, and widens the two
+	limits above by the boost's known size.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -1888,6 +2303,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local Goals = require(script.Parent.Goals)
 local PlayerState = require(script.Parent.PlayerState)
 local Ragdoll = require(script.Parent.Ragdoll)
 local RateLimiter = require(script.Parent.RateLimiter)
@@ -1917,6 +2333,9 @@ type JumpState = {
 	restTimer: number,
 	strikes: number,
 	flagged: boolean,
+	airBoost: boolean, -- the boost is unlocked for this flight
+	boostUsed: boolean,
+	boostSpeed: number, -- speed added by the boost (0 until used)
 }
 
 local JumpService = {}
@@ -1926,13 +2345,11 @@ JumpService.onResult = {} :: { (Player, number, boolean) -> () }
 
 local states: { [Player]: JumpState } = {}
 local dynamicFolder: Instance = workspace
-local lastAnnounce: { [Player]: number } = {}
 local sessionJumped: { [Player]: boolean } = {}
 
 local jumpStarted = Remotes.event("JumpStarted")
 local jumpPhase = Remotes.event("JumpPhase")
 local jumpResult = Remotes.event("JumpResult")
-local systemMessage = Remotes.event("SystemMessage")
 
 local rng = Random.new()
 
@@ -2054,7 +2471,7 @@ function JumpService.startJump(player: Player)
 	humanoid.PlatformStand = true
 	humanoid.AutoRotate = false
 	humanoid.RequiresNeck = false
-	local sled, sledRoot = Sled.create(data.equippedSled, startCFrame, megaLaunch)
+	local sled, sledRoot = Sled.create(data.equippedSled, startCFrame, megaLaunch, data.style)
 	sled.Name = "Sled_" .. tostring(player.UserId)
 	character:PivotTo(startCFrame * Sled.RIDER_OFFSET)
 	root.AssemblyLinearVelocity = Vector3.zero
@@ -2089,21 +2506,29 @@ function JumpService.startJump(player: Player)
 		restTimer = 0,
 		strikes = 0,
 		flagged = false,
+		airBoost = Formulas.airBoostUnlocked(jumpsDone),
+		boostUsed = false,
+		boostSpeed = 0,
 	}
 
 	-- Onboarding funnel and optional events.
-	Analytics.funnel(player, "FirstJumpStarted")
+	-- (04 and 07 are normally reported by the client UI; marking them here as well means a
+	-- lost UI event can never stall the ordered funnel.)
+	Analytics.funnel(player, "04_FirstObjectiveVisible")
+	Analytics.funnel(player, "05_FirstInteraction")
 	if jumpsDone >= 1 then
-		Analytics.funnel(player, "SecondVoluntaryJump")
+		Analytics.funnel(player, "07_FirstReward")
+		Analytics.funnel(player, "08_SecondInteraction")
 	end
 	if data.onboarding.upgradeBought and not data.onboarding.usedUpgrade then
 		data.onboarding.usedUpgrade = true
-		Analytics.funnel(player, "FirstJumpUsingUpgrade")
+		Analytics.funnel(player, "11_FirstUpgradeUsed")
 	end
 	if not sessionJumped[player] then
 		sessionJumped[player] = true
 		if data.stats.sessions >= 2 then
-			Analytics.custom(player, "ReturningSessionJump", data.stats.sessions)
+			-- Sent once per returning session, so it is a plain custom event, not once().
+			Analytics.custom(player, Config.ProgressionEvents.ReturningPlayer, data.stats.sessions)
 		end
 	end
 
@@ -2116,6 +2541,7 @@ function JumpService.startJump(player: Player)
 		xOffset = xOffset,
 		sledName = sled.Name,
 		megaLaunch = megaLaunch,
+		airBoost = Formulas.airBoostUnlocked(jumpsDone),
 	}
 	jumpStarted:FireClient(player, payload)
 	if megaLaunch then
@@ -2231,7 +2657,7 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	local lipZ = RampPath.lip(st.tier).Z
 
 	local distance = math.clamp(finalZ - lipZ, 0, slopeLength)
-	local plausible = Formulas.maxPlausibleDistance(st.launch.launchSpeed, slopeLength)
+	local plausible = Formulas.maxPlausibleDistance(st.launch.launchSpeed, slopeLength, st.boostUsed)
 	local rejected = st.flagged
 	if rejected then
 		distance = 0
@@ -2272,7 +2698,36 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 			"FirstLandingGift"
 		)
 	end
-	Analytics.funnel(player, "FirstLanding")
+	Analytics.funnel(player, "06_FirstSuccess")
+
+	-- Goals at longer timescales: daily objectives, weekly chest, lifetime milestones.
+	local milestonePayload = nil
+	local airBoostUnlocked = false
+	if not rejected then
+		local jumpValue = PlayerState.jumpValue(player)
+		Goals.recordJump(data, distance, coins, jumpValue)
+		local milestone = Formulas.nextMilestone(data.milestones)
+		if milestone and data.stats.jumps >= milestone.jumps then
+			data.milestones += 1
+			local reward = math.floor(milestone.factor * jumpValue)
+			PlayerState.addCoins(
+				player,
+				reward,
+				Enum.AnalyticsEconomyTransactionType.Gameplay,
+				"Milestone_" .. tostring(milestone.jumps)
+			)
+			data.megaLaunches += milestone.megaLaunches
+			milestonePayload = { jumps = milestone.jumps, coins = reward, megaLaunches = milestone.megaLaunches }
+			Analytics.custom(player, "MilestoneReached", milestone.jumps)
+		end
+		airBoostUnlocked = data.stats.jumps == Config.AirBoost.UnlockJumps
+		if airBoostUnlocked then
+			Analytics.custom(player, "AirBoostUnlocked", data.stats.jumps)
+		end
+		if data.best >= Config.Badges[1] then
+			Analytics.once(player, Config.ProgressionEvents.CollectionStarted, math.floor(data.best))
+		end
+	end
 
 	st.phase = "Results"
 	st.resultAt = os.clock()
@@ -2287,6 +2742,8 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 		rejected = rejected,
 		megaLaunch = st.megaLaunch,
 		gift = gift,
+		milestone = milestonePayload,
+		airBoostUnlocked = airBoostUnlocked,
 		nextGoal = Formulas.nextGoal(data.best, slopeLength),
 		tier = st.tier,
 	}
@@ -2296,20 +2753,6 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	if not rejected then
 		for _, callback in JumpService.onResult do
 			task.spawn(callback, player, distance, newBest)
-		end
-		if newBest and distance >= Config.Coins.AnnounceDistance then
-			local now = os.clock()
-			if now - (lastAnnounce[player] or -100) > 60 then
-				lastAnnounce[player] = now
-				systemMessage:FireAllClients(
-					string.format(
-						"%s set a new personal best: %.0f %s!",
-						player.DisplayName,
-						distance,
-						Config.DISTANCE_UNIT
-					)
-				)
-			end
 		end
 	end
 end
@@ -2364,7 +2807,7 @@ local function monitorFlight(player: Player, st: JumpState, now: number)
 	end
 
 	-- Energy check. A few strikes are tolerated because replicated positions jitter.
-	local maxSpeed = Formulas.maxPlausibleSpeed(st.launch.launchSpeed, lip.Y - pos.Y, elapsed)
+	local maxSpeed = Formulas.maxPlausibleSpeed(st.launch.launchSpeed, lip.Y - pos.Y, elapsed, st.boostSpeed)
 	if speed > maxSpeed then
 		st.strikes += 1
 		if st.strikes >= 4 then
@@ -2470,6 +2913,16 @@ function JumpService.start(dynamic: Instance, jumpPad: BasePart)
 	Remotes.event("JumpLaunched").OnServerEvent:Connect(function(player: Player)
 		onClientLaunched(player)
 	end)
+	-- The boost itself is applied by the owning client. The server allows it once per flight
+	-- and only then widens its plausibility limits; a second request is simply ignored.
+	Remotes.event("UseAirBoost").OnServerEvent:Connect(function(player: Player)
+		local st = states[player]
+		if st and st.phase == "Flight" and st.airBoost and not st.boostUsed then
+			st.boostUsed = true
+			st.boostSpeed = Formulas.airBoostSpeed(st.launch.launchSpeed)
+			st.restTimer = 0
+		end
+	end)
 	Remotes.event("ReturnToLobby").OnServerEvent:Connect(function(player: Player)
 		local st = states[player]
 		if st and st.phase == "Results" and RateLimiter.allow(player, "lobby", 0.5) then
@@ -2504,7 +2957,6 @@ function JumpService.start(dynamic: Instance, jumpPad: BasePart)
 			states[player] = nil
 			destroySled(st)
 		end
-		lastAnnounce[player] = nil
 		sessionJumped[player] = nil
 	end)
 
@@ -2515,7 +2967,7 @@ return JumpService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">LeaderboardService</string>
           <string name="Source"><![CDATA[--!strict
@@ -2552,6 +3004,7 @@ local store: OrderedDataStore? = nil
 local storeFailed = false
 local pending: { [number]: number } = {}
 local entries: { Types.LeaderboardEntry } = {}
+local entriesAreGlobal = false
 local nameCache: { [number]: string } = {}
 local boardList: Frame? = nil
 local flagFolder: Instance? = nil
@@ -2720,7 +3173,9 @@ end
 
 local function refresh()
 	flush()
-	entries = fetch() or localEntries()
+	local fetched = fetch()
+	entriesAreGlobal = fetched ~= nil
+	entries = fetched or localEntries()
 	renderBoard()
 	renderFlags()
 	Remotes.event("LeaderboardUpdate"):FireAllClients(entries)
@@ -2728,6 +3183,21 @@ end
 
 function LeaderboardService.getEntries(): { Types.LeaderboardEntry }
 	return entries
+end
+
+-- Rank (1-based) this distance would take on the GLOBAL list, or nil when the global list
+-- is unavailable, still short, or the distance would not make the top `within` places.
+-- Used to keep server-wide announcements for genuinely rare jumps.
+function LeaderboardService.globalRank(distance: number, within: number): number?
+	if not entriesAreGlobal or #entries < within then
+		return nil
+	end
+	for index = 1, within do
+		if distance > entries[index].distance then
+			return index
+		end
+	end
+	return nil
 end
 
 -- Queue a player's best distance for the next flush.
@@ -2764,7 +3234,7 @@ return LeaderboardService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">LiveConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -3009,7 +3479,7 @@ return LiveConfig
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="21">
+      <Item class="Script" referent="22">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3042,24 +3512,64 @@ local RewardsService = require(script.Parent.RewardsService)
 local Session = require(script.Parent.Session)
 local WorldBuilder = require(script.Parent.WorldBuilder)
 
-local world = WorldBuilder.build()
+local ShowcaseService = require(script.Parent.ShowcaseService)
 
+-- Essential: the world, profiles, the jump loop and the request dispatcher. If one of these
+-- fails the game cannot run, so errors are allowed to surface.
+local world = WorldBuilder.build()
 DataService.start()
-LiveConfig.start()
+
+-- Optional systems. Each one starts inside pcall: if the store, live config, rewards, admin
+-- tools, leaderboard or cosmetics fail to initialise, jumping, earning and saving still work.
+local function optional(name: string, start: () -> ())
+	local ok, err = pcall(start)
+	if not ok then
+		warn(string.format("[Main] optional system %s failed to start: %s", name, tostring(err)))
+	end
+end
+
+optional("LiveConfig", LiveConfig.start)
 -- ProcessReceipt must be set as early as possible so pending receipts are not missed.
-MonetizationService.start()
+optional("Monetization", MonetizationService.start)
 EconomyService.start()
-RewardsService.start()
-AdminService.start()
-LeaderboardService.start(world.leaderboardList, world.flags)
+optional("Rewards", RewardsService.start)
+optional("Admin", AdminService.start)
+optional("Leaderboard", function()
+	LeaderboardService.start(world.leaderboardList, world.flags)
+end)
+optional("Showcase", function()
+	ShowcaseService.start(world.flags.Parent or workspace)
+end)
 JumpService.start(world.dynamic, world.jumpPad)
 Actions.start()
 
-table.insert(JumpService.onResult, function(player: Player, _distance: number, isNewBest: boolean)
+local systemMessage = Remotes.event("SystemMessage")
+local lastAnnounce: { [Player]: number } = {}
+
+table.insert(JumpService.onResult, function(player: Player, distance: number, isNewBest: boolean)
 	local profile = DataService.get(player)
-	if profile and isNewBest then
-		LeaderboardService.submit(player, profile.data.best)
+	if not profile or not isNewBest then
+		return
 	end
+	-- Server-wide chat line only for genuinely rare jumps: a new personal best that would
+	-- enter the global top 3. Ordinary personal bests are celebrated on the player's own screen.
+	local rank = if distance >= Config.Coins.AnnounceMinDistance
+		then LeaderboardService.globalRank(distance, 3)
+		else nil
+	local now = os.clock()
+	if rank and now - (lastAnnounce[player] or -1000) > 120 then
+		lastAnnounce[player] = now
+		systemMessage:FireAllClients(
+			string.format(
+				"%s just landed the #%d jump in the world: %d %s!",
+				player.DisplayName,
+				rank,
+				math.floor(distance),
+				Config.DISTANCE_UNIT
+			)
+		)
+	end
+	LeaderboardService.submit(player, profile.data.best)
 end)
 
 local eventUpdate = Remotes.event("EventUpdate")
@@ -3088,9 +3598,15 @@ local function onPlayerAdded(player: Player)
 		end
 		return
 	end
-	Analytics.funnel(player, "Joined")
+	Analytics.funnel(player, "01_PlayerJoined")
 	PlayerState.push(player)
-	RewardsService.onPlayerAdded(player)
+	task.spawn(function()
+		if not player.Character then
+			player.CharacterAdded:Wait()
+		end
+		Analytics.funnel(player, "02_CharacterReady")
+	end)
+	task.spawn(RewardsService.onPlayerAdded, player)
 	task.spawn(MonetizationService.loadPasses, player)
 end
 
@@ -3099,7 +3615,11 @@ Remotes.event("ClientReady").OnServerEvent:Connect(function(player: Player)
 	if not RateLimiter.allow(player, "ready", 2) then
 		return
 	end
-	Session.get(player).clientReady = true
+	local session = Session.get(player)
+	session.clientReady = true
+	if session.controlAt == 0 then
+		session.controlAt = workspace:GetServerTimeNow()
+	end
 	local profile = DataService.waitFor(player, 45)
 	if not profile then
 		return
@@ -3107,7 +3627,7 @@ Remotes.event("ClientReady").OnServerEvent:Connect(function(player: Player)
 	PlayerState.push(player)
 	sendEvent(player)
 	Remotes.event("LeaderboardUpdate"):FireClient(player, LeaderboardService.getEntries())
-	Analytics.funnel(player, "ControlsReady")
+	Analytics.funnel(player, "03_ControlsAvailable")
 end)
 
 -- Analytics-only UI events. Names are whitelisted and rate limited; never used for gameplay.
@@ -3118,8 +3638,14 @@ Remotes.event("UiEvent").OnServerEvent:Connect(function(player: Player, name: an
 	if not RateLimiter.allow(player, "ui:" .. name, 2) or not DataService.get(player) then
 		return
 	end
-	if name == "RewardShown" then
-		Analytics.funnel(player, "FirstRewardShown")
+	if name == "ObjectiveVisible" then
+		Analytics.funnel(player, "04_FirstObjectiveVisible")
+	elseif name == "RewardShown" then
+		Analytics.funnel(player, "07_FirstReward")
+	elseif name == "ShopOpened" then
+		Analytics.commerce(player, Config.CommerceEvents.ShopOpened)
+	elseif name == "PassPromptShown" or name == "ProductPromptShown" then
+		Analytics.commerce(player, name)
 	else
 		Analytics.custom(player, name)
 	end
@@ -3135,12 +3661,13 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	if profile then
 		LeaderboardService.submit(player, profile.data.best)
 	end
+	lastAnnounce[player] = nil
 	DataService.release(player)
 end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="22">
+      <Item class="ModuleScript" referent="23">
         <Properties>
           <string name="Name">MonetizationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -3211,7 +3738,7 @@ local function onPassPromptFinished(player: Player, passId: number, wasPurchased
 	Session.setPass(player, key, true)
 	PlayerState.push(player)
 	Remotes.toast(player, M.Passes[key].name .. " unlocked!", "good")
-	Analytics.custom(player, "PassPurchased", 1, { pass = key })
+	Analytics.commerce(player, Config.CommerceEvents.PurchaseCompleted, 1, "pass=" .. key)
 	-- ...then verify. Ownership can take a moment to show up, so retry before revoking.
 	task.spawn(function()
 		for _ = 1, 4 do
@@ -3293,7 +3820,7 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 			table.remove(data.purchases, 1)
 		end
 		data.stats.robuxPurchases += 1
-		Analytics.custom(player, "ProductPurchased", 1, { product = productKey })
+		Analytics.commerce(player, Config.CommerceEvents.PurchaseCompleted, 1, "product=" .. productKey)
 		PlayerState.push(player)
 	end
 
@@ -3334,7 +3861,7 @@ return MonetizationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">PlayerState</string>
           <string name="Source"><![CDATA[--!strict
@@ -3356,11 +3883,15 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local Goals = require(script.Parent.Goals)
 local LiveConfig = require(script.Parent.LiveConfig)
 local Remotes = require(script.Parent.Remotes)
 local Session = require(script.Parent.Session)
 
 local PlayerState = {}
+
+-- Called with (player, profileData) after every push. Used by cosmetic services.
+PlayerState.onPush = {} :: { (Player, Types.ProfileData) -> () }
 
 local stateUpdate = Remotes.event("StateUpdate")
 
@@ -3444,7 +3975,7 @@ local function refreshOnboarding(player: Player, data: Types.ProfileData)
 		local _, cost = Formulas.cheapestUpgrade(data.upgrades, tier)
 		if data.coins >= cost then
 			onboarding.shopRevealed = true
-			Analytics.funnel(player, "FirstUpgradeAffordable")
+			Analytics.funnel(player, "09_FirstUpgradeAffordable")
 		end
 	end
 
@@ -3461,7 +3992,7 @@ local function refreshOnboarding(player: Player, data: Types.ProfileData)
 		if learned or jumps >= Config.Onboarding.ForceCompleteJumps then
 			onboarding.complete = true
 			onboarding.shopRevealed = true
-			Analytics.funnel(player, "OnboardingComplete")
+			Analytics.funnel(player, "12_FirstMajorMilestone")
 		end
 	end
 end
@@ -3474,6 +4005,7 @@ function PlayerState.build(player: Player): Types.PublicState?
 	local data = profile.data
 	local session = Session.get(player)
 	refreshOnboarding(player, data)
+	Goals.refresh(data, PlayerState.jumpValue(player))
 
 	local today = PlayerState.today()
 	local onboarding = data.onboarding
@@ -3481,7 +4013,8 @@ function PlayerState.build(player: Player): Types.PublicState?
 	if onboarding.complete then
 		offersAt = if data.stats.sessions > 1 then 0 else session.joinedAt + Config.Onboarding.OfferDelaySeconds
 	end
-	local nextStreak = if data.daily.lastDay == today - 1 then data.daily.streak % #Config.Daily + 1 else 1
+	-- A missed day pauses the streak, it never resets it.
+	local nextStreak = data.daily.streak % #Config.Daily + 1
 
 	return {
 		coins = data.coins,
@@ -3501,6 +4034,11 @@ function PlayerState.build(player: Player): Types.PublicState?
 		isAdmin = session.isAdmin,
 		jumps = data.stats.jumps,
 		tunables = LiveConfig.all(),
+		style = data.style,
+		quests = data.quests.list,
+		weekly = { distance = data.weekly.distance, scale = data.weekly.scale, claimed = data.weekly.claimed },
+		milestones = data.milestones,
+		airBoost = Formulas.airBoostUnlocked(data.stats.jumps),
 		ui = {
 			shop = onboarding.shopRevealed,
 			rebirth = onboarding.rebirthRevealed,
@@ -3520,6 +4058,9 @@ function PlayerState.push(player: Player)
 	updateLeaderstats(player, profile.data)
 	if state and Session.get(player).clientReady then
 		stateUpdate:FireClient(player, state)
+	end
+	for _, callback in PlayerState.onPush do
+		task.spawn(callback, player, profile.data)
 	end
 end
 
@@ -3572,7 +4113,7 @@ return PlayerState
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">Ragdoll</string>
           <string name="Source"><![CDATA[--!strict
@@ -3759,7 +4300,7 @@ return Ragdoll
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">RateLimiter</string>
           <string name="Source"><![CDATA[--!strict
@@ -3796,7 +4337,7 @@ return RateLimiter
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -3828,11 +4369,12 @@ return Remotes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">RewardsService</string>
           <string name="Source"><![CDATA[--!strict
--- RewardsService: daily streak, redeemable codes, session playtime milestones and the
+-- RewardsService: daily streak (never resets, a missed day only pauses it), daily objectives,
+-- the weekly distance chest, redeemable codes, session playtime rewards and the
 -- friend-in-server coin boost.
 
 local Players = game:GetService("Players")
@@ -3843,6 +4385,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Actions = require(script.Parent.Actions)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local Goals = require(script.Parent.Goals)
 local LiveConfig = require(script.Parent.LiveConfig)
 local PlayerState = require(script.Parent.PlayerState)
 local Session = require(script.Parent.Session)
@@ -3861,8 +4404,9 @@ local function claimDaily(player: Player): (boolean, string?, any?)
 	if daily.lastDay >= today then
 		return false, "Come back tomorrow!"
 	end
-	-- Consecutive day continues the streak (wrapping after day 7), anything else restarts it.
-	daily.streak = if daily.lastDay == today - 1 then daily.streak % #Config.Daily + 1 else 1
+	-- No punitive streak loss: the next claim always continues where the player left off
+	-- (wrapping after day 7), however many days were missed.
+	daily.streak = daily.streak % #Config.Daily + 1
 	daily.lastDay = today
 	local reward = Config.Daily[daily.streak]
 	local coins = reward.factor * PlayerState.jumpValue(player) * LiveConfig.get("DailyRewardScale")
@@ -3900,7 +4444,7 @@ local function redeemCode(player: Player, raw: any): (boolean, string?, any?)
 		PlayerState.addCoins(player, coins, TimedReward, "Code_" .. code)
 	end
 	profile.data.megaLaunches += megaLaunches
-	Analytics.custom(player, "CodeRedeemed", 1, { code = code })
+	Analytics.custom(player, "CodeRedeemed", 1, "code=" .. code)
 	PlayerState.push(player)
 	return true, nil, { coins = coins, megaLaunches = megaLaunches }
 end
@@ -3928,6 +4472,58 @@ local function claimPlaytime(player: Player, index: any): (boolean, string?, any
 	Analytics.custom(player, "PlaytimeClaimed", index)
 	PlayerState.push(player)
 	return true, nil, { coins = coins }
+end
+
+local function claimQuest(player: Player, index: any): (boolean, string?, any?)
+	local profile = DataService.get(player)
+	if not profile or type(index) ~= "number" or index % 1 ~= 0 then
+		return false, "Bad request"
+	end
+	local data = profile.data
+	Goals.refresh(data, PlayerState.jumpValue(player))
+	local quest = data.quests.list[index]
+	if not quest then
+		return false, "Bad request"
+	end
+	if quest.claimed then
+		return false, "Already claimed"
+	end
+	if quest.progress < quest.target then
+		return false, "Not finished yet"
+	end
+	quest.claimed = true
+	local coins = math.floor(Config.QuestRewardFactor * PlayerState.jumpValue(player))
+	PlayerState.addCoins(player, coins, TimedReward, "Quest_" .. quest.id)
+	Analytics.custom(player, "QuestClaimed", index, "quest=" .. quest.id)
+	PlayerState.push(player)
+	return true, nil, { coins = coins }
+end
+
+local function claimWeekly(player: Player, index: any): (boolean, string?, any?)
+	local profile = DataService.get(player)
+	if not profile or type(index) ~= "number" or index % 1 ~= 0 then
+		return false, "Bad request"
+	end
+	local reward = Config.Weekly[index]
+	if not reward then
+		return false, "Bad request"
+	end
+	local data = profile.data
+	Goals.refresh(data, PlayerState.jumpValue(player))
+	local key = tostring(index)
+	if data.weekly.claimed[key] then
+		return false, "Already claimed"
+	end
+	if data.weekly.distance < Goals.weeklyTarget(data, index) then
+		return false, "Not finished yet"
+	end
+	data.weekly.claimed[key] = true
+	local coins = math.floor(reward.factor * PlayerState.jumpValue(player))
+	PlayerState.addCoins(player, coins, TimedReward, "Weekly_" .. key)
+	data.megaLaunches += reward.megaLaunches
+	Analytics.custom(player, "WeeklyClaimed", index)
+	PlayerState.push(player)
+	return true, nil, { coins = coins, megaLaunches = reward.megaLaunches }
 end
 
 -- Friend boost: true while at least one friend is in the same server.
@@ -3967,6 +4563,8 @@ function RewardsService.start()
 	Actions.register("ClaimDaily", 1, claimDaily)
 	Actions.register("RedeemCode", 1.5, redeemCode)
 	Actions.register("ClaimPlaytime", 0.5, claimPlaytime)
+	Actions.register("ClaimQuest", 0.5, claimQuest)
+	Actions.register("ClaimWeekly", 0.5, claimWeekly)
 
 	Players.PlayerRemoving:Connect(function(leaving)
 		-- Someone left: everyone else re-checks whether a friend is still here.
@@ -3984,7 +4582,7 @@ return RewardsService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">Session</string>
           <string name="Source"><![CDATA[--!strict
@@ -4001,6 +4599,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 export type SessionData = {
 	joinedAt: number, -- workspace:GetServerTimeNow() at join
+	controlAt: number, -- server time when the client UI became usable (0 = not yet)
 	passes: Types.PassFlags,
 	friendBoost: boolean,
 	playtimeClaimed: { [string]: boolean },
@@ -4024,6 +4623,7 @@ function Session.get(player: Player): SessionData
 	if not data then
 		data = {
 			joinedAt = workspace:GetServerTimeNow(),
+			controlAt = 0,
 			passes = { DoubleCoins = false, DoubleLaunch = false, VIP = false },
 			friendBoost = false,
 			playtimeClaimed = {},
@@ -4056,7 +4656,205 @@ return Session
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
+        <Properties>
+          <string name="Name">ShowcaseService</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	ShowcaseService: the things a player owns that everyone else in the server can see.
+
+	  * A personal record flag on the slope of the player's current mountain, at their best
+	    distance, with their name on it. Built by the server, so it replicates to everyone.
+	    It stays for as long as the player is in the server and moves when they beat it.
+	  * A title above the head (highest entry of Config.Titles the player has earned).
+
+	The sled paint and trail (also visible to others) are applied in Sled.create.
+	Everything here is cosmetic and optional: if it fails the jump loop is unaffected.
+]]
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local RampPath = require(ReplicatedStorage.Shared.RampPath)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local DataService = require(script.Parent.DataService)
+local PlayerState = require(script.Parent.PlayerState)
+
+local ShowcaseService = {}
+
+local FLAG_COLORS = {
+	Color3.fromRGB(255, 95, 95),
+	Color3.fromRGB(80, 170, 255),
+	Color3.fromRGB(120, 220, 110),
+	Color3.fromRGB(255, 170, 60),
+	Color3.fromRGB(200, 120, 255),
+	Color3.fromRGB(70, 220, 210),
+}
+
+local flagFolder: Instance = workspace
+-- Last values shown per player, so nothing is rebuilt unless it changed.
+local shown: { [Player]: { best: number, tier: number, title: number } } = {}
+
+local function flagLabel(parent: Instance, face: Enum.NormalId, text: string)
+	local gui = Instance.new("SurfaceGui")
+	gui.Face = face
+	gui.SizingMode = Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud = 14
+	gui.LightInfluence = 0
+	gui.MaxDistance = 600
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.new(1, 1, 1)
+	label.TextStrokeTransparency = 0.4
+	label.Text = text
+	label.Parent = gui
+	gui.Parent = parent
+end
+
+local function flagName(player: Player): string
+	return "PlayerFlag_" .. tostring(player.UserId)
+end
+
+local function removeFlag(player: Player)
+	local existing = flagFolder:FindFirstChild(flagName(player))
+	if existing then
+		existing:Destroy()
+	end
+end
+
+local function buildFlag(player: Player, best: number, tier: number)
+	removeFlag(player)
+	if best < 5 then
+		return
+	end
+	local distance = math.min(best, RampPath.slopeLength(tier) - 5)
+	-- Flags stand in a few rows along the right-hand edge so several players do not overlap.
+	local x = Config.World.SlopeWidth / 2 - 10 - (player.UserId % 5) * 7
+	local base = RampPath.slopePoint(tier, distance, x)
+	local color = FLAG_COLORS[player.UserId % #FLAG_COLORS + 1]
+
+	local model = Instance.new("Model")
+	model.Name = flagName(player)
+
+	local pole = Instance.new("Part")
+	pole.Name = "Pole"
+	pole.Anchored = true
+	pole.CanCollide = false
+	pole.CanQuery = false
+	pole.CanTouch = false
+	pole.CastShadow = false
+	pole.Size = Vector3.new(0.5, 13, 0.5)
+	pole.Material = Enum.Material.Metal
+	pole.Color = Color3.fromRGB(230, 230, 235)
+	pole.CFrame = CFrame.new(base + Vector3.new(0, 6.5, 0))
+	pole.Parent = model
+
+	local banner = Instance.new("Part")
+	banner.Name = "Banner"
+	banner.Anchored = true
+	banner.CanCollide = false
+	banner.CanQuery = false
+	banner.CanTouch = false
+	banner.CastShadow = false
+	banner.Size = Vector3.new(9, 4.5, 0.3)
+	banner.Material = Enum.Material.SmoothPlastic
+	banner.Color = color
+	banner.CFrame = CFrame.new(base + Vector3.new(4.7, 10.5, 0))
+	local text = player.DisplayName .. "\n" .. Format.distance(best)
+	flagLabel(banner, Enum.NormalId.Front, text)
+	flagLabel(banner, Enum.NormalId.Back, text)
+	banner.Parent = model
+
+	model.Parent = flagFolder
+end
+
+local function applyTitle(player: Player, titleIndex: number)
+	local character = player.Character
+	local head = character and character:FindFirstChild("Head")
+	if not head or not head:IsA("BasePart") then
+		return
+	end
+	local existing = head:FindFirstChild("TitleTag")
+	if existing then
+		existing:Destroy()
+	end
+	local title = Config.Titles[titleIndex]
+	if not title then
+		return
+	end
+	local gui = Instance.new("BillboardGui")
+	gui.Name = "TitleTag"
+	gui.Size = UDim2.fromScale(7, 1)
+	gui.StudsOffsetWorldSpace = Vector3.new(0, 3.1, 0)
+	gui.MaxDistance = 120
+	gui.LightInfluence = 0
+	local label = Instance.new("TextLabel")
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundTransparency = 1
+	label.Font = Enum.Font.FredokaOne
+	label.TextScaled = true
+	label.TextColor3 = Color3.fromRGB(255, 215, 90)
+	label.TextStrokeTransparency = 0.3
+	label.Text = title.name
+	label.Parent = gui
+	gui.Parent = head
+end
+
+local function update(player: Player, data: Types.ProfileData, force: boolean)
+	local tier = Formulas.mountainTier(data.rebirths)
+	local title = Formulas.titleIndex(data.best, data.rebirths)
+	local last = shown[player]
+	if force or not last or last.title ~= title then
+		applyTitle(player, title)
+	end
+	if not last or last.best ~= data.best or last.tier ~= tier then
+		buildFlag(player, data.best, tier)
+	end
+	shown[player] = { best = data.best, tier = tier, title = title }
+end
+
+function ShowcaseService.start(folder: Instance)
+	flagFolder = folder
+
+	-- Every profile change ends in PlayerState.push, so this keeps flag and title current.
+	table.insert(PlayerState.onPush, function(player: Player, data: Types.ProfileData)
+		local ok, err = pcall(update, player, data, false)
+		if not ok then
+			warn("[Showcase] update failed: " .. tostring(err))
+		end
+	end)
+
+	local function hook(player: Player)
+		player.CharacterAdded:Connect(function(character)
+			character:WaitForChild("Head", 10)
+			local profile = DataService.get(player)
+			if profile then
+				pcall(update, player, profile.data, true)
+			end
+		end)
+	end
+	Players.PlayerAdded:Connect(hook)
+	for _, player in Players:GetPlayers() do
+		hook(player)
+	end
+	Players.PlayerRemoving:Connect(function(player)
+		shown[player] = nil
+		removeFlag(player)
+	end)
+end
+
+return ShowcaseService
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">Sled</string>
           <string name="Source"><![CDATA[--!strict
@@ -4100,8 +4898,15 @@ local function piece(root: BasePart, size: Vector3, offset: CFrame, color: Color
 	return p
 end
 
-function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Model, BasePart)
+export type Style = { paint: string, trail: string }
+
+-- style.paint / style.trail are the player's saved customisation (Config.Paints / Trails);
+-- "default" keeps the sled's own colours.
+function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean, style: Style?): (Model, BasePart)
 	local info = Config.Sleds[sledId] or Config.Sleds.plank
+	local paint = if style then Config.Paints[style.paint] else nil
+	local trailStyle = if style then Config.Trails[style.trail] else nil
+	local bodyColor = if paint and paint.color then paint.color else info.color
 
 	local model = Instance.new("Model")
 	model.Name = "Sled"
@@ -4109,7 +4914,7 @@ function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Mode
 	local root = Instance.new("Part")
 	root.Name = "Root"
 	root.Size = Vector3.new(3.4, 0.5, 6.5)
-	root.Color = info.color
+	root.Color = bodyColor
 	root.Material = info.material
 	root.CFrame = cframe
 	root.CollisionGroup = "Sleds"
@@ -4120,14 +4925,14 @@ function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Mode
 	root.Parent = model
 	model.PrimaryPart = root
 
-	local dark = info.color:Lerp(Color3.new(0, 0, 0), 0.45)
+	local dark = bodyColor:Lerp(Color3.new(0, 0, 0), 0.45)
 	piece(root, Vector3.new(0.35, 0.45, 7), CFrame.new(-1.3, -0.4, 0), dark, Enum.Material.Metal)
 	piece(root, Vector3.new(0.35, 0.45, 7), CFrame.new(1.3, -0.4, 0), dark, Enum.Material.Metal)
 	piece(
 		root,
 		Vector3.new(3.4, 0.5, 1.4),
 		CFrame.new(0, 0.35, -3.6) * CFrame.Angles(math.rad(35), 0, 0),
-		info.color,
+		bodyColor,
 		info.material
 	)
 
@@ -4165,7 +4970,17 @@ function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Mode
 	trail.Lifetime = if megaLaunch then 1.2 else 0.6
 	trail.MinLength = 0.2
 	trail.LightEmission = 0.6
-	trail.Color = ColorSequence.new(info.trail)
+	local trailColors = if trailStyle then trailStyle.colors else nil
+	if trailColors and #trailColors >= 2 then
+		local keypoints = {}
+		for index, color in trailColors do
+			table.insert(keypoints, ColorSequenceKeypoint.new((index - 1) / (#trailColors - 1), color))
+		end
+		trail.Color = ColorSequence.new(keypoints)
+		trail.Lifetime += 0.3
+	else
+		trail.Color = ColorSequence.new(info.trail)
+	end
 	trail.Transparency = NumberSequence.new(0.2, 1)
 	trail.Parent = root
 
@@ -4190,7 +5005,7 @@ return Sled
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">WorldBuilder</string>
           <string name="Source"><![CDATA[--!strict
@@ -4782,13 +5597,13 @@ return WorldBuilder
       </Item>
     </Item>
   </Item>
-  <Item class="SoundService" referent="31">
+  <Item class="SoundService" referent="33">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="32">
+  <Item class="StarterPlayer" referent="34">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="AutoJumpEnabled">false</bool>
@@ -4796,15 +5611,15 @@ return WorldBuilder
       <float name="CameraMinZoomDistance">6</float>
       <float name="CharacterWalkSpeed">20</float>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="33">
+    <Item class="StarterPlayerScripts" referent="35">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="34">
+      <Item class="Folder" referent="36">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="35">
+        <Item class="ModuleScript" referent="37">
           <Properties>
             <string name="Name">Api</string>
             <string name="Source"><![CDATA[--!strict
@@ -4846,7 +5661,7 @@ return Api
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="36">
+        <Item class="ModuleScript" referent="38">
           <Properties>
             <string name="Name">ChatTags</string>
             <string name="Source"><![CDATA[--!strict
@@ -4890,7 +5705,7 @@ return ChatTags
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">JumpController</string>
             <string name="Source"><![CDATA[--!strict
@@ -4902,6 +5717,7 @@ return ChatTags
 	  along the mathematical ramp path (shared/RampPath) with speed = accel * t. At the lip we
 	  switch them off, apply the launch velocity and tell the server.
 	* Flight: light lean control (thumbstick / WASD / gamepad stick) nudges the ragdoll.
+	  Once unlocked (Config.AirBoost), one mid-air boost per flight: JumpController.useBoost().
 	* Camera: scripted chase camera, FOV grows with speed, FOV kick at launch, screen shake on
 	  hard impacts (respects the settings toggle), speed lines, live distance readout.
 	* Goal flags: local-only flags at the player's best and next goal distance.
@@ -5059,6 +5875,34 @@ local function onImpact(torso: BasePart, strength: number)
 	if puff and puff:IsA("ParticleEmitter") then
 		puff:Emit(math.clamp(math.floor(strength / 6), 6, 24))
 	end
+end
+
+-- The one mid-air boost of this flight. We own the ragdoll's physics, so the push is applied
+-- here; the server is told (it allows one per flight and widens its sanity limits).
+function JumpController.useBoost()
+	local p = payload
+	local character = player.Character
+	if not p or not State.boostReady or State.phase ~= "Flight" or not character then
+		return
+	end
+	if character:GetAttribute("Ragdolled") ~= true then
+		return -- the server has not switched us to flight yet
+	end
+	State.setBoost(false)
+	Api.fire("UseAirBoost")
+	local angle = math.rad(Config.AirBoost.AngleDeg)
+	local push = Vector3.new(0, math.sin(angle), math.cos(angle)) * Formulas.airBoostSpeed(p.launchSpeed)
+	for _, part in character:GetDescendants() do
+		-- Once per assembly: welded parts share their root's velocity.
+		if part:IsA("BasePart") and part.AssemblyRootPart == part then
+			part.AssemblyLinearVelocity += push
+		end
+	end
+	fovKick = math.max(fovKick, 14)
+	if State.setting("shake") then
+		shake = math.max(shake, 0.5)
+	end
+	SoundController.play("Sfx_Launch", 0.8, 1.25)
 end
 
 local function flightStep(dt: number)
@@ -5351,6 +6195,7 @@ function JumpController.start(overlay: ScreenGui)
 			return
 		end
 		payload = p
+		State.setBoost(p.airBoost == true)
 		orbit = 0
 		cameraPosition = nil
 		lastVelocity = nil
@@ -5368,6 +6213,7 @@ function JumpController.start(overlay: ScreenGui)
 		elseif phase == "Lobby" then
 			stopRail()
 			payload = nil
+			State.setBoost(false)
 			State.setPhase("Lobby")
 		end
 	end)
@@ -5377,6 +6223,7 @@ function JumpController.start(overlay: ScreenGui)
 			return
 		end
 		stopRail()
+		State.setBoost(false)
 		State.setPhase("Results")
 		local callback = JumpController.onResult
 		if callback then
@@ -5388,6 +6235,7 @@ function JumpController.start(overlay: ScreenGui)
 	player.CharacterAdded:Connect(function()
 		stopRail()
 		payload = nil
+		State.setBoost(false)
 		State.setPhase("Lobby")
 		restoreCamera()
 	end)
@@ -5406,7 +6254,7 @@ return JumpController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="38">
+        <Item class="LocalScript" referent="40">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -5453,6 +6301,8 @@ local function init()
 	local SoundController = require(script.Parent.SoundController)
 	local State = require(script.Parent.State)
 	local AdminPanel = require(script.Parent.UI.AdminPanel)
+	local GoalsPanel = require(script.Parent.UI.GoalsPanel)
+	local IndexPanel = require(script.Parent.UI.IndexPanel)
 	local Hud = require(script.Parent.UI.Hud)
 	local MiscPanels = require(script.Parent.UI.MiscPanels)
 	local Panels = require(script.Parent.UI.Panels)
@@ -5520,11 +6370,18 @@ local function init()
 	SoundController.start()
 	ChatTags.start()
 	Panels.init(screen)
-	Hud.init(screen, overlay, { onJump = requestJump, onOpen = openPanel, onInvite = invite })
+	Hud.init(screen, overlay, {
+		onJump = requestJump,
+		onOpen = openPanel,
+		onInvite = invite,
+		onBoost = JumpController.useBoost,
+	})
 	ShopPanel.build()
 	RebirthPanel.build()
 	RewardsPanel.build()
-	MiscPanels.build()
+	GoalsPanel.build()
+	IndexPanel.build()
+	MiscPanels.build({ onInvite = invite, onOpen = openPanel })
 	AdminPanel.build()
 	ResultsPopup.build(screen, {
 		onJumpAgain = requestJump,
@@ -5577,10 +6434,15 @@ local function init()
 		end
 	end)
 
-	-- Keyboard E and gamepad X trigger the one primary action (jump / jump again).
+	-- Keyboard E and gamepad X trigger the one primary action (jump / jump again; mid-air
+	-- they trigger the Air Boost once it is unlocked).
 	ContextActionService:BindAction("RSJ_Jump", function(_name: string, inputState: Enum.UserInputState)
 		if inputState == Enum.UserInputState.Begin then
-			requestJump()
+			if State.phase == "Flight" then
+				JumpController.useBoost()
+			else
+				requestJump()
+			end
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)
@@ -5611,7 +6473,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">Prices</string>
             <string name="Source"><![CDATA[--!strict
@@ -5667,7 +6529,7 @@ return Prices
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="40">
+        <Item class="ModuleScript" referent="42">
           <Properties>
             <string name="Name">Signal</string>
             <string name="Source"><![CDATA[--!strict
@@ -5701,7 +6563,7 @@ return Signal
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">SoundController</string>
             <string name="Source"><![CDATA[--!strict
@@ -5777,7 +6639,7 @@ return SoundController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">State</string>
             <string name="Source"><![CDATA[--!strict
@@ -5801,6 +6663,17 @@ local State = {
 	eventChanged = Signal.new() :: Signal.Signal<Types.LiveEvent?>,
 	leaderboardChanged = Signal.new() :: Signal.Signal<{ Types.LeaderboardEntry }>,
 }
+
+-- True while the one mid-air boost of the current flight is still available.
+State.boostReady = false
+State.boostChanged = Signal.new() :: Signal.Signal<boolean>
+
+function State.setBoost(ready: boolean)
+	if State.boostReady ~= ready then
+		State.boostReady = ready
+		State.boostChanged:fire(ready)
+	end
+end
 
 function State.set(data: Types.PublicState)
 	State.data = data
@@ -5848,11 +6721,13 @@ return State
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">Store</string>
             <string name="Source"><![CDATA[--!strict
--- Store: purchase prompts. Prompts are only ever shown between rounds and after onboarding
+-- Store: purchase prompts. A prompt is only ever opened by the player tapping a buy button;
+-- nothing in the game opens one on its own, so a dismissed prompt is never shown again unless
+-- the player asks for it. Buy buttons exist only between rounds and after onboarding
 -- (State.offersAllowed); items whose id is 0 can never be prompted.
 
 local MarketplaceService = game:GetService("MarketplaceService")
@@ -5901,11 +6776,11 @@ return Store
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="44">
+        <Item class="Folder" referent="46">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="45">
+          <Item class="ModuleScript" referent="47">
             <Properties>
               <string name="Name">AdminPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -6067,7 +6942,237 @@ return AdminPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="46">
+          <Item class="ModuleScript" referent="48">
+            <Properties>
+              <string name="Name">GoalsPanel</string>
+              <string name="Source"><![CDATA[--!strict
+--[[
+	GoalsPanel: the medium and long timescale goals in one place.
+	  * TODAY      three daily objectives (same set for everyone, new every UTC day)
+	  * THIS WEEK  the distance chest, three tiers
+	  * NEXT       the next jump milestone and, until it is unlocked, the Air Boost mechanic
+	Never opens by itself; the HUD button shows a red dot when something can be claimed.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+
+local Api = require(script.Parent.Parent.Api)
+local State = require(script.Parent.Parent.State)
+local Hud = require(script.Parent.Hud)
+local Kit = require(script.Parent.Kit)
+local Panels = require(script.Parent.Panels)
+local Theme = require(script.Parent.Theme)
+
+local C = Theme.Colors
+
+local GoalsPanel = {}
+
+type QuestRow = { frame: Frame, title: TextLabel, fill: Frame, count: TextLabel, button: TextButton }
+
+local questRows: { QuestRow } = {}
+local weeklyButtons: { TextButton } = {}
+local weeklyFill: Frame
+local weeklyLabel: TextLabel
+local nextLabel: TextLabel
+
+local function claim(action: string, index: number)
+	task.spawn(function()
+		local ok, message, extra = Api.request(action, index)
+		if ok then
+			local coins = if type(extra) == "table" and type(extra.coins) == "number" then extra.coins else 0
+			local text = "+" .. Format.short(coins) .. " coins"
+			if type(extra) == "table" and type(extra.megaLaunches) == "number" and extra.megaLaunches > 0 then
+				text ..= "  +" .. tostring(extra.megaLaunches) .. " Mega Launch"
+			end
+			Hud.toast(text, "good")
+			Hud.coinBurst(coins)
+		elseif message then
+			Hud.toast(message, "bad")
+		end
+	end)
+end
+
+local function questText(id: string, target: number): string
+	for _, def in Config.QuestPool do
+		if def.id == id then
+			return string.format(def.text, target)
+		end
+	end
+	return id
+end
+
+local function refresh()
+	local data = State.data
+	if not data then
+		return
+	end
+	for index, row in questRows do
+		local quest = data.quests[index]
+		row.frame.Visible = quest ~= nil
+		if quest then
+			local done = quest.progress >= quest.target
+			row.title.Text = questText(quest.id, quest.target)
+			row.fill.Size = UDim2.fromScale(math.clamp(quest.progress / math.max(quest.target, 1), 0, 1), 1)
+			row.count.Text = Format.short(math.floor(quest.progress)) .. " / " .. Format.short(quest.target)
+			if quest.claimed then
+				row.button.Text = "DONE"
+				Kit.setEnabled(row.button, false)
+			else
+				row.button.Text = "CLAIM"
+				Kit.setEnabled(row.button, done, C.Primary)
+			end
+		end
+	end
+
+	local scale = math.max(1, data.weekly.scale)
+	local top = Config.Weekly[#Config.Weekly].distance * scale
+	weeklyFill.Size = UDim2.fromScale(math.clamp(data.weekly.distance / top, 0, 1), 1)
+	weeklyLabel.Text = string.format("%s / %s", Format.distance(data.weekly.distance), Format.distance(top))
+	for index, button in weeklyButtons do
+		local target = Config.Weekly[index].distance * scale
+		if data.weekly.claimed[tostring(index)] then
+			button.Text = "DONE"
+			Kit.setEnabled(button, false)
+		elseif data.weekly.distance >= target then
+			button.Text = "CLAIM"
+			Kit.setEnabled(button, true, C.Primary)
+		else
+			button.Text = Format.distance(target)
+			Kit.setEnabled(button, false)
+		end
+	end
+
+	local parts = {}
+	local milestone = Formulas.nextMilestone(data.milestones)
+	if milestone then
+		table.insert(parts, string.format("Jump milestone: %d / %d jumps", data.jumps, milestone.jumps))
+	end
+	if not data.airBoost then
+		table.insert(parts, string.format("AIR BOOST unlocks at %d jumps", Config.AirBoost.UnlockJumps))
+	end
+	nextLabel.Text = if #parts > 0 then table.concat(parts, "     ") else "All milestones reached!"
+end
+
+function GoalsPanel.build()
+	local body = Panels.create("Goals", "GOALS")
+
+	Kit.label({
+		Size = UDim2.fromScale(1, 0.07),
+		Text = "TODAY",
+		TextColor3 = C.TextDim,
+		_maxText = 18,
+	}, body)
+	for index = 1, Config.QuestsPerDay do
+		local frame = Kit.frame({
+			Position = UDim2.fromScale(0, 0.08 + (index - 1) * 0.155),
+			Size = UDim2.fromScale(1, 0.14),
+			BackgroundColor3 = C.Card,
+			_corner = 0.2,
+		}, body)
+		local title = Kit.label({
+			Position = UDim2.fromScale(0.03, 0.08),
+			Size = UDim2.fromScale(0.66, 0.46),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			_maxText = 20,
+		}, frame)
+		local bar = Kit.frame({
+			Position = UDim2.fromScale(0.03, 0.62),
+			Size = UDim2.fromScale(0.46, 0.26),
+			BackgroundColor3 = C.CardDim,
+			ClipsDescendants = true,
+			_corner = Theme.Radius.Pill,
+		}, frame)
+		local fill = Kit.frame({
+			Size = UDim2.fromScale(0, 1),
+			BackgroundColor3 = C.Primary,
+			_corner = Theme.Radius.Pill,
+		}, bar)
+		local count = Kit.label({
+			Position = UDim2.fromScale(0.51, 0.58),
+			Size = UDim2.fromScale(0.2, 0.34),
+			Font = Theme.Fonts.Light,
+			TextColor3 = C.TextDim,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			_maxText = 15,
+		}, frame)
+		local button = Kit.button({
+			AnchorPoint = Vector2.new(1, 0.5),
+			Position = UDim2.fromScale(0.98, 0.5),
+			Size = UDim2.fromScale(0.24, 0.7),
+			BackgroundColor3 = C.Primary,
+			_maxText = 20,
+			_onClick = function()
+				claim("ClaimQuest", index)
+			end,
+		}, frame)
+		questRows[index] = { frame = frame, title = title, fill = fill, count = count, button = button }
+	end
+
+	Kit.label({
+		Position = UDim2.fromScale(0, 0.56),
+		Size = UDim2.fromScale(0.5, 0.07),
+		Text = "THIS WEEK: DISTANCE CHEST",
+		TextColor3 = C.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		_maxText = 18,
+	}, body)
+	weeklyLabel = Kit.label({
+		Position = UDim2.fromScale(0.5, 0.56),
+		Size = UDim2.fromScale(0.5, 0.07),
+		TextXAlignment = Enum.TextXAlignment.Right,
+		_maxText = 18,
+	}, body)
+	local weeklyBar = Kit.frame({
+		Position = UDim2.fromScale(0, 0.64),
+		Size = UDim2.fromScale(1, 0.045),
+		BackgroundColor3 = C.CardDim,
+		ClipsDescendants = true,
+		_corner = Theme.Radius.Pill,
+	}, body)
+	weeklyFill = Kit.frame({
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = C.Accent,
+		_corner = Theme.Radius.Pill,
+	}, weeklyBar)
+	for index in Config.Weekly do
+		weeklyButtons[index] = Kit.button({
+			Position = UDim2.fromScale((index - 1) * 0.34, 0.71),
+			Size = UDim2.fromScale(0.32, 0.14),
+			BackgroundColor3 = C.Primary,
+			_maxText = 20,
+			_onClick = function()
+				claim("ClaimWeekly", index)
+			end,
+		}, body)
+	end
+
+	nextLabel = Kit.label({
+		Position = UDim2.fromScale(0, 0.89),
+		Size = UDim2.fromScale(1, 0.09),
+		TextColor3 = C.Accent,
+		_maxText = 18,
+	}, body)
+
+	Panels.onOpen("Goals", function()
+		Api.fire("UiEvent", "GoalsOpened")
+		refresh()
+	end)
+	State.changed:connect(function()
+		if Panels.current() == "Goals" then
+			refresh()
+		end
+	end)
+end
+
+return GoalsPanel
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="49">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[--!strict
@@ -6075,10 +7180,11 @@ return AdminPanel
 	Hud: the always-on layer. Built from code, Scale-sized, mobile first.
 
 	Layout (nothing custom in the bottom corners, where the thumbstick and jump button live):
-	  top centre     coins / best / multiplier / mega pills, event banner, live distance
-	  left middle    Shop, Rebirth, Rewards, Invite
-	  right middle   Codes, Leaders, Settings, Admin
-	  bottom centre  the one big JUMP button
+	  top centre     coins / best / multiplier / mega pills, the "next upgrade" progress bar,
+	                 event banner, live distance
+	  left middle    Shop, Rebirth, Rewards, Goals
+	  right middle   Index, Leaders, Settings (also holds Codes and Invite), Admin
+	  bottom centre  the one big JUMP button; mid-air it is replaced by BOOST once unlocked
 
 	Progressive reveal: which of these exist on screen is decided by state.ui, which the
 	server derives from the saved onboarding stage. A brand new player sees ONLY the coin
@@ -6091,8 +7197,10 @@ local UserInputService = game:GetService("UserInputService")
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Types = require(ReplicatedStorage.Shared.Types)
 
+local Api = require(script.Parent.Parent.Api)
 local SoundController = require(script.Parent.Parent.SoundController)
 local State = require(script.Parent.Parent.State)
 local Kit = require(script.Parent.Kit)
@@ -6102,6 +7210,7 @@ export type Handlers = {
 	onJump: () -> (),
 	onOpen: (panel: string) -> (),
 	onInvite: () -> (),
+	onBoost: () -> (),
 }
 
 local Hud = {}
@@ -6134,6 +7243,12 @@ local rightColumn: Frame
 local toastHolder: Frame
 local sideButtons: { [string]: TextButton } = {}
 local rewardBadge: Frame
+local goalsBadge: Frame
+local progressBar: Frame
+local progressFill: Frame
+local progressLabel: TextLabel
+local boostButton: TextButton
+local objectiveReported = false
 
 local shownCoins = 0
 local jumpWasVisible = false
@@ -6234,11 +7349,39 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	multPill.Size = UDim2.fromScale(0.2, 1)
 	megaPill.Size = UDim2.fromScale(0.16, 1)
 
+	-- Next-upgrade progress bar (the "minutes" goal: always shows what is being saved for) ----
+	progressBar = Kit.frame({
+		Name = "NextUpgrade",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.122),
+		Size = UDim2.fromScale(0.34, 0.05),
+		BackgroundColor3 = C.Panel,
+		BackgroundTransparency = 0.15,
+		Visible = false,
+		ClipsDescendants = true,
+		_corner = Theme.Radius.Pill,
+		_stroke = C.PanelStroke,
+		_strokeWidth = 1.5,
+		_max = Vector2.new(360, 26),
+		_min = Vector2.new(0, 16),
+	}, screen)
+	progressFill = Kit.frame({
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = C.PrimaryDark,
+		_corner = Theme.Radius.Pill,
+	}, progressBar)
+	progressLabel = Kit.label({
+		Position = UDim2.fromScale(0.04, 0.08),
+		Size = UDim2.fromScale(0.92, 0.84),
+		ZIndex = 2,
+		_maxText = 16,
+	}, progressBar)
+
 	-- Event banner -------------------------------------------------------------------------
 	banner = Kit.frame({
 		Name = "EventBanner",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.125),
+		Position = UDim2.fromScale(0.5, 0.185),
 		Size = UDim2.fromScale(0.36, 0.065),
 		BackgroundColor3 = C.Accent,
 		Visible = false,
@@ -6287,10 +7430,8 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	sideButton(leftColumn, 1, "Shop", "Icon_Shop", "S", "SHOP", C.Blue, opener("Shop"))
 	sideButton(leftColumn, 2, "Rebirth", "Icon_Rebirth", "R", "REBIRTH", C.Purple, opener("Rebirth"))
 	local rewards = sideButton(leftColumn, 3, "Rewards", "Icon_Daily", "D", "REWARDS", C.Accent, opener("Rewards"))
-	sideButton(leftColumn, 4, "Invite", "Icon_Invite", "+", "INVITE", C.Primary, function()
-		handlers.onInvite()
-	end)
-	sideButton(rightColumn, 1, "Codes", "Icon_Codes", "#", "CODES", C.Card, opener("Codes"))
+	local goals = sideButton(leftColumn, 4, "Goals", "Icon_Goals", "G", "GOALS", C.Primary, opener("Goals"))
+	sideButton(rightColumn, 1, "Index", "Icon_Index", "?", "INDEX", C.Card, opener("Index"))
 	sideButton(rightColumn, 2, "Leaders", "Icon_Leaderboard", "1", "TOP", C.Card, opener("Leaders"))
 	sideButton(rightColumn, 3, "Settings", "Icon_Settings", "*", "SETTINGS", C.Card, opener("Settings"))
 	sideButton(rightColumn, 4, "Admin", "Icon_Admin", "A", "ADMIN", C.Danger, opener("Admin"))
@@ -6305,6 +7446,38 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 		_stroke = Color3.new(1, 1, 1),
 		_aspect = 1,
 	}, rewards)
+
+	goalsBadge = Kit.frame({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1.02, -0.02),
+		Size = UDim2.fromScale(0.3, 0.3),
+		BackgroundColor3 = C.Danger,
+		Visible = false,
+		_corner = Theme.Radius.Pill,
+		_stroke = Color3.new(1, 1, 1),
+		_aspect = 1,
+	}, goals)
+
+	-- BOOST (mid-air, once the mechanic is unlocked) -------------------------------------------
+	boostButton = Kit.button({
+		Name = "Boost",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.955),
+		Size = UDim2.fromScale(0.24, 0.16),
+		BackgroundColor3 = C.Accent,
+		Text = "BOOST",
+		TextColor3 = Color3.fromRGB(60, 40, 0),
+		Visible = false,
+		_aspect = 2.7,
+		_corner = Theme.Radius.Large,
+		_stroke = Color3.new(1, 1, 1),
+		_strokeWidth = 3,
+		_max = Vector2.new(300, 110),
+		_maxText = 50,
+		_onClick = function()
+			handlers.onBoost()
+		end,
+	}, screen)
 
 	-- JUMP -----------------------------------------------------------------------------------
 	jumpButton = Kit.button({
@@ -6398,6 +7571,9 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	State.eventChanged:connect(function()
 		Hud.refresh()
 	end)
+	State.boostChanged:connect(function()
+		Hud.refresh()
+	end)
 	UserInputService.LastInputTypeChanged:Connect(function()
 		Hud.refresh()
 	end)
@@ -6447,6 +7623,44 @@ local function rewardsReady(data: Types.PublicState): boolean
 	return false
 end
 
+local function goalsReady(data: Types.PublicState): boolean
+	for _, quest in data.quests do
+		if quest.progress >= quest.target and not quest.claimed then
+			return true
+		end
+	end
+	for index, tier in Config.Weekly do
+		local target = tier.distance * math.max(1, data.weekly.scale)
+		if data.weekly.distance >= target and not data.weekly.claimed[tostring(index)] then
+			return true
+		end
+	end
+	return false
+end
+
+-- What the player is currently saving for: the cheapest upgrade, or the rebirth once every
+-- upgrade is at its cap. There is always one of the two, so there is never an empty wall.
+local function refreshProgress(data: Types.PublicState, visible: boolean)
+	local id, cost = Formulas.cheapestUpgrade(data.upgrades, data.tier)
+	local title: string
+	if id then
+		title = Config.Upgrades[id].name
+	elseif Formulas.canRebirth(data.rebirths) then
+		title = "REBIRTH"
+		cost = Formulas.rebirthCost(data.rebirths)
+	else
+		progressBar.Visible = false
+		return
+	end
+	progressBar.Visible = visible
+	local alpha = math.clamp(data.coins / math.max(cost, 1), 0, 1)
+	progressFill.Size = UDim2.fromScale(alpha, 1)
+	progressFill.BackgroundColor3 = if alpha >= 1 then C.Primary else C.PrimaryDark
+	progressLabel.Text = if alpha >= 1
+		then title .. " READY!"
+		else string.format("%s  %s / %s", title, Format.short(data.coins), Format.short(cost))
+end
+
 function Hud.refresh()
 	local data = State.data
 	if not data then
@@ -6473,18 +7687,26 @@ function Hud.refresh()
 	sideButtons.Shop.Visible = ui.shop
 	sideButtons.Rebirth.Visible = ui.rebirth
 	sideButtons.Rewards.Visible = ui.extras
-	sideButtons.Invite.Visible = ui.extras
-	sideButtons.Codes.Visible = ui.extras
+	sideButtons.Goals.Visible = ui.extras
+	sideButtons.Index.Visible = ui.extras
 	sideButtons.Leaders.Visible = ui.extras
 	sideButtons.Settings.Visible = ui.extras
 	sideButtons.Admin.Visible = ui.extras and data.isAdmin
 	rewardBadge.Visible = ui.extras and rewardsReady(data)
+	goalsBadge.Visible = ui.extras and goalsReady(data)
+	-- The bar appears with the first landing (the "next goal" reveal), never before it.
+	refreshProgress(data, betweenRounds and data.jumps >= 1)
+	boostButton.Visible = phase == "Flight" and State.boostReady
 
 	jumpButton.Visible = inLobby
 	if inLobby and not jumpWasVisible then
 		Theme.pulse(jumpButton, 0.05) -- a press animation cancels the pulse; restart it
 	end
 	jumpWasVisible = inLobby
+	if inLobby and not objectiveReported then
+		objectiveReported = true
+		Api.fire("UiEvent", "ObjectiveVisible") -- funnel step 04
+	end
 	jumpArrow.Visible = inLobby and data.jumps == 0
 	local inputType = UserInputService:GetLastInputType()
 	local hint = ""
@@ -6628,7 +7850,234 @@ return Hud
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="50">
+            <Properties>
+              <string name="Name">IndexPanel</string>
+              <string name="Source"><![CDATA[--!strict
+--[[
+	IndexPanel: the collection. Everything that can be unlocked is listed from the start;
+	locked entries are dark silhouettes that say what unlocks them, so there is always a
+	visible "next thing".
+	  SLEDS, MOUNTAINS, DISTANCE BADGES, TITLES  - read-only
+	  SLED PAINT, SLED TRAIL                      - tap an unlocked tile to use it (other
+	                                                players see it on your sled)
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local Api = require(script.Parent.Parent.Api)
+local SoundController = require(script.Parent.Parent.SoundController)
+local State = require(script.Parent.Parent.State)
+local Hud = require(script.Parent.Hud)
+local Kit = require(script.Parent.Kit)
+local Panels = require(script.Parent.Panels)
+local Theme = require(script.Parent.Theme)
+
+local C = Theme.Colors
+local SILHOUETTE = Color3.fromRGB(28, 34, 54)
+
+local IndexPanel = {}
+
+type Tile = { button: TextButton, swatch: Frame, name: TextLabel, sub: TextLabel }
+-- Returns: unlocked, colour, name, sub text, selected
+type Describe = (data: Types.PublicState) -> (boolean, Color3, string, string, boolean)
+
+local tiles: { { tile: Tile, describe: Describe } } = {}
+local list: ScrollingFrame
+local order = 0
+
+local function requirement(unlock: Config.Unlock): string
+	if unlock.rebirths then
+		return "Rebirth " .. tostring(unlock.rebirths)
+	elseif unlock.best then
+		return Format.distance(unlock.best)
+	end
+	return ""
+end
+
+local function section(title: string): Frame
+	order += 1
+	Kit.label({
+		LayoutOrder = order,
+		Size = UDim2.fromScale(0.97, 1),
+		Text = title,
+		TextColor3 = C.TextDim,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		_aspectWidth = 22,
+		_maxText = 18,
+	}, list)
+	order += 1
+	local row = Kit.box({
+		LayoutOrder = order,
+		Size = UDim2.fromScale(0.97, 1),
+		_aspectWidth = 6.2,
+	}, list)
+	Kit.list(row, Enum.FillDirection.Horizontal, UDim.new(0.012, 0), {
+		HorizontalAlignment = Enum.HorizontalAlignment.Left,
+	})
+	return row
+end
+
+local function addTile(row: Frame, index: number, describe: Describe, onClick: (() -> ())?)
+	local button = Kit.button({
+		LayoutOrder = index,
+		Size = UDim2.fromScale(0.131, 1),
+		BackgroundColor3 = C.Card,
+		Text = "",
+		AutoButtonColor = onClick ~= nil,
+		Selectable = onClick ~= nil,
+		_corner = 0.14,
+		_onClick = onClick,
+	}, row)
+	local swatch = Kit.frame({
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.08),
+		Size = UDim2.fromScale(0.5, 0.42),
+		BackgroundColor3 = SILHOUETTE,
+		_corner = 0.3,
+		_aspect = 1,
+	}, button)
+	local name = Kit.label({
+		Position = UDim2.fromScale(0.04, 0.54),
+		Size = UDim2.fromScale(0.92, 0.22),
+		_maxText = 14,
+	}, button)
+	local sub = Kit.label({
+		Position = UDim2.fromScale(0.04, 0.77),
+		Size = UDim2.fromScale(0.92, 0.18),
+		Font = Theme.Fonts.Light,
+		TextColor3 = C.TextDim,
+		_maxText = 12,
+	}, button)
+	table.insert(tiles, { tile = { button = button, swatch = swatch, name = name, sub = sub }, describe = describe })
+end
+
+local function refresh()
+	local data = State.data
+	if not data then
+		return
+	end
+	for _, entry in tiles do
+		local unlocked, color, name, sub, selected = entry.describe(data)
+		local tile = entry.tile
+		tile.swatch.BackgroundColor3 = if unlocked then color else SILHOUETTE
+		tile.name.Text = if unlocked then name else "???"
+		tile.name.TextTransparency = if unlocked then 0 else 0.3
+		tile.sub.Text = sub
+		tile.button.BackgroundColor3 = if selected then C.PrimaryDark elseif unlocked then C.Card else C.CardDim
+	end
+end
+
+local function setStyle(kind: string, id: string)
+	task.spawn(function()
+		local ok, message = Api.request("SetStyle", kind, id)
+		if ok then
+			SoundController.play("Sfx_Click", 0.6)
+		elseif message then
+			Hud.toast(message, "bad")
+		end
+	end)
+end
+
+function IndexPanel.build()
+	local body = Panels.create("Index", "COLLECTION")
+	list = Kit.scroll({ Size = UDim2.fromScale(1, 1) }, body)
+	Kit.list(list, Enum.FillDirection.Vertical, UDim.new(0, 6), {
+		VerticalAlignment = Enum.VerticalAlignment.Top,
+	})
+
+	local sleds = section("SLEDS")
+	for index, id in Config.SledOrder do
+		local sled = Config.Sleds[id]
+		addTile(sleds, index, function(data)
+			local owned = if sled.vipOnly then data.passes.VIP else data.sleds[id] == true
+			local sub = if owned
+				then (if data.equippedSled == id then "in use" else "owned")
+				elseif sled.vipOnly then "VIP"
+				else Format.short(sled.cost) .. " coins"
+			return owned, sled.color, sled.name, sub, data.equippedSled == id
+		end, nil)
+	end
+
+	local mountains = section("MOUNTAINS")
+	for index, mountain in Config.Mountains do
+		addTile(mountains, index, function(data)
+			local unlocked = data.tier >= index
+			local sub = if unlocked then Format.distance(mountain.slopeLength) else "Rebirth " .. tostring(index - 1)
+			return unlocked, mountain.accent, mountain.name, sub, data.tier == index
+		end, nil)
+	end
+
+	local badges = section("DISTANCE BADGES")
+	for index, distance in Config.Badges do
+		addTile(badges, index, function(data)
+			local unlocked = data.best >= distance
+			return unlocked,
+				C.Accent,
+				Format.distance(distance),
+				if unlocked then "earned" else "land " .. Format.distance(distance),
+				false
+		end, nil)
+	end
+
+	local titles = section("TITLES (shown above your head)")
+	for index, title in Config.Titles do
+		addTile(titles, index, function(data)
+			local unlocked = Formulas.unlocked(title.unlock, data.best, data.rebirths)
+			local current = Formulas.titleIndex(data.best, data.rebirths) == index
+			local sub = if current then "shown" elseif unlocked then "earned" else requirement(title.unlock)
+			return unlocked, C.Purple, title.name, sub, current
+		end, nil)
+	end
+
+	local paints = section("SLED PAINT (tap to use)")
+	for index, id in Config.PaintOrder do
+		local paint = Config.Paints[id]
+		addTile(paints, index, function(data)
+			local unlocked = Formulas.unlocked(paint.unlock, data.best, data.rebirths)
+			local selected = data.style.paint == id
+			local sub = if selected then "in use" elseif unlocked then "tap to use" else requirement(paint.unlock)
+			return unlocked, paint.color or C.Blue, paint.name, sub, selected
+		end, function()
+			setStyle("paint", id)
+		end)
+	end
+
+	local trails = section("SLED TRAIL (tap to use)")
+	for index, id in Config.TrailOrder do
+		local trail = Config.Trails[id]
+		addTile(trails, index, function(data)
+			local unlocked = Formulas.unlocked(trail.unlock, data.best, data.rebirths)
+			local selected = data.style.trail == id
+			local sub = if selected then "in use" elseif unlocked then "tap to use" else requirement(trail.unlock)
+			local color = if trail.colors then trail.colors[#trail.colors] else C.Blue
+			return unlocked, color, trail.name, sub, selected
+		end, function()
+			setStyle("trail", id)
+		end)
+	end
+
+	Panels.onOpen("Index", function()
+		Api.fire("UiEvent", "IndexOpened")
+		refresh()
+	end)
+	State.changed:connect(function()
+		if Panels.current() == "Index" then
+			refresh()
+		end
+	end)
+end
+
+return IndexPanel
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="51">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[--!strict
@@ -6910,11 +8359,12 @@ return Kit
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="52">
             <Properties>
               <string name="Name">MiscPanels</string>
               <string name="Source"><![CDATA[--!strict
--- MiscPanels: the three small panels (Codes, Settings, Leaders).
+-- MiscPanels: the three small panels (Codes, Settings, Leaders). Codes and Invite are
+-- reached from the Settings panel so the HUD keeps only four buttons per side.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -6928,6 +8378,8 @@ local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
 
 local C = Theme.Colors
+
+export type Handlers = { onInvite: () -> (), onOpen: (panel: string) -> () }
 
 local MiscPanels = {}
 
@@ -6999,16 +8451,16 @@ local function buildCodes()
 	end)
 end
 
-local function buildSettings()
-	local body = Panels.create("Settings", "SETTINGS", UDim2.fromScale(0.5, 0.62), Vector2.new(480, 380))
+local function buildSettings(handlers: Handlers)
+	local body = Panels.create("Settings", "SETTINGS", UDim2.fromScale(0.5, 0.7), Vector2.new(480, 430))
 	local toggles: { [string]: TextButton } = {}
 	local rows = { { "music", "Music" }, { "sfx", "Sound effects" }, { "shake", "Screen shake" } }
 	for index, row in rows do
 		local key, title = row[1], row[2]
-		local y = 0.04 + (index - 1) * 0.31
+		local y = 0.02 + (index - 1) * 0.235
 		local frame = Kit.frame({
 			Position = UDim2.fromScale(0.04, y),
-			Size = UDim2.fromScale(0.92, 0.26),
+			Size = UDim2.fromScale(0.92, 0.2),
 			BackgroundColor3 = C.Card,
 			_corner = 0.2,
 		}, body)
@@ -7030,6 +8482,27 @@ local function buildSettings()
 			end,
 		}, frame)
 	end
+	Kit.button({
+		Position = UDim2.fromScale(0.04, 0.75),
+		Size = UDim2.fromScale(0.44, 0.22),
+		BackgroundColor3 = C.Blue,
+		Text = "ENTER CODE",
+		_maxText = 22,
+		_onClick = function()
+			handlers.onOpen("Codes")
+		end,
+	}, body)
+	Kit.button({
+		Position = UDim2.fromScale(0.52, 0.75),
+		Size = UDim2.fromScale(0.44, 0.22),
+		BackgroundColor3 = C.Primary,
+		Text = "INVITE FRIENDS",
+		_maxText = 22,
+		_onClick = function()
+			Panels.close()
+			handlers.onInvite()
+		end,
+	}, body)
 	local function refresh()
 		for key, button in toggles do
 			local on = State.setting(key)
@@ -7104,9 +8577,9 @@ local function buildLeaders()
 	end)
 end
 
-function MiscPanels.build()
+function MiscPanels.build(handlers: Handlers)
 	buildCodes()
-	buildSettings()
+	buildSettings(handlers)
 	buildLeaders()
 end
 
@@ -7114,7 +8587,7 @@ return MiscPanels
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="49">
+          <Item class="ModuleScript" referent="53">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[--!strict
@@ -7266,7 +8739,7 @@ return Panels
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="54">
             <Properties>
               <string name="Name">RebirthPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -7418,7 +8891,7 @@ return RebirthPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="55">
             <Properties>
               <string name="Name">ResultsPopup</string>
               <string name="Source"><![CDATA[--!strict
@@ -7428,7 +8901,7 @@ return RebirthPanel
 	Reveal order (one thing at a time):
 	  0.0 s  distance counts up, coins fly to the counter, NEW BEST confetti when earned
 	  2.5 s  the next goal (the target flag just beyond the landing) and the next upgrade
-	  5.0 s  the one-time first landing gift
+	  5.0 s  the one-time first landing gift, or a jump milestone / newly unlocked mechanic
 	"JUMP AGAIN" is the single primary button and is available immediately.
 ]]
 
@@ -7458,6 +8931,7 @@ local coinsLabel: TextLabel
 local goalRow: Frame
 local goalLabel: TextLabel
 local giftRow: Frame
+local giftLabel: TextLabel
 local shopButton: TextButton
 local lobbyButton: TextButton
 local showToken = 0
@@ -7466,7 +8940,7 @@ function ResultsPopup.build(screen: ScreenGui, handlers: Handlers)
 	root = Kit.panel({
 		Name = "Results",
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.535), -- leaves the next-upgrade bar visible above
 		Size = UDim2.fromScale(0.5, 0.7),
 		Visible = false,
 		ZIndex = 10,
@@ -7515,14 +8989,9 @@ function ResultsPopup.build(screen: ScreenGui, handlers: Handlers)
 		_stroke = Color3.new(1, 1, 1),
 		_strokeWidth = 1.5,
 	}, root)
-	Kit.label({
+	giftLabel = Kit.label({
 		Position = UDim2.fromScale(0.04, 0.12),
 		Size = UDim2.fromScale(0.92, 0.76),
-		Text = string.format(
-			"FREE GIFT: Ramp Height +%d and %d coins",
-			Config.Onboarding.GiftRampLevels,
-			Config.Onboarding.GiftCoins
-		),
 		_maxText = 20,
 	}, giftRow)
 
@@ -7649,15 +9118,38 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 		Theme.popIn(goalRow)
 	end)
 
-	-- One-time gift.
+	-- Bonus row: the one-time gift, a jump milestone, or a newly unlocked mechanic.
+	local bonuses: { { text: string, coins: number } } = {}
 	if result.gift then
-		task.delay(5, function()
+		table.insert(bonuses, {
+			text = string.format(
+				"FREE GIFT: Ramp Height +%d and %d coins",
+				Config.Onboarding.GiftRampLevels,
+				Config.Onboarding.GiftCoins
+			),
+			coins = Config.Onboarding.GiftCoins,
+		})
+	end
+	if result.airBoostUnlocked then
+		table.insert(bonuses, { text = "NEW: AIR BOOST! Tap BOOST while flying", coins = 0 })
+	end
+	local milestone = result.milestone
+	if milestone then
+		local text = string.format("%d JUMPS! +%s coins", milestone.jumps, Format.short(milestone.coins))
+		if milestone.megaLaunches > 0 then
+			text ..= string.format(" +%d Mega Launch", milestone.megaLaunches)
+		end
+		table.insert(bonuses, { text = text, coins = milestone.coins })
+	end
+	for index, bonus in bonuses do
+		task.delay(if result.gift then 5 else 3.5 + (index - 1) * 2.5, function()
 			if showToken ~= token then
 				return
 			end
+			giftLabel.Text = bonus.text
 			Theme.popIn(giftRow)
 			SoundController.play("Sfx_Upgrade", 0.7)
-			Hud.coinBurst(Config.Onboarding.GiftCoins)
+			Hud.coinBurst(bonus.coins)
 		end)
 	end
 end
@@ -7666,11 +9158,12 @@ return ResultsPopup
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="52">
+          <Item class="ModuleScript" referent="56">
             <Properties>
               <string name="Name">RewardsPanel</string>
               <string name="Source"><![CDATA[--!strict
--- RewardsPanel: 7-day streak and session playtime milestones. Never opens by itself.
+-- RewardsPanel: 7-day streak (all seven days previewed; a missed day pauses the streak, it
+-- never resets) and session playtime gifts. Never opens by itself.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -7733,7 +9226,9 @@ local function refresh()
 			elseif index == nextDay and data.daily.canClaim then C.Accent
 			else C.Card
 	end
-	streakLabel.Text = if data.daily.canClaim then "Day " .. tostring(nextDay) .. " is ready" else "Come back tomorrow"
+	streakLabel.Text = if data.daily.canClaim
+		then "Day " .. tostring(nextDay) .. " is ready"
+		else "Next: day " .. tostring(nextDay) .. ". Your streak never resets."
 	Kit.setEnabled(claimButton, data.daily.canClaim, C.Primary)
 
 	local elapsed = workspace:GetServerTimeNow() - data.playtime.joinedAt
@@ -7866,7 +9361,7 @@ return RewardsPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="53">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">ShopPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -8168,7 +9663,7 @@ return ShopPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="54">
+          <Item class="ModuleScript" referent="58">
             <Properties>
               <string name="Name">Theme</string>
               <string name="Source"><![CDATA[--!strict
@@ -8261,13 +9756,13 @@ return Theme
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="55">
+  <Item class="TextChatService" referent="59">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="56">
+  <Item class="Workspace" referent="60">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-600</float>
