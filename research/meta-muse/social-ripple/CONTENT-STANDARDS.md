@@ -207,6 +207,19 @@ The user posted the AoT Shorts and found the characters "don't really look ident
   4. **The next block's background starts at about Y − 1195 to Y − 1300, not Y − 1400.** A taller background shows as a strip along the bottom of the block above it, including on frame 0 and the cover (found on sh38's first render and on sh40's frame check, fixed).
   5. **A tint that stays on is off again before the loop cut.** A full-scene colour wash (sh38's dawn) left on to the end shows at the cut as a coloured strip that frame 0 does not have.
   6. **Kimono characters sit with the seated pose, not the kneel pose** (the kneel pose reads as falling over on a long kimono).
+  **Results log (2026-12-14, YouTube Studio's own summary, pasted by the owner; about 19 hours after posting).** Set 6 went up on 13 Dec within about 35 minutes of each other. Not recorded: whether the uploaded files were our renders or the re-drawn versions made by a second assistant the same day, the upload hour, and whether the pinned comments were posted.
+
+  | Short | Hook | Views | Engaged views | Stayed to watch | Avg viewed |
+  |---|---|---|---|---|---|
+  | sh39 (Uzui) | "You're nothing special." | 1,592 | 810 | 59.78% | 0:18 (70.7%) |
+  | sh38 (Gyomei) | "You can't trust anyone." | 1,158 | 596 | 56.51% | 0:17 (56.2%) |
+  | sh40 (Rengoku's father) | "You never made them proud." | 1,249 | 560 | 46.58% | 0:16 (62.5%) |
+
+  - 0 comments and 2 shares across the three. Channel, 16 Nov – 13 Dec: 76,090 views (37,134 engaged), 242.9 watch hours, +49 subscribers (50 total), 57.36% stayed to watch, 21,235 unique viewers (20,400 new, 593 returning). Studio notes that from 16 Nov a Shorts view counts each start or replay, so view counts before and after that date are not comparable.
+  - All three sit below sh32 (69.38% / 84.91%) and sh21 (71.29% / 80.62%). The second hook did not lift these three above set 4's best; set 5's numbers and the retention graphs at 0:06 are still needed before it is kept or dropped.
+  - Average view duration is 0:16–0:18 on all three whatever the length (0:26, 0:26, 0:31); sh32 held about 0:25 of 0:29. Lead: viewers leave during or right after the study (it runs from about 0:10–0:12 to about 0:18–0:20 in set 6). Needs the retention graphs to confirm.
+  - "You never made them proud." had the weakest opening (46.58%). It is the only hook of the three about other people's verdict ("them") instead of the viewer's own trait, which matches the earlier lead (rule 3 from sh32). The upload kit recommended posting it first as the widest pain; that call was wrong.
+  - Fifth batch in a row posted together, so spacing is still untested.
 - **Improve forward, don't redo.** Lessons from each upload go into the next piece. Published or delivered content is not re-cut, re-rendered or re-issued unless the channel owner asks for that specific piece (owner's instruction, 2026-11-28).
 
 ## 8. Truth and care (guardrails)
