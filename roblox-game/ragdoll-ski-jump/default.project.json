@@ -1,0 +1,64 @@
+{
+  "name": "RagdollSkiJump",
+  "tree": {
+    "$className": "DataModel",
+    "ReplicatedStorage": {
+      "Shared": {
+        "$path": "src/shared"
+      }
+    },
+    "ServerScriptService": {
+      "Server": {
+        "$path": "src/server"
+      }
+    },
+    "StarterPlayer": {
+      "$properties": {
+        "CameraMaxZoomDistance": 45,
+        "CameraMinZoomDistance": 6,
+        "CharacterWalkSpeed": 20,
+        "AutoJumpEnabled": false
+      },
+      "StarterPlayerScripts": {
+        "Client": {
+          "$path": "src/client"
+        }
+      }
+    },
+    "Workspace": {
+      "$properties": {
+        "Gravity": 100,
+        "FallenPartsDestroyHeight": -600,
+        "StreamingEnabled": false
+      }
+    },
+    "Players": {
+      "$properties": {
+        "CharacterAutoLoads": true,
+        "RespawnTime": 1
+      }
+    },
+    "Lighting": {
+      "$properties": {
+        "Brightness": 2.4,
+        "ClockTime": 14.2,
+        "GeographicLatitude": 38,
+        "GlobalShadows": true,
+        "Ambient": [0.55, 0.6, 0.7],
+        "OutdoorAmbient": [0.6, 0.66, 0.78],
+        "EnvironmentDiffuseScale": 0.6,
+        "EnvironmentSpecularScale": 0.4
+      }
+    },
+    "SoundService": {
+      "$properties": {
+        "RespectFilteringEnabled": true
+      }
+    },
+    "TextChatService": {
+      "$properties": {
+        "ChatVersion": "TextChatService"
+      }
+    }
+  }
+}

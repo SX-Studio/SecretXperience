@@ -1,0 +1,369 @@
+--!strict
+--[[
+	Config: every gameplay, economy, retention and monetization number lives here.
+
+	TUNING TABLE (output of the offline simulation used to pick the numbers below)
+	----------------------------------------------------------------------------
+	Model: launch energy v^2 = 2 * accel(wax) * runLength(ramp) * power(launch).
+	       flight = ballistic range onto the 14 degree landing slope (Formulas.flightDistance).
+	       total distance ~= flight * (2.0 + 0.03 * bounceLevel)   <-- ASSUMPTION: tumbling and
+	       sliding roughly doubles the flight distance. Measure this in the first playtest
+	       and, if the real ratio is different, scale Coins.PerStud by (2.0 / measuredRatio).
+	       Player always buys the cheapest available upgrade; ~4 s of menu time per jump.
+
+	First jump: launch 74 studs/s, ~85 studs of flight, ~165 studs total => ~165 coins.
+	First upgrades cost 40 / 50 / 65 coins, so the first upgrade is affordable after ONE jump.
+
+	Rebirth  Cost         Coin mult  Jumps  Minutes  Top speed  Level cap  Top distance (model)
+	0 -> 1        60,000    x1.0     ~111    ~36     300 st/s      20        ~2,300
+	1 -> 2       300,000    x2.5     ~107    ~39     371 st/s      25        ~3,600
+	2 -> 3     1,500,000    x6.25    ~113    ~48     446 st/s      30        ~5,300
+	3 -> 4     7,500,000    x15.6    ~130    ~62     526 st/s      35        ~7,500
+	4 -> 5    37,500,000    x39      ~160    ~87     611 st/s      40       ~10,300
+	5 -> 6   187,500,000    x97.6    ~209   ~126     699 st/s      45       ~13,800
+
+	Upgrade cost = floor(baseCost * growth ^ level). Growth 1.30 for the three launch
+	upgrades and 1.50 for Bounce. Raising growth to 1.33 moves the first rebirth to ~48 min,
+	lowering it to 1.27 moves it to ~27 min.
+]]
+
+local Config = {}
+
+Config.DATA_VERSION = 1
+Config.GAME_NAME = "Ragdoll Ski Jump"
+-- Distances are shown to players in "m"; 1 m is simply 1 stud.
+Config.DISTANCE_UNIT = "m"
+
+---------------------------------------------------------------------------------------------
+-- Physics (shared by the ramp builder, the client rail and the server sanity checks)
+---------------------------------------------------------------------------------------------
+Config.Physics = {
+	Gravity = 100, -- MUST match Workspace.Gravity in default.project.json
+	LaunchAngleDeg = 20, -- angle of the lip above horizontal
+	RampAngleDeg = 35, -- steepness of the in-run
+	SlopeAngleDeg = 14, -- landing slope; keep tan(angle) well below the friction values
+	KickerRadius = 80, -- radius of the curved transition before the lip
+	LipDrop = 20, -- height of the lip above the top of the landing slope
+
+	BaseRunLength = 150, -- studs of in-run at Ramp Height level 0
+	RunPerLevel = 12, -- extra studs of in-run per Ramp Height level
+	BaseAccel = 18.5, -- studs/s^2 on the in-run at Wax level 0
+	WaxPerLevel = 0.075, -- +7.5% acceleration per Wax level
+	PowerPerLevel = 0.075, -- +7.5% launch energy per Launch Power level
+	PassLaunchPower = 2, -- "2x Launch Power" pass multiplies launch ENERGY (about 2x flight)
+	MegaLaunchPower = 1.5, -- single-use booster, also an energy multiplier
+
+	BaseElasticity = 0.15,
+	ElasticityPerLevel = 0.03,
+	RagdollFriction = 0.7,
+	SlopeFriction = 0.7,
+
+	LeanSteerAccel = 30, -- studs/s^2 sideways while leaning
+	LeanForwardAccel = 10, -- studs/s^2 forward tuck
+	LeanMinSpeed = 15, -- lean is ignored below this speed so a ragdoll can come to rest
+
+	RestSpeed = 4, -- below this speed (studs/s) the ragdoll counts as resting
+	RestTime = 1.2, -- seconds it must stay below RestSpeed
+	MaxFlightTime = 35, -- hard timeout for flight + tumble
+	InRunGraceTime = 8, -- extra seconds the server waits for a client to finish the in-run
+	ResultsAutoReturn = 25, -- seconds before an idle results screen returns to the lobby
+	JumpCooldown = 1.0,
+
+	SledClearance = 0.75, -- how far the sled centre rides above the ramp surface
+}
+
+---------------------------------------------------------------------------------------------
+-- World layout. One mountain per rebirth tier, side by side on the X axis. +Z is downhill.
+---------------------------------------------------------------------------------------------
+Config.World = {
+	LaneSpacing = 320,
+	SlopeWidth = 170,
+	SlopeThickness = 24,
+	SlopeBack = 20, -- how far the landing slope extends behind the lip
+	OutrunLength = 260,
+	BaseY = 40, -- height of the flat outrun at the bottom of every mountain
+	RampWidth = 38,
+	LobbySize = 120,
+}
+
+export type Mountain = {
+	name: string,
+	slopeLength: number, -- horizontal studs of landing slope (also the maximum distance)
+	levelCap: number, -- cap for Ramp Height / Wax / Launch Power on this tier
+	bounceCap: number,
+	accent: Color3,
+}
+
+-- Tier = min(rebirths + 1, #Mountains).
+Config.Mountains = {
+	{ name = "Bunny Bump", slopeLength = 2600, levelCap = 20, bounceCap = 10, accent = Color3.fromRGB(86, 204, 242) },
+	{
+		name = "Frostbite Ridge",
+		slopeLength = 3900,
+		levelCap = 25,
+		bounceCap = 12,
+		accent = Color3.fromRGB(111, 207, 151),
+	},
+	{ name = "Mount Wobble", slopeLength = 5600, levelCap = 30, bounceCap = 14, accent = Color3.fromRGB(242, 201, 76) },
+	{
+		name = "Avalanche Alley",
+		slopeLength = 7800,
+		levelCap = 35,
+		bounceCap = 16,
+		accent = Color3.fromRGB(242, 153, 74),
+	},
+	{
+		name = "Skyshatter Peak",
+		slopeLength = 10500,
+		levelCap = 40,
+		bounceCap = 18,
+		accent = Color3.fromRGB(235, 87, 87),
+	},
+	{ name = "The Moonshot", slopeLength = 13800, levelCap = 45, bounceCap = 20, accent = Color3.fromRGB(187, 107, 217) },
+} :: { Mountain }
+
+---------------------------------------------------------------------------------------------
+-- Upgrades
+---------------------------------------------------------------------------------------------
+export type UpgradeId = "ramp" | "wax" | "power" | "bounce"
+export type Upgrade = { name: string, desc: string, baseCost: number, growth: number, glyph: string }
+
+Config.UpgradeOrder = { "ramp", "wax", "power", "bounce" } :: { UpgradeId }
+Config.Upgrades = {
+	ramp = { name = "Ramp Height", desc = "Start higher up the ramp.", baseCost = 40, growth = 1.30, glyph = "RH" },
+	wax = { name = "Wax", desc = "Faster acceleration down the ramp.", baseCost = 50, growth = 1.30, glyph = "WX" },
+	power = { name = "Launch Power", desc = "A bigger kick off the lip.", baseCost = 65, growth = 1.30, glyph = "LP" },
+	bounce = { name = "Bounce", desc = "A springier ragdoll keeps tumbling.", baseCost = 150, growth = 1.50, glyph = "BO" },
+} :: { [string]: Upgrade }
+
+---------------------------------------------------------------------------------------------
+-- Sleds. Kept through rebirths. coinBonus is additive (0.10 = +10% coins).
+---------------------------------------------------------------------------------------------
+export type Sled = {
+	name: string,
+	cost: number,
+	coinBonus: number,
+	color: Color3,
+	trail: Color3,
+	material: Enum.Material,
+	vipOnly: boolean?,
+}
+
+Config.SledOrder = { "plank", "pine", "frost", "ember", "aurora", "starfall", "royal" }
+Config.Sleds = {
+	plank = {
+		name = "Barn Plank",
+		cost = 0,
+		coinBonus = 0,
+		color = Color3.fromRGB(161, 116, 73),
+		trail = Color3.fromRGB(255, 255, 255),
+		material = Enum.Material.Wood,
+	},
+	pine = {
+		name = "Pine Runner",
+		cost = 750,
+		coinBonus = 0.05,
+		color = Color3.fromRGB(60, 140, 80),
+		trail = Color3.fromRGB(170, 255, 190),
+		material = Enum.Material.WoodPlanks,
+	},
+	frost = {
+		name = "Frost Dart",
+		cost = 12000,
+		coinBonus = 0.10,
+		color = Color3.fromRGB(120, 200, 255),
+		trail = Color3.fromRGB(120, 220, 255),
+		material = Enum.Material.Ice,
+	},
+	ember = {
+		name = "Ember Glider",
+		cost = 250000,
+		coinBonus = 0.20,
+		color = Color3.fromRGB(255, 110, 60),
+		trail = Color3.fromRGB(255, 170, 60),
+		material = Enum.Material.Metal,
+	},
+	aurora = {
+		name = "Aurora Skimmer",
+		cost = 6000000,
+		coinBonus = 0.35,
+		color = Color3.fromRGB(140, 255, 200),
+		trail = Color3.fromRGB(190, 130, 255),
+		material = Enum.Material.Neon,
+	},
+	starfall = {
+		name = "Starfall",
+		cost = 150000000,
+		coinBonus = 0.50,
+		color = Color3.fromRGB(255, 240, 150),
+		trail = Color3.fromRGB(255, 255, 210),
+		material = Enum.Material.Neon,
+	},
+	royal = {
+		name = "Royal Comet (VIP)",
+		cost = 0,
+		coinBonus = 0.25,
+		color = Color3.fromRGB(255, 205, 60),
+		trail = Color3.fromRGB(255, 120, 220),
+		material = Enum.Material.Foil,
+		vipOnly = true,
+	},
+} :: { [string]: Sled }
+
+---------------------------------------------------------------------------------------------
+-- Rebirth and coins
+---------------------------------------------------------------------------------------------
+Config.Rebirth = {
+	BaseCost = 60000,
+	CostGrowth = 5,
+	MultiplierBase = 2.5, -- permanent coin multiplier = MultiplierBase ^ rebirths
+	MaxRebirths = 10, -- mountains stop getting taller after tier 6, the multiplier keeps growing
+}
+
+Config.Coins = {
+	PerStud = 1,
+	FinishBonus = 1.25, -- reaching the finish wall at the bottom of the slope
+	FriendBoost = 0.10, -- additive bonus while a friend is in the same server
+	PassMultiplier = 2, -- "2x Coins" pass
+	AnnounceDistance = 500, -- new bests at or above this distance are announced in chat
+}
+
+---------------------------------------------------------------------------------------------
+-- Retention
+---------------------------------------------------------------------------------------------
+-- Rewards scale with the player's own earning rate: coins = factor * Formulas.jumpValue().
+export type DailyReward = { factor: number, megaLaunches: number }
+Config.Daily = {
+	{ factor = 1, megaLaunches = 0 },
+	{ factor = 1.5, megaLaunches = 0 },
+	{ factor = 2, megaLaunches = 0 },
+	{ factor = 3, megaLaunches = 1 },
+	{ factor = 4, megaLaunches = 0 },
+	{ factor = 5, megaLaunches = 0 },
+	{ factor = 10, megaLaunches = 2 },
+} :: { DailyReward }
+Config.DailyVipBonus = 1.5 -- VIP pass multiplies the daily coin reward
+Config.MinJumpValue = 150 -- floor for scaled rewards so new players still get something
+
+export type PlaytimeReward = { minutes: number, factor: number }
+Config.Playtime = {
+	{ minutes = 2, factor = 0.5 },
+	{ minutes = 5, factor = 1 },
+	{ minutes = 10, factor = 2 },
+	{ minutes = 20, factor = 3 },
+	{ minutes = 30, factor = 5 },
+} :: { PlaytimeReward }
+
+-- Codes are upper-case. expires is a Unix timestamp (os.time) or nil for "never".
+export type Code = { coins: number?, megaLaunches: number?, expires: number? }
+Config.Codes = {
+	FIRSTFLAKE = { coins = 500 },
+	SNOWDAY = { megaLaunches = 2 },
+	WOBBLE = { coins = 1500, megaLaunches = 1 },
+	LAUNCHPARTY = { coins = 250, expires = 1767225600 }, -- example of an expiring code (1 Jan 2026 UTC)
+} :: { [string]: Code }
+
+---------------------------------------------------------------------------------------------
+-- Monetization. Every id defaults to 0. An item whose id is 0 is hidden and disabled, so the
+-- game runs before any pass or product exists. Prices are never written here: the client
+-- reads them at run time with MarketplaceService:GetProductInfo.
+---------------------------------------------------------------------------------------------
+export type Pass = { id: number, name: string, desc: string }
+export type Product = {
+	id: number,
+	name: string,
+	desc: string,
+	kind: "coins" | "mega" | "rebirthSkip",
+	jumps: number?, -- coins packs: worth this many "typical jumps" for the buyer
+	floor: number?, -- coins packs: minimum coins granted
+	amount: number?, -- mega launch charges
+}
+
+Config.Monetization = {
+	Passes = {
+		DoubleCoins = { id = 0, name = "2x Coins", desc = "Double coins from every jump, forever." },
+		DoubleLaunch = { id = 0, name = "2x Launch Power", desc = "Twice the kick off the lip, forever." },
+		VIP = { id = 0, name = "VIP", desc = "[VIP] chat tag, the Royal Comet sled and +50% daily rewards." },
+	} :: { [string]: Pass },
+	PassOrder = { "DoubleCoins", "DoubleLaunch", "VIP" },
+	Products = {
+		CoinsSmall = {
+			id = 0,
+			name = "Snack Sack",
+			desc = "About 15 jumps worth of coins.",
+			kind = "coins",
+			jumps = 15,
+			floor = 2500,
+		},
+		CoinsMedium = {
+			id = 0,
+			name = "Sled Load",
+			desc = "About 60 jumps worth of coins.",
+			kind = "coins",
+			jumps = 60,
+			floor = 12000,
+		},
+		CoinsLarge = {
+			id = 0,
+			name = "Avalanche Vault",
+			desc = "About 250 jumps worth of coins.",
+			kind = "coins",
+			jumps = 250,
+			floor = 60000,
+		},
+		MegaLaunch = {
+			id = 0,
+			name = "Mega Launch x3",
+			desc = "Three single-use boosters. Each one adds +50% launch energy to one jump.",
+			kind = "mega",
+			amount = 3,
+		},
+		RebirthSkip = {
+			id = 0,
+			name = "Instant Rebirth",
+			desc = "Rebirth right now without paying the coin cost.",
+			kind = "rebirthSkip",
+		},
+	} :: { [string]: Product },
+	ProductOrder = { "CoinsSmall", "CoinsMedium", "CoinsLarge", "MegaLaunch", "RebirthSkip" },
+	MaxStoredPurchaseIds = 120, -- handled receipt ids kept in the profile for idempotency
+}
+
+---------------------------------------------------------------------------------------------
+-- Live ops
+---------------------------------------------------------------------------------------------
+-- Add your own UserId here. In Studio every tester is treated as an admin.
+Config.AdminUserIds = {} :: { number }
+
+-- Remotely tunable values. Defaults here; overrides are stored in a DataStore and can be
+-- changed from the admin panel without shipping a new version (see server/LiveConfig).
+export type TunableLimit = { min: number, max: number }
+Config.Tunables = {
+	CoinMultiplier = 1, -- global multiplier on jump coins
+	DailyRewardScale = 1,
+	PlaytimeRewardScale = 1,
+	CoinPackScale = 1,
+	EventMultiplier = 2, -- default multiplier for an admin-started coin event
+} :: { [string]: number }
+Config.TunableLimits = {
+	CoinMultiplier = { min = 0.1, max = 10 },
+	DailyRewardScale = { min = 0, max = 10 },
+	PlaytimeRewardScale = { min = 0, max = 10 },
+	CoinPackScale = { min = 0.1, max = 10 },
+	EventMultiplier = { min = 1, max = 5 },
+} :: { [string]: TunableLimit }
+Config.Event = { MinMinutes = 1, MaxMinutes = 180, MaxMultiplier = 5 }
+
+-- Onboarding funnel, logged once per player in this order.
+Config.Funnel = {
+	Joined = 1,
+	FirstJumpStarted = 2,
+	FirstLanding = 3,
+	FirstUpgradeBought = 4,
+	SecondSessionJump = 5,
+	FirstRebirth = 6,
+} :: { [string]: number }
+
+Config.SettingKeys = { "music", "sfx", "shake" }
+
+return Config

@@ -1,0 +1,78 @@
+--!strict
+-- Types: data shapes that cross the client/server boundary or are saved to DataStores.
+
+local Formulas = require(script.Parent.Formulas)
+
+export type Upgrades = Formulas.Upgrades
+
+-- Saved profile (one DataStore key per player). Add new fields to the template in
+-- server/DataService.luau; reconcile fills them in for existing players.
+export type ProfileData = {
+	version: number,
+	coins: number,
+	totalCoins: number,
+	best: number,
+	rebirths: number,
+	upgrades: Upgrades,
+	sleds: { [string]: boolean },
+	equippedSled: string,
+	megaLaunches: number,
+	daily: { lastDay: number, streak: number },
+	codes: { [string]: boolean },
+	purchases: { string }, -- handled receipt PurchaseIds (idempotency)
+	settings: { [string]: boolean },
+	stats: { jumps: number, sessions: number, playtime: number, robuxPurchases: number },
+	funnel: { [string]: boolean },
+	sessionLock: { jobId: string, time: number }?,
+}
+
+export type PassFlags = { DoubleCoins: boolean, DoubleLaunch: boolean, VIP: boolean }
+
+-- What the client is told about its own player (never the raw profile).
+export type PublicState = {
+	coins: number,
+	best: number,
+	rebirths: number,
+	tier: number,
+	upgrades: Upgrades,
+	sleds: { [string]: boolean },
+	equippedSled: string,
+	megaLaunches: number,
+	settings: { [string]: boolean },
+	passes: PassFlags,
+	multiplier: number,
+	daily: { canClaim: boolean, streak: number, nextDay: number },
+	playtime: { joinedAt: number, claimed: { [string]: boolean } },
+	friendBoost: boolean,
+	isAdmin: boolean,
+	jumps: number,
+	tunables: { [string]: number },
+}
+
+export type LiveEvent = { multiplier: number, endsAt: number, global: boolean }
+
+export type JumpStartPayload = {
+	tier: number,
+	runLength: number,
+	accel: number,
+	lipSpeed: number,
+	launchSpeed: number,
+	xOffset: number,
+	sledName: string,
+	megaLaunch: boolean,
+}
+
+export type JumpResultPayload = {
+	distance: number,
+	coins: number,
+	newBest: boolean,
+	best: number,
+	multiplier: number,
+	finished: boolean, -- reached the finish wall
+	rejected: boolean, -- failed the server sanity checks, no coins
+	megaLaunch: boolean,
+}
+
+export type LeaderboardEntry = { rank: number, name: string, distance: number }
+
+return {}

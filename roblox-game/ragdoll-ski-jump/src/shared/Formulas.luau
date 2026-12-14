@@ -1,0 +1,133 @@
+--!strict
+--[[
+	Formulas: every calculation that both the server (authoritative) and the client (display)
+	need. Pure functions only, no side effects.
+]]
+
+local Config = require(script.Parent.Config)
+
+local P = Config.Physics
+
+local Formulas = {}
+
+export type Upgrades = { ramp: number, wax: number, power: number, bounce: number }
+
+export type Launch = {
+	runLength: number, -- studs of in-run
+	accel: number, -- studs/s^2 on the in-run
+	lipSpeed: number, -- speed reached at the lip
+	launchSpeed: number, -- speed after the launch kick
+	runTime: number, -- seconds the in-run takes
+}
+
+function Formulas.mountainTier(rebirths: number): number
+	return math.clamp(rebirths + 1, 1, #Config.Mountains)
+end
+
+function Formulas.levelCap(upgradeId: string, tier: number): number
+	local mountain = Config.Mountains[math.clamp(tier, 1, #Config.Mountains)]
+	if upgradeId == "bounce" then
+		return mountain.bounceCap
+	end
+	return mountain.levelCap
+end
+
+-- Cost of going from `level` to `level + 1`.
+function Formulas.upgradeCost(upgradeId: string, level: number): number
+	local upgrade = Config.Upgrades[upgradeId]
+	if not upgrade then
+		return math.huge
+	end
+	return math.floor(upgrade.baseCost * upgrade.growth ^ level)
+end
+
+function Formulas.runLength(rampLevel: number): number
+	return P.BaseRunLength + P.RunPerLevel * rampLevel
+end
+
+function Formulas.accel(waxLevel: number): number
+	return P.BaseAccel * (1 + P.WaxPerLevel * waxLevel)
+end
+
+-- Launch ENERGY multiplier (speed is multiplied by its square root).
+function Formulas.powerFactor(powerLevel: number, hasPass: boolean, megaLaunch: boolean): number
+	local factor = 1 + P.PowerPerLevel * powerLevel
+	if hasPass then
+		factor *= P.PassLaunchPower
+	end
+	if megaLaunch then
+		factor *= P.MegaLaunchPower
+	end
+	return factor
+end
+
+function Formulas.launch(upgrades: Upgrades, hasLaunchPass: boolean, megaLaunch: boolean): Launch
+	local runLength = Formulas.runLength(upgrades.ramp)
+	local accel = Formulas.accel(upgrades.wax)
+	local lipSpeed = math.sqrt(2 * accel * runLength)
+	local launchSpeed = lipSpeed * math.sqrt(Formulas.powerFactor(upgrades.power, hasLaunchPass, megaLaunch))
+	return {
+		runLength = runLength,
+		accel = accel,
+		lipSpeed = lipSpeed,
+		launchSpeed = launchSpeed,
+		runTime = math.sqrt(2 * runLength / accel),
+	}
+end
+
+-- Ballistic horizontal range from the lip onto the landing slope, plus the air time.
+function Formulas.flightDistance(launchSpeed: number): (number, number)
+	local theta = math.rad(P.LaunchAngleDeg)
+	local alpha = math.rad(P.SlopeAngleDeg)
+	local b = launchSpeed * (math.sin(theta) + math.tan(alpha) * math.cos(theta))
+	local t = (b + math.sqrt(b * b + 2 * P.Gravity * P.LipDrop)) / P.Gravity
+	return launchSpeed * math.cos(theta) * t, t
+end
+
+-- Generous upper bound on a legitimate distance. Anything beyond is clamped by the server.
+-- Tighten the 4x factor once real flight/tumble ratios have been measured in playtests.
+function Formulas.maxPlausibleDistance(launchSpeed: number, slopeLength: number): number
+	local flight = Formulas.flightDistance(launchSpeed * 1.1)
+	return math.min(flight * 4 + 300, slopeLength)
+end
+
+-- Upper bound on speed at any moment of a flight (energy conservation plus allowances).
+function Formulas.maxPlausibleSpeed(launchSpeed: number, dropBelowLip: number, elapsed: number): number
+	local energy = launchSpeed * launchSpeed * 1.2 + 2 * P.Gravity * math.max(dropBelowLip, 0)
+	local lean = (P.LeanForwardAccel + P.LeanSteerAccel) * math.min(elapsed, P.MaxFlightTime)
+	return math.sqrt(energy) * 1.25 + lean + 30
+end
+
+function Formulas.elasticity(bounceLevel: number): number
+	return math.clamp(P.BaseElasticity + P.ElasticityPerLevel * bounceLevel, 0, 0.9)
+end
+
+function Formulas.rebirthCost(rebirths: number): number
+	return math.floor(Config.Rebirth.BaseCost * Config.Rebirth.CostGrowth ^ rebirths)
+end
+
+function Formulas.rebirthMultiplier(rebirths: number): number
+	return Config.Rebirth.MultiplierBase ^ rebirths
+end
+
+function Formulas.canRebirth(rebirths: number): boolean
+	return rebirths < Config.Rebirth.MaxRebirths
+end
+
+-- "What is one typical jump worth to this player right now?" Used to scale daily rewards,
+-- playtime rewards and coin packs so they stay meaningful at every stage of the game.
+function Formulas.jumpValue(bestDistance: number, coinMultiplier: number): number
+	return math.max(Config.MinJumpValue, bestDistance * Config.Coins.PerStud * coinMultiplier * 0.8)
+end
+
+function Formulas.coinPack(productKey: string, bestDistance: number, coinMultiplier: number, scale: number): number
+	local product = Config.Monetization.Products[productKey]
+	if not product or product.kind ~= "coins" then
+		return 0
+	end
+	local jumps = product.jumps or 0
+	local floor = product.floor or 0
+	return math.floor(math.max(floor, jumps * Formulas.jumpValue(bestDistance, coinMultiplier)) * scale)
+end
+
+return Formulas
