@@ -17,11 +17,15 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local Goals = require(script.Parent.Goals)
 local LiveConfig = require(script.Parent.LiveConfig)
 local Remotes = require(script.Parent.Remotes)
 local Session = require(script.Parent.Session)
 
 local PlayerState = {}
+
+-- Called with (player, profileData) after every push. Used by cosmetic services.
+PlayerState.onPush = {} :: { (Player, Types.ProfileData) -> () }
 
 local stateUpdate = Remotes.event("StateUpdate")
 
@@ -105,7 +109,7 @@ local function refreshOnboarding(player: Player, data: Types.ProfileData)
 		local _, cost = Formulas.cheapestUpgrade(data.upgrades, tier)
 		if data.coins >= cost then
 			onboarding.shopRevealed = true
-			Analytics.funnel(player, "FirstUpgradeAffordable")
+			Analytics.funnel(player, "09_FirstUpgradeAffordable")
 		end
 	end
 
@@ -122,7 +126,7 @@ local function refreshOnboarding(player: Player, data: Types.ProfileData)
 		if learned or jumps >= Config.Onboarding.ForceCompleteJumps then
 			onboarding.complete = true
 			onboarding.shopRevealed = true
-			Analytics.funnel(player, "OnboardingComplete")
+			Analytics.funnel(player, "12_FirstMajorMilestone")
 		end
 	end
 end
@@ -135,6 +139,7 @@ function PlayerState.build(player: Player): Types.PublicState?
 	local data = profile.data
 	local session = Session.get(player)
 	refreshOnboarding(player, data)
+	Goals.refresh(data, PlayerState.jumpValue(player))
 
 	local today = PlayerState.today()
 	local onboarding = data.onboarding
@@ -142,7 +147,8 @@ function PlayerState.build(player: Player): Types.PublicState?
 	if onboarding.complete then
 		offersAt = if data.stats.sessions > 1 then 0 else session.joinedAt + Config.Onboarding.OfferDelaySeconds
 	end
-	local nextStreak = if data.daily.lastDay == today - 1 then data.daily.streak % #Config.Daily + 1 else 1
+	-- A missed day pauses the streak, it never resets it.
+	local nextStreak = data.daily.streak % #Config.Daily + 1
 
 	return {
 		coins = data.coins,
@@ -162,6 +168,11 @@ function PlayerState.build(player: Player): Types.PublicState?
 		isAdmin = session.isAdmin,
 		jumps = data.stats.jumps,
 		tunables = LiveConfig.all(),
+		style = data.style,
+		quests = data.quests.list,
+		weekly = { distance = data.weekly.distance, scale = data.weekly.scale, claimed = data.weekly.claimed },
+		milestones = data.milestones,
+		airBoost = Formulas.airBoostUnlocked(data.stats.jumps),
 		ui = {
 			shop = onboarding.shopRevealed,
 			rebirth = onboarding.rebirthRevealed,
@@ -181,6 +192,9 @@ function PlayerState.push(player: Player)
 	updateLeaderstats(player, profile.data)
 	if state and Session.get(player).clientReady then
 		stateUpdate:FireClient(player, state)
+	end
+	for _, callback in PlayerState.onPush do
+		task.spawn(callback, player, profile.data)
 	end
 end
 

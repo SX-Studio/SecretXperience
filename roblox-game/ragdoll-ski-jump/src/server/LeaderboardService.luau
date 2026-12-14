@@ -32,6 +32,7 @@ local store: OrderedDataStore? = nil
 local storeFailed = false
 local pending: { [number]: number } = {}
 local entries: { Types.LeaderboardEntry } = {}
+local entriesAreGlobal = false
 local nameCache: { [number]: string } = {}
 local boardList: Frame? = nil
 local flagFolder: Instance? = nil
@@ -200,7 +201,9 @@ end
 
 local function refresh()
 	flush()
-	entries = fetch() or localEntries()
+	local fetched = fetch()
+	entriesAreGlobal = fetched ~= nil
+	entries = fetched or localEntries()
 	renderBoard()
 	renderFlags()
 	Remotes.event("LeaderboardUpdate"):FireAllClients(entries)
@@ -208,6 +211,21 @@ end
 
 function LeaderboardService.getEntries(): { Types.LeaderboardEntry }
 	return entries
+end
+
+-- Rank (1-based) this distance would take on the GLOBAL list, or nil when the global list
+-- is unavailable, still short, or the distance would not make the top `within` places.
+-- Used to keep server-wide announcements for genuinely rare jumps.
+function LeaderboardService.globalRank(distance: number, within: number): number?
+	if not entriesAreGlobal or #entries < within then
+		return nil
+	end
+	for index = 1, within do
+		if distance > entries[index].distance then
+			return index
+		end
+	end
+	return nil
 end
 
 -- Queue a player's best distance for the next flush.

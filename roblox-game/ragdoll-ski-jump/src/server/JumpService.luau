@@ -17,6 +17,9 @@
 	  * speed at any moment must respect energy conservation (launch energy + height lost),
 	  * position must stay on the player's own mountain,
 	  * the final distance is clamped to Formulas.maxPlausibleDistance.
+	The Air Boost (unlocked after Config.AirBoost.UnlockJumps jumps) is applied by the owning
+	client; the server only records that it was used, once per flight, and widens the two
+	limits above by the boost's known size.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -31,6 +34,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local Goals = require(script.Parent.Goals)
 local PlayerState = require(script.Parent.PlayerState)
 local Ragdoll = require(script.Parent.Ragdoll)
 local RateLimiter = require(script.Parent.RateLimiter)
@@ -60,6 +64,9 @@ type JumpState = {
 	restTimer: number,
 	strikes: number,
 	flagged: boolean,
+	airBoost: boolean, -- the boost is unlocked for this flight
+	boostUsed: boolean,
+	boostSpeed: number, -- speed added by the boost (0 until used)
 }
 
 local JumpService = {}
@@ -69,13 +76,11 @@ JumpService.onResult = {} :: { (Player, number, boolean) -> () }
 
 local states: { [Player]: JumpState } = {}
 local dynamicFolder: Instance = workspace
-local lastAnnounce: { [Player]: number } = {}
 local sessionJumped: { [Player]: boolean } = {}
 
 local jumpStarted = Remotes.event("JumpStarted")
 local jumpPhase = Remotes.event("JumpPhase")
 local jumpResult = Remotes.event("JumpResult")
-local systemMessage = Remotes.event("SystemMessage")
 
 local rng = Random.new()
 
@@ -197,7 +202,7 @@ function JumpService.startJump(player: Player)
 	humanoid.PlatformStand = true
 	humanoid.AutoRotate = false
 	humanoid.RequiresNeck = false
-	local sled, sledRoot = Sled.create(data.equippedSled, startCFrame, megaLaunch)
+	local sled, sledRoot = Sled.create(data.equippedSled, startCFrame, megaLaunch, data.style)
 	sled.Name = "Sled_" .. tostring(player.UserId)
 	character:PivotTo(startCFrame * Sled.RIDER_OFFSET)
 	root.AssemblyLinearVelocity = Vector3.zero
@@ -232,21 +237,29 @@ function JumpService.startJump(player: Player)
 		restTimer = 0,
 		strikes = 0,
 		flagged = false,
+		airBoost = Formulas.airBoostUnlocked(jumpsDone),
+		boostUsed = false,
+		boostSpeed = 0,
 	}
 
 	-- Onboarding funnel and optional events.
-	Analytics.funnel(player, "FirstJumpStarted")
+	-- (04 and 07 are normally reported by the client UI; marking them here as well means a
+	-- lost UI event can never stall the ordered funnel.)
+	Analytics.funnel(player, "04_FirstObjectiveVisible")
+	Analytics.funnel(player, "05_FirstInteraction")
 	if jumpsDone >= 1 then
-		Analytics.funnel(player, "SecondVoluntaryJump")
+		Analytics.funnel(player, "07_FirstReward")
+		Analytics.funnel(player, "08_SecondInteraction")
 	end
 	if data.onboarding.upgradeBought and not data.onboarding.usedUpgrade then
 		data.onboarding.usedUpgrade = true
-		Analytics.funnel(player, "FirstJumpUsingUpgrade")
+		Analytics.funnel(player, "11_FirstUpgradeUsed")
 	end
 	if not sessionJumped[player] then
 		sessionJumped[player] = true
 		if data.stats.sessions >= 2 then
-			Analytics.custom(player, "ReturningSessionJump", data.stats.sessions)
+			-- Sent once per returning session, so it is a plain custom event, not once().
+			Analytics.custom(player, Config.ProgressionEvents.ReturningPlayer, data.stats.sessions)
 		end
 	end
 
@@ -259,6 +272,7 @@ function JumpService.startJump(player: Player)
 		xOffset = xOffset,
 		sledName = sled.Name,
 		megaLaunch = megaLaunch,
+		airBoost = Formulas.airBoostUnlocked(jumpsDone),
 	}
 	jumpStarted:FireClient(player, payload)
 	if megaLaunch then
@@ -374,7 +388,7 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	local lipZ = RampPath.lip(st.tier).Z
 
 	local distance = math.clamp(finalZ - lipZ, 0, slopeLength)
-	local plausible = Formulas.maxPlausibleDistance(st.launch.launchSpeed, slopeLength)
+	local plausible = Formulas.maxPlausibleDistance(st.launch.launchSpeed, slopeLength, st.boostUsed)
 	local rejected = st.flagged
 	if rejected then
 		distance = 0
@@ -415,7 +429,36 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 			"FirstLandingGift"
 		)
 	end
-	Analytics.funnel(player, "FirstLanding")
+	Analytics.funnel(player, "06_FirstSuccess")
+
+	-- Goals at longer timescales: daily objectives, weekly chest, lifetime milestones.
+	local milestonePayload = nil
+	local airBoostUnlocked = false
+	if not rejected then
+		local jumpValue = PlayerState.jumpValue(player)
+		Goals.recordJump(data, distance, coins, jumpValue)
+		local milestone = Formulas.nextMilestone(data.milestones)
+		if milestone and data.stats.jumps >= milestone.jumps then
+			data.milestones += 1
+			local reward = math.floor(milestone.factor * jumpValue)
+			PlayerState.addCoins(
+				player,
+				reward,
+				Enum.AnalyticsEconomyTransactionType.Gameplay,
+				"Milestone_" .. tostring(milestone.jumps)
+			)
+			data.megaLaunches += milestone.megaLaunches
+			milestonePayload = { jumps = milestone.jumps, coins = reward, megaLaunches = milestone.megaLaunches }
+			Analytics.custom(player, "MilestoneReached", milestone.jumps)
+		end
+		airBoostUnlocked = data.stats.jumps == Config.AirBoost.UnlockJumps
+		if airBoostUnlocked then
+			Analytics.custom(player, "AirBoostUnlocked", data.stats.jumps)
+		end
+		if data.best >= Config.Badges[1] then
+			Analytics.once(player, Config.ProgressionEvents.CollectionStarted, math.floor(data.best))
+		end
+	end
 
 	st.phase = "Results"
 	st.resultAt = os.clock()
@@ -430,6 +473,8 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 		rejected = rejected,
 		megaLaunch = st.megaLaunch,
 		gift = gift,
+		milestone = milestonePayload,
+		airBoostUnlocked = airBoostUnlocked,
 		nextGoal = Formulas.nextGoal(data.best, slopeLength),
 		tier = st.tier,
 	}
@@ -439,20 +484,6 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	if not rejected then
 		for _, callback in JumpService.onResult do
 			task.spawn(callback, player, distance, newBest)
-		end
-		if newBest and distance >= Config.Coins.AnnounceDistance then
-			local now = os.clock()
-			if now - (lastAnnounce[player] or -100) > 60 then
-				lastAnnounce[player] = now
-				systemMessage:FireAllClients(
-					string.format(
-						"%s set a new personal best: %.0f %s!",
-						player.DisplayName,
-						distance,
-						Config.DISTANCE_UNIT
-					)
-				)
-			end
 		end
 	end
 end
@@ -507,7 +538,7 @@ local function monitorFlight(player: Player, st: JumpState, now: number)
 	end
 
 	-- Energy check. A few strikes are tolerated because replicated positions jitter.
-	local maxSpeed = Formulas.maxPlausibleSpeed(st.launch.launchSpeed, lip.Y - pos.Y, elapsed)
+	local maxSpeed = Formulas.maxPlausibleSpeed(st.launch.launchSpeed, lip.Y - pos.Y, elapsed, st.boostSpeed)
 	if speed > maxSpeed then
 		st.strikes += 1
 		if st.strikes >= 4 then
@@ -613,6 +644,16 @@ function JumpService.start(dynamic: Instance, jumpPad: BasePart)
 	Remotes.event("JumpLaunched").OnServerEvent:Connect(function(player: Player)
 		onClientLaunched(player)
 	end)
+	-- The boost itself is applied by the owning client. The server allows it once per flight
+	-- and only then widens its plausibility limits; a second request is simply ignored.
+	Remotes.event("UseAirBoost").OnServerEvent:Connect(function(player: Player)
+		local st = states[player]
+		if st and st.phase == "Flight" and st.airBoost and not st.boostUsed then
+			st.boostUsed = true
+			st.boostSpeed = Formulas.airBoostSpeed(st.launch.launchSpeed)
+			st.restTimer = 0
+		end
+	end)
 	Remotes.event("ReturnToLobby").OnServerEvent:Connect(function(player: Player)
 		local st = states[player]
 		if st and st.phase == "Results" and RateLimiter.allow(player, "lobby", 0.5) then
@@ -647,7 +688,6 @@ function JumpService.start(dynamic: Instance, jumpPad: BasePart)
 			states[player] = nil
 			destroySled(st)
 		end
-		lastAnnounce[player] = nil
 		sessionJumped[player] = nil
 	end)
 

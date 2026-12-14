@@ -66,7 +66,7 @@ local function onPassPromptFinished(player: Player, passId: number, wasPurchased
 	Session.setPass(player, key, true)
 	PlayerState.push(player)
 	Remotes.toast(player, M.Passes[key].name .. " unlocked!", "good")
-	Analytics.custom(player, "PassPurchased", 1, { pass = key })
+	Analytics.commerce(player, Config.CommerceEvents.PurchaseCompleted, 1, "pass=" .. key)
 	-- ...then verify. Ownership can take a moment to show up, so retry before revoking.
 	task.spawn(function()
 		for _ = 1, 4 do
@@ -148,7 +148,7 @@ local function processReceipt(receipt: any): Enum.ProductPurchaseDecision
 			table.remove(data.purchases, 1)
 		end
 		data.stats.robuxPurchases += 1
-		Analytics.custom(player, "ProductPurchased", 1, { product = productKey })
+		Analytics.commerce(player, Config.CommerceEvents.PurchaseCompleted, 1, "product=" .. productKey)
 		PlayerState.push(player)
 	end
 

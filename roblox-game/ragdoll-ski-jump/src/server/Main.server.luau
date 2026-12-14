@@ -27,24 +27,64 @@ local RewardsService = require(script.Parent.RewardsService)
 local Session = require(script.Parent.Session)
 local WorldBuilder = require(script.Parent.WorldBuilder)
 
-local world = WorldBuilder.build()
+local ShowcaseService = require(script.Parent.ShowcaseService)
 
+-- Essential: the world, profiles, the jump loop and the request dispatcher. If one of these
+-- fails the game cannot run, so errors are allowed to surface.
+local world = WorldBuilder.build()
 DataService.start()
-LiveConfig.start()
+
+-- Optional systems. Each one starts inside pcall: if the store, live config, rewards, admin
+-- tools, leaderboard or cosmetics fail to initialise, jumping, earning and saving still work.
+local function optional(name: string, start: () -> ())
+	local ok, err = pcall(start)
+	if not ok then
+		warn(string.format("[Main] optional system %s failed to start: %s", name, tostring(err)))
+	end
+end
+
+optional("LiveConfig", LiveConfig.start)
 -- ProcessReceipt must be set as early as possible so pending receipts are not missed.
-MonetizationService.start()
+optional("Monetization", MonetizationService.start)
 EconomyService.start()
-RewardsService.start()
-AdminService.start()
-LeaderboardService.start(world.leaderboardList, world.flags)
+optional("Rewards", RewardsService.start)
+optional("Admin", AdminService.start)
+optional("Leaderboard", function()
+	LeaderboardService.start(world.leaderboardList, world.flags)
+end)
+optional("Showcase", function()
+	ShowcaseService.start(world.flags.Parent or workspace)
+end)
 JumpService.start(world.dynamic, world.jumpPad)
 Actions.start()
 
-table.insert(JumpService.onResult, function(player: Player, _distance: number, isNewBest: boolean)
+local systemMessage = Remotes.event("SystemMessage")
+local lastAnnounce: { [Player]: number } = {}
+
+table.insert(JumpService.onResult, function(player: Player, distance: number, isNewBest: boolean)
 	local profile = DataService.get(player)
-	if profile and isNewBest then
-		LeaderboardService.submit(player, profile.data.best)
+	if not profile or not isNewBest then
+		return
 	end
+	-- Server-wide chat line only for genuinely rare jumps: a new personal best that would
+	-- enter the global top 3. Ordinary personal bests are celebrated on the player's own screen.
+	local rank = if distance >= Config.Coins.AnnounceMinDistance
+		then LeaderboardService.globalRank(distance, 3)
+		else nil
+	local now = os.clock()
+	if rank and now - (lastAnnounce[player] or -1000) > 120 then
+		lastAnnounce[player] = now
+		systemMessage:FireAllClients(
+			string.format(
+				"%s just landed the #%d jump in the world: %d %s!",
+				player.DisplayName,
+				rank,
+				math.floor(distance),
+				Config.DISTANCE_UNIT
+			)
+		)
+	end
+	LeaderboardService.submit(player, profile.data.best)
 end)
 
 local eventUpdate = Remotes.event("EventUpdate")
@@ -73,9 +113,15 @@ local function onPlayerAdded(player: Player)
 		end
 		return
 	end
-	Analytics.funnel(player, "Joined")
+	Analytics.funnel(player, "01_PlayerJoined")
 	PlayerState.push(player)
-	RewardsService.onPlayerAdded(player)
+	task.spawn(function()
+		if not player.Character then
+			player.CharacterAdded:Wait()
+		end
+		Analytics.funnel(player, "02_CharacterReady")
+	end)
+	task.spawn(RewardsService.onPlayerAdded, player)
 	task.spawn(MonetizationService.loadPasses, player)
 end
 
@@ -84,7 +130,11 @@ Remotes.event("ClientReady").OnServerEvent:Connect(function(player: Player)
 	if not RateLimiter.allow(player, "ready", 2) then
 		return
 	end
-	Session.get(player).clientReady = true
+	local session = Session.get(player)
+	session.clientReady = true
+	if session.controlAt == 0 then
+		session.controlAt = workspace:GetServerTimeNow()
+	end
 	local profile = DataService.waitFor(player, 45)
 	if not profile then
 		return
@@ -92,7 +142,7 @@ Remotes.event("ClientReady").OnServerEvent:Connect(function(player: Player)
 	PlayerState.push(player)
 	sendEvent(player)
 	Remotes.event("LeaderboardUpdate"):FireClient(player, LeaderboardService.getEntries())
-	Analytics.funnel(player, "ControlsReady")
+	Analytics.funnel(player, "03_ControlsAvailable")
 end)
 
 -- Analytics-only UI events. Names are whitelisted and rate limited; never used for gameplay.
@@ -103,8 +153,14 @@ Remotes.event("UiEvent").OnServerEvent:Connect(function(player: Player, name: an
 	if not RateLimiter.allow(player, "ui:" .. name, 2) or not DataService.get(player) then
 		return
 	end
-	if name == "RewardShown" then
-		Analytics.funnel(player, "FirstRewardShown")
+	if name == "ObjectiveVisible" then
+		Analytics.funnel(player, "04_FirstObjectiveVisible")
+	elseif name == "RewardShown" then
+		Analytics.funnel(player, "07_FirstReward")
+	elseif name == "ShopOpened" then
+		Analytics.commerce(player, Config.CommerceEvents.ShopOpened)
+	elseif name == "PassPromptShown" or name == "ProductPromptShown" then
+		Analytics.commerce(player, name)
 	else
 		Analytics.custom(player, name)
 	end
@@ -120,5 +176,6 @@ Players.PlayerRemoving:Connect(function(player: Player)
 	if profile then
 		LeaderboardService.submit(player, profile.data.best)
 	end
+	lastAnnounce[player] = nil
 	DataService.release(player)
 end)

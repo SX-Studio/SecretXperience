@@ -1,5 +1,6 @@
 --!strict
--- RewardsService: daily streak, redeemable codes, session playtime milestones and the
+-- RewardsService: daily streak (never resets, a missed day only pauses it), daily objectives,
+-- the weekly distance chest, redeemable codes, session playtime rewards and the
 -- friend-in-server coin boost.
 
 local Players = game:GetService("Players")
@@ -10,6 +11,7 @@ local Config = require(ReplicatedStorage.Shared.Config)
 local Actions = require(script.Parent.Actions)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local Goals = require(script.Parent.Goals)
 local LiveConfig = require(script.Parent.LiveConfig)
 local PlayerState = require(script.Parent.PlayerState)
 local Session = require(script.Parent.Session)
@@ -28,8 +30,9 @@ local function claimDaily(player: Player): (boolean, string?, any?)
 	if daily.lastDay >= today then
 		return false, "Come back tomorrow!"
 	end
-	-- Consecutive day continues the streak (wrapping after day 7), anything else restarts it.
-	daily.streak = if daily.lastDay == today - 1 then daily.streak % #Config.Daily + 1 else 1
+	-- No punitive streak loss: the next claim always continues where the player left off
+	-- (wrapping after day 7), however many days were missed.
+	daily.streak = daily.streak % #Config.Daily + 1
 	daily.lastDay = today
 	local reward = Config.Daily[daily.streak]
 	local coins = reward.factor * PlayerState.jumpValue(player) * LiveConfig.get("DailyRewardScale")
@@ -67,7 +70,7 @@ local function redeemCode(player: Player, raw: any): (boolean, string?, any?)
 		PlayerState.addCoins(player, coins, TimedReward, "Code_" .. code)
 	end
 	profile.data.megaLaunches += megaLaunches
-	Analytics.custom(player, "CodeRedeemed", 1, { code = code })
+	Analytics.custom(player, "CodeRedeemed", 1, "code=" .. code)
 	PlayerState.push(player)
 	return true, nil, { coins = coins, megaLaunches = megaLaunches }
 end
@@ -95,6 +98,58 @@ local function claimPlaytime(player: Player, index: any): (boolean, string?, any
 	Analytics.custom(player, "PlaytimeClaimed", index)
 	PlayerState.push(player)
 	return true, nil, { coins = coins }
+end
+
+local function claimQuest(player: Player, index: any): (boolean, string?, any?)
+	local profile = DataService.get(player)
+	if not profile or type(index) ~= "number" or index % 1 ~= 0 then
+		return false, "Bad request"
+	end
+	local data = profile.data
+	Goals.refresh(data, PlayerState.jumpValue(player))
+	local quest = data.quests.list[index]
+	if not quest then
+		return false, "Bad request"
+	end
+	if quest.claimed then
+		return false, "Already claimed"
+	end
+	if quest.progress < quest.target then
+		return false, "Not finished yet"
+	end
+	quest.claimed = true
+	local coins = math.floor(Config.QuestRewardFactor * PlayerState.jumpValue(player))
+	PlayerState.addCoins(player, coins, TimedReward, "Quest_" .. quest.id)
+	Analytics.custom(player, "QuestClaimed", index, "quest=" .. quest.id)
+	PlayerState.push(player)
+	return true, nil, { coins = coins }
+end
+
+local function claimWeekly(player: Player, index: any): (boolean, string?, any?)
+	local profile = DataService.get(player)
+	if not profile or type(index) ~= "number" or index % 1 ~= 0 then
+		return false, "Bad request"
+	end
+	local reward = Config.Weekly[index]
+	if not reward then
+		return false, "Bad request"
+	end
+	local data = profile.data
+	Goals.refresh(data, PlayerState.jumpValue(player))
+	local key = tostring(index)
+	if data.weekly.claimed[key] then
+		return false, "Already claimed"
+	end
+	if data.weekly.distance < Goals.weeklyTarget(data, index) then
+		return false, "Not finished yet"
+	end
+	data.weekly.claimed[key] = true
+	local coins = math.floor(reward.factor * PlayerState.jumpValue(player))
+	PlayerState.addCoins(player, coins, TimedReward, "Weekly_" .. key)
+	data.megaLaunches += reward.megaLaunches
+	Analytics.custom(player, "WeeklyClaimed", index)
+	PlayerState.push(player)
+	return true, nil, { coins = coins, megaLaunches = reward.megaLaunches }
 end
 
 -- Friend boost: true while at least one friend is in the same server.
@@ -134,6 +189,8 @@ function RewardsService.start()
 	Actions.register("ClaimDaily", 1, claimDaily)
 	Actions.register("RedeemCode", 1.5, redeemCode)
 	Actions.register("ClaimPlaytime", 0.5, claimPlaytime)
+	Actions.register("ClaimQuest", 0.5, claimQuest)
+	Actions.register("ClaimWeekly", 0.5, claimWeekly)
 
 	Players.PlayerRemoving:Connect(function(leaving)
 		-- Someone left: everyone else re-checks whether a friend is still here.

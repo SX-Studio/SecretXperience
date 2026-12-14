@@ -10,6 +10,7 @@ local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Actions = require(script.Parent.Actions)
 local Analytics = require(script.Parent.Analytics)
 local DataService = require(script.Parent.DataService)
+local Goals = require(script.Parent.Goals)
 local JumpService = require(script.Parent.JumpService)
 local PlayerState = require(script.Parent.PlayerState)
 local Session = require(script.Parent.Session)
@@ -33,9 +34,11 @@ local function buyUpgrade(player: Player, upgradeId: any): (boolean, string?)
 		return false, "Not enough coins"
 	end
 	upgrades[upgradeId] = level + 1
+	Goals.refresh(data, PlayerState.jumpValue(player))
+	Goals.progress(data, "upgrades", 1)
 	if not data.onboarding.upgradeBought then
 		data.onboarding.upgradeBought = true
-		Analytics.funnel(player, "FirstUpgradeBought")
+		Analytics.funnel(player, "10_FirstUpgradePurchased")
 	end
 	PlayerState.push(player)
 	return true, nil
@@ -113,9 +116,38 @@ function EconomyService.rebirth(player: Player, free: boolean): (boolean, string
 	data.upgrades = { ramp = 0, wax = 0, power = 0, bounce = 0 }
 	data.rebirths += 1
 	data.onboarding.rebirthRevealed = true
-	Analytics.custom(player, "Rebirth", data.rebirths, { free = free })
+	Analytics.custom(player, "Rebirth", data.rebirths, if free then "paid_skip" else "coins")
+	Analytics.once(player, Config.ProgressionEvents.NextAreaUnlocked, data.rebirths)
 	if not free and JumpService.isJumping(player) then
 		JumpService.returnToLobby(player) -- was on the results screen
+	end
+	PlayerState.push(player)
+	return true, nil
+end
+
+-- Sled paint / trail. Free cosmetics unlocked by best distance or rebirths.
+local function setStyle(player: Player, kind: any, id: any): (boolean, string?)
+	local profile = DataService.get(player)
+	if not profile or type(kind) ~= "string" or type(id) ~= "string" then
+		return false, "Bad request"
+	end
+	local data = profile.data
+	local entry: { unlock: Config.Unlock }? = nil
+	if kind == "paint" then
+		entry = Config.Paints[id]
+	elseif kind == "trail" then
+		entry = Config.Trails[id]
+	end
+	if not entry then
+		return false, "Bad request"
+	end
+	if not Formulas.unlocked(entry.unlock, data.best, data.rebirths) then
+		return false, "Not unlocked yet"
+	end
+	if kind == "paint" then
+		data.style.paint = id
+	else
+		data.style.trail = id
 	end
 	PlayerState.push(player)
 	return true, nil
@@ -142,6 +174,7 @@ function EconomyService.start()
 		return EconomyService.rebirth(player, false)
 	end)
 	Actions.register("SetSetting", 0.1, setSetting)
+	Actions.register("SetStyle", 0.3, setStyle)
 end
 
 return EconomyService

@@ -39,8 +39,15 @@ local function piece(root: BasePart, size: Vector3, offset: CFrame, color: Color
 	return p
 end
 
-function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Model, BasePart)
+export type Style = { paint: string, trail: string }
+
+-- style.paint / style.trail are the player's saved customisation (Config.Paints / Trails);
+-- "default" keeps the sled's own colours.
+function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean, style: Style?): (Model, BasePart)
 	local info = Config.Sleds[sledId] or Config.Sleds.plank
+	local paint = if style then Config.Paints[style.paint] else nil
+	local trailStyle = if style then Config.Trails[style.trail] else nil
+	local bodyColor = if paint and paint.color then paint.color else info.color
 
 	local model = Instance.new("Model")
 	model.Name = "Sled"
@@ -48,7 +55,7 @@ function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Mode
 	local root = Instance.new("Part")
 	root.Name = "Root"
 	root.Size = Vector3.new(3.4, 0.5, 6.5)
-	root.Color = info.color
+	root.Color = bodyColor
 	root.Material = info.material
 	root.CFrame = cframe
 	root.CollisionGroup = "Sleds"
@@ -59,14 +66,14 @@ function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Mode
 	root.Parent = model
 	model.PrimaryPart = root
 
-	local dark = info.color:Lerp(Color3.new(0, 0, 0), 0.45)
+	local dark = bodyColor:Lerp(Color3.new(0, 0, 0), 0.45)
 	piece(root, Vector3.new(0.35, 0.45, 7), CFrame.new(-1.3, -0.4, 0), dark, Enum.Material.Metal)
 	piece(root, Vector3.new(0.35, 0.45, 7), CFrame.new(1.3, -0.4, 0), dark, Enum.Material.Metal)
 	piece(
 		root,
 		Vector3.new(3.4, 0.5, 1.4),
 		CFrame.new(0, 0.35, -3.6) * CFrame.Angles(math.rad(35), 0, 0),
-		info.color,
+		bodyColor,
 		info.material
 	)
 
@@ -104,7 +111,17 @@ function Sled.create(sledId: string, cframe: CFrame, megaLaunch: boolean): (Mode
 	trail.Lifetime = if megaLaunch then 1.2 else 0.6
 	trail.MinLength = 0.2
 	trail.LightEmission = 0.6
-	trail.Color = ColorSequence.new(info.trail)
+	local trailColors = if trailStyle then trailStyle.colors else nil
+	if trailColors and #trailColors >= 2 then
+		local keypoints = {}
+		for index, color in trailColors do
+			table.insert(keypoints, ColorSequenceKeypoint.new((index - 1) / (#trailColors - 1), color))
+		end
+		trail.Color = ColorSequence.new(keypoints)
+		trail.Lifetime += 0.3
+	else
+		trail.Color = ColorSequence.new(info.trail)
+	end
 	trail.Transparency = NumberSequence.new(0.2, 1)
 	trail.Parent = root
 

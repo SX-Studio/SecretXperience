@@ -62,13 +62,13 @@ export type PublicState = {
 	isAdmin: boolean,
 	jumps: number,
 	tunables: { [string]: number },
-	-- Progressive UI reveal (see README "First minute"). offersAt is the server time from
-	-- which pass / product offers may be shown (-1 = not yet, onboarding incomplete).
 	style: { paint: string, trail: string },
 	quests: { Quest },
 	weekly: { distance: number, scale: number, claimed: { [string]: boolean } },
 	milestones: number,
 	airBoost: boolean, -- the mid-air boost mechanic is unlocked
+	-- Progressive UI reveal (see README "First minute"). offersAt is the server time from
+	-- which pass / product offers may be shown (-1 = not yet, onboarding incomplete).
 	ui: { shop: boolean, rebirth: boolean, extras: boolean, offersAt: number, shopArrow: boolean },
 }
 
@@ -83,6 +83,7 @@ export type JumpStartPayload = {
 	xOffset: number,
 	sledName: string,
 	megaLaunch: boolean,
+	airBoost: boolean, -- one mid-air boost may be used this flight
 }
 
 export type JumpResultPayload = {

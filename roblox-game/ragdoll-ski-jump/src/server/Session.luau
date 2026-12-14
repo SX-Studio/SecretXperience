@@ -12,6 +12,7 @@ local Types = require(ReplicatedStorage.Shared.Types)
 
 export type SessionData = {
 	joinedAt: number, -- workspace:GetServerTimeNow() at join
+	controlAt: number, -- server time when the client UI became usable (0 = not yet)
 	passes: Types.PassFlags,
 	friendBoost: boolean,
 	playtimeClaimed: { [string]: boolean },
@@ -35,6 +36,7 @@ function Session.get(player: Player): SessionData
 	if not data then
 		data = {
 			joinedAt = workspace:GetServerTimeNow(),
+			controlAt = 0,
 			passes = { DoubleCoins = false, DoubleLaunch = false, VIP = false },
 			friendBoost = false,
 			playtimeClaimed = {},

@@ -32,7 +32,7 @@ function AdminService.start()
 			return false, "Multiplier out of range"
 		end
 		LiveConfig.startEvent(multiplier, math.floor(minutes * 60), global)
-		Analytics.custom(player, "AdminEventStarted", multiplier, { minutes = minutes, global = global })
+		Analytics.custom(player, "AdminEventStarted", multiplier, if global then "global" else "server")
 		return true, "Event started"
 	end)
 
