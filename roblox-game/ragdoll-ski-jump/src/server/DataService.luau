@@ -65,6 +65,15 @@ local function template(): Types.ProfileData
 		settings = { music = true, sfx = true, shake = true },
 		stats = { jumps = 0, sessions = 0, playtime = 0, robuxPurchases = 0 },
 		funnel = {},
+		funnelLogged = 0,
+		onboarding = {
+			complete = false,
+			shopRevealed = false,
+			rebirthRevealed = false,
+			giftGiven = false,
+			upgradeBought = false,
+			usedUpgrade = false,
+		},
 	}
 end
 

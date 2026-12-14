@@ -49,23 +49,29 @@ function Formulas.accel(waxLevel: number): number
 	return P.BaseAccel * (1 + P.WaxPerLevel * waxLevel)
 end
 
--- Launch ENERGY multiplier (speed is multiplied by its square root).
-function Formulas.powerFactor(powerLevel: number, hasPass: boolean, megaLaunch: boolean): number
-	local factor = 1 + P.PowerPerLevel * powerLevel
-	if hasPass then
-		factor *= P.PassLaunchPower
-	end
-	if megaLaunch then
-		factor *= P.MegaLaunchPower
-	end
-	return factor
+-- Launch ENERGY multiplier from the Launch Power upgrade (speed scales with its square root).
+function Formulas.powerFactor(powerLevel: number): number
+	return 1 + P.PowerPerLevel * powerLevel
 end
 
-function Formulas.launch(upgrades: Upgrades, hasLaunchPass: boolean, megaLaunch: boolean): Launch
+-- Extra launch ENERGY multiplier from the pass, a Mega Launch charge and the hidden rookie
+-- boost. jumpsDone = how many jumps the player has completed before this one.
+function Formulas.energyBonus(hasPass: boolean, megaLaunch: boolean, jumpsDone: number): number
+	local bonus = Config.Onboarding.RookiePower[jumpsDone + 1] or 1
+	if hasPass then
+		bonus *= P.PassLaunchPower
+	end
+	if megaLaunch then
+		bonus *= P.MegaLaunchPower
+	end
+	return bonus
+end
+
+function Formulas.launch(upgrades: Upgrades, energyBonus: number): Launch
 	local runLength = Formulas.runLength(upgrades.ramp)
 	local accel = Formulas.accel(upgrades.wax)
 	local lipSpeed = math.sqrt(2 * accel * runLength)
-	local launchSpeed = lipSpeed * math.sqrt(Formulas.powerFactor(upgrades.power, hasLaunchPass, megaLaunch))
+	local launchSpeed = lipSpeed * math.sqrt(Formulas.powerFactor(upgrades.power) * energyBonus)
 	return {
 		runLength = runLength,
 		accel = accel,
@@ -128,6 +134,29 @@ function Formulas.coinPack(productKey: string, bestDistance: number, coinMultipl
 	local jumps = product.jumps or 0
 	local floor = product.floor or 0
 	return math.floor(math.max(floor, jumps * Formulas.jumpValue(bestDistance, coinMultiplier)) * scale)
+end
+
+-- Cheapest upgrade the player could still buy on this tier: (id, cost) or (nil, math.huge).
+function Formulas.cheapestUpgrade(upgrades: Upgrades, tier: number): (string?, number)
+	local bestId: string? = nil
+	local bestCost = math.huge
+	for _, id in Config.UpgradeOrder do
+		local level = (upgrades :: any)[id] :: number
+		if level < Formulas.levelCap(id, tier) then
+			local cost = Formulas.upgradeCost(id, level)
+			if cost < bestCost then
+				bestId, bestCost = id, cost
+			end
+		end
+	end
+	return bestId, bestCost
+end
+
+-- Distance of the "next goal" flag shown just beyond a player's best landing.
+function Formulas.nextGoal(best: number, slopeLength: number): number
+	local step = Config.Onboarding.GoalStep
+	local goal = math.ceil((best * Config.Onboarding.GoalFactor + 1) / step) * step
+	return math.min(goal, slopeLength)
 end
 
 return Formulas

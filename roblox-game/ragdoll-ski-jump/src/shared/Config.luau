@@ -11,8 +11,10 @@
 	       and, if the real ratio is different, scale Coins.PerStud by (2.0 / measuredRatio).
 	       Player always buys the cheapest available upgrade; ~4 s of menu time per jump.
 
-	First jump: launch 74 studs/s, ~85 studs of flight, ~165 studs total => ~165 coins.
-	First upgrades cost 40 / 50 / 65 coins, so the first upgrade is affordable after ONE jump.
+	First jump: base launch is 74 studs/s (~85 studs of flight), but the hidden rookie boost
+	(Onboarding.RookiePower) lifts it to ~110 studs/s, ~160 studs of flight, ~300 total => ~300
+	coins. First upgrades cost 40 / 50 / 65 coins, so the first upgrade is affordable after ONE
+	jump (well inside the 5 minute target). The table below ignores the rookie boost.
 
 	Rebirth  Cost         Coin mult  Jumps  Minutes  Top speed  Level cap  Top distance (model)
 	0 -> 1        60,000    x1.0     ~111    ~36     300 st/s      20        ~2,300
@@ -354,15 +356,40 @@ Config.TunableLimits = {
 } :: { [string]: TunableLimit }
 Config.Event = { MinMinutes = 1, MaxMinutes = 180, MaxMultiplier = 5 }
 
--- Onboarding funnel, logged once per player in this order.
-Config.Funnel = {
-	Joined = 1,
-	FirstJumpStarted = 2,
-	FirstLanding = 3,
-	FirstUpgradeBought = 4,
-	SecondSessionJump = 5,
-	FirstRebirth = 6,
-} :: { [string]: number }
+---------------------------------------------------------------------------------------------
+-- First minute / onboarding
+---------------------------------------------------------------------------------------------
+Config.Onboarding = {
+	-- Hidden launch ENERGY boost for a player's first jumps (index = jump number). It makes the
+	-- very first jump spectacular and tapers off while the first upgrades take over.
+	RookiePower = { 2.2, 2.6, 2.0, 1.6, 1.3 },
+	GiftRampLevels = 2, -- free Ramp Height levels granted with the first landing
+	GiftCoins = 60, -- plus a few coins so the first paid upgrade is always affordable
+	CompleteAfterJumps = 3, -- onboarding completes after this many jumps + first upgrade used...
+	ForceCompleteJumps = 8, -- ...or after this many jumps regardless
+	RebirthRevealFraction = 0.5, -- rebirth button appears at this fraction of the rebirth cost
+	OfferDelaySeconds = 300, -- no pass / product offers in the first minutes of a first session
+	GoalStep = 25, -- the "next goal" flag snaps to this many studs
+	GoalFactor = 1.12, -- and sits this far beyond the player's best
+}
+
+-- Onboarding funnel (AnalyticsService:LogOnboardingFunnelStepEvent), logged server-side,
+-- once per player, strictly in this order (server/Analytics keeps the order).
+Config.FunnelOrder = {
+	"Joined",
+	"ControlsReady",
+	"FirstJumpStarted",
+	"FirstLanding",
+	"FirstRewardShown",
+	"SecondVoluntaryJump",
+	"FirstUpgradeAffordable",
+	"FirstUpgradeBought",
+	"FirstJumpUsingUpgrade",
+	"OnboardingComplete",
+}
+
+-- UI events a client may report for analytics (custom events, never trusted for gameplay).
+Config.UiEvents = { "RewardShown", "ShopOpened", "PassPromptShown", "ProductPromptShown", "InvitePromptShown" }
 
 Config.SettingKeys = { "music", "sfx", "shake" }
 

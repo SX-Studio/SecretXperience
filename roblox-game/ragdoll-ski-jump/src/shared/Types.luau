@@ -22,7 +22,16 @@ export type ProfileData = {
 	purchases: { string }, -- handled receipt PurchaseIds (idempotency)
 	settings: { [string]: boolean },
 	stats: { jumps: number, sessions: number, playtime: number, robuxPurchases: number },
-	funnel: { [string]: boolean },
+	funnel: { [string]: boolean }, -- funnel steps reached
+	funnelLogged: number, -- how many steps of Config.FunnelOrder have been sent to analytics
+	onboarding: {
+		complete: boolean,
+		shopRevealed: boolean,
+		rebirthRevealed: boolean,
+		giftGiven: boolean,
+		upgradeBought: boolean,
+		usedUpgrade: boolean,
+	},
 	sessionLock: { jobId: string, time: number }?,
 }
 
@@ -47,6 +56,9 @@ export type PublicState = {
 	isAdmin: boolean,
 	jumps: number,
 	tunables: { [string]: number },
+	-- Progressive UI reveal (see README "First minute"). offersAt is the server time from
+	-- which pass / product offers may be shown (-1 = not yet, onboarding incomplete).
+	ui: { shop: boolean, rebirth: boolean, extras: boolean, offersAt: number, shopArrow: boolean },
 }
 
 export type LiveEvent = { multiplier: number, endsAt: number, global: boolean }
@@ -71,6 +83,9 @@ export type JumpResultPayload = {
 	finished: boolean, -- reached the finish wall
 	rejected: boolean, -- failed the server sanity checks, no coins
 	megaLaunch: boolean,
+	gift: boolean, -- the one-time first landing gift was just granted
+	nextGoal: number, -- distance of the next target flag
+	tier: number,
 }
 
 export type LeaderboardEntry = { rank: number, name: string, distance: number }

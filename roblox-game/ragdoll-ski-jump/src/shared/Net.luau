@@ -21,7 +21,7 @@ Net.Events = {
 	"RequestJump", -- start a jump (also "jump again")
 	"JumpLaunched", -- the client rail reached the lip
 	"ReturnToLobby", -- leave the results screen
-	"LogPrompt", -- a purchase prompt was shown (analytics only)
+	"UiEvent", -- analytics only: one of Config.UiEvents
 	-- server -> client
 	"StateUpdate", -- full public snapshot of the player's profile and session
 	"JumpStarted", -- parameters for the in-run rail

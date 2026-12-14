@@ -35,7 +35,8 @@ function Format.multiplier(value: number): string
 	if value >= 100 then
 		return "x" .. Format.short(value)
 	end
-	return string.format("x%.2f", value):gsub("%.?0+$", "")
+	local text = string.format("x%.2f", value):gsub("%.?0+$", "")
+	return text
 end
 
 -- 75 -> "1:15", 3700 -> "1:01:40"
