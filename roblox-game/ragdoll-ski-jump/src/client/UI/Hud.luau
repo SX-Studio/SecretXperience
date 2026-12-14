@@ -3,10 +3,11 @@
 	Hud: the always-on layer. Built from code, Scale-sized, mobile first.
 
 	Layout (nothing custom in the bottom corners, where the thumbstick and jump button live):
-	  top centre     coins / best / multiplier / mega pills, event banner, live distance
-	  left middle    Shop, Rebirth, Rewards, Invite
-	  right middle   Codes, Leaders, Settings, Admin
-	  bottom centre  the one big JUMP button
+	  top centre     coins / best / multiplier / mega pills, the "next upgrade" progress bar,
+	                 event banner, live distance
+	  left middle    Shop, Rebirth, Rewards, Goals
+	  right middle   Index, Leaders, Settings (also holds Codes and Invite), Admin
+	  bottom centre  the one big JUMP button; mid-air it is replaced by BOOST once unlocked
 
 	Progressive reveal: which of these exist on screen is decided by state.ui, which the
 	server derives from the saved onboarding stage. A brand new player sees ONLY the coin
@@ -19,8 +20,10 @@ local UserInputService = game:GetService("UserInputService")
 local Assets = require(ReplicatedStorage.Shared.Assets)
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local Types = require(ReplicatedStorage.Shared.Types)
 
+local Api = require(script.Parent.Parent.Api)
 local SoundController = require(script.Parent.Parent.SoundController)
 local State = require(script.Parent.Parent.State)
 local Kit = require(script.Parent.Kit)
@@ -30,6 +33,7 @@ export type Handlers = {
 	onJump: () -> (),
 	onOpen: (panel: string) -> (),
 	onInvite: () -> (),
+	onBoost: () -> (),
 }
 
 local Hud = {}
@@ -62,6 +66,12 @@ local rightColumn: Frame
 local toastHolder: Frame
 local sideButtons: { [string]: TextButton } = {}
 local rewardBadge: Frame
+local goalsBadge: Frame
+local progressBar: Frame
+local progressFill: Frame
+local progressLabel: TextLabel
+local boostButton: TextButton
+local objectiveReported = false
 
 local shownCoins = 0
 local jumpWasVisible = false
@@ -162,11 +172,39 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	multPill.Size = UDim2.fromScale(0.2, 1)
 	megaPill.Size = UDim2.fromScale(0.16, 1)
 
+	-- Next-upgrade progress bar (the "minutes" goal: always shows what is being saved for) ----
+	progressBar = Kit.frame({
+		Name = "NextUpgrade",
+		AnchorPoint = Vector2.new(0.5, 0),
+		Position = UDim2.fromScale(0.5, 0.122),
+		Size = UDim2.fromScale(0.34, 0.05),
+		BackgroundColor3 = C.Panel,
+		BackgroundTransparency = 0.15,
+		Visible = false,
+		ClipsDescendants = true,
+		_corner = Theme.Radius.Pill,
+		_stroke = C.PanelStroke,
+		_strokeWidth = 1.5,
+		_max = Vector2.new(360, 26),
+		_min = Vector2.new(0, 16),
+	}, screen)
+	progressFill = Kit.frame({
+		Size = UDim2.fromScale(0, 1),
+		BackgroundColor3 = C.PrimaryDark,
+		_corner = Theme.Radius.Pill,
+	}, progressBar)
+	progressLabel = Kit.label({
+		Position = UDim2.fromScale(0.04, 0.08),
+		Size = UDim2.fromScale(0.92, 0.84),
+		ZIndex = 2,
+		_maxText = 16,
+	}, progressBar)
+
 	-- Event banner -------------------------------------------------------------------------
 	banner = Kit.frame({
 		Name = "EventBanner",
 		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.125),
+		Position = UDim2.fromScale(0.5, 0.185),
 		Size = UDim2.fromScale(0.36, 0.065),
 		BackgroundColor3 = C.Accent,
 		Visible = false,
@@ -215,10 +253,8 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	sideButton(leftColumn, 1, "Shop", "Icon_Shop", "S", "SHOP", C.Blue, opener("Shop"))
 	sideButton(leftColumn, 2, "Rebirth", "Icon_Rebirth", "R", "REBIRTH", C.Purple, opener("Rebirth"))
 	local rewards = sideButton(leftColumn, 3, "Rewards", "Icon_Daily", "D", "REWARDS", C.Accent, opener("Rewards"))
-	sideButton(leftColumn, 4, "Invite", "Icon_Invite", "+", "INVITE", C.Primary, function()
-		handlers.onInvite()
-	end)
-	sideButton(rightColumn, 1, "Codes", "Icon_Codes", "#", "CODES", C.Card, opener("Codes"))
+	local goals = sideButton(leftColumn, 4, "Goals", "Icon_Goals", "G", "GOALS", C.Primary, opener("Goals"))
+	sideButton(rightColumn, 1, "Index", "Icon_Index", "?", "INDEX", C.Card, opener("Index"))
 	sideButton(rightColumn, 2, "Leaders", "Icon_Leaderboard", "1", "TOP", C.Card, opener("Leaders"))
 	sideButton(rightColumn, 3, "Settings", "Icon_Settings", "*", "SETTINGS", C.Card, opener("Settings"))
 	sideButton(rightColumn, 4, "Admin", "Icon_Admin", "A", "ADMIN", C.Danger, opener("Admin"))
@@ -233,6 +269,38 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 		_stroke = Color3.new(1, 1, 1),
 		_aspect = 1,
 	}, rewards)
+
+	goalsBadge = Kit.frame({
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.fromScale(1.02, -0.02),
+		Size = UDim2.fromScale(0.3, 0.3),
+		BackgroundColor3 = C.Danger,
+		Visible = false,
+		_corner = Theme.Radius.Pill,
+		_stroke = Color3.new(1, 1, 1),
+		_aspect = 1,
+	}, goals)
+
+	-- BOOST (mid-air, once the mechanic is unlocked) -------------------------------------------
+	boostButton = Kit.button({
+		Name = "Boost",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.955),
+		Size = UDim2.fromScale(0.24, 0.16),
+		BackgroundColor3 = C.Accent,
+		Text = "BOOST",
+		TextColor3 = Color3.fromRGB(60, 40, 0),
+		Visible = false,
+		_aspect = 2.7,
+		_corner = Theme.Radius.Large,
+		_stroke = Color3.new(1, 1, 1),
+		_strokeWidth = 3,
+		_max = Vector2.new(300, 110),
+		_maxText = 50,
+		_onClick = function()
+			handlers.onBoost()
+		end,
+	}, screen)
 
 	-- JUMP -----------------------------------------------------------------------------------
 	jumpButton = Kit.button({
@@ -326,6 +394,9 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	State.eventChanged:connect(function()
 		Hud.refresh()
 	end)
+	State.boostChanged:connect(function()
+		Hud.refresh()
+	end)
 	UserInputService.LastInputTypeChanged:Connect(function()
 		Hud.refresh()
 	end)
@@ -375,6 +446,44 @@ local function rewardsReady(data: Types.PublicState): boolean
 	return false
 end
 
+local function goalsReady(data: Types.PublicState): boolean
+	for _, quest in data.quests do
+		if quest.progress >= quest.target and not quest.claimed then
+			return true
+		end
+	end
+	for index, tier in Config.Weekly do
+		local target = tier.distance * math.max(1, data.weekly.scale)
+		if data.weekly.distance >= target and not data.weekly.claimed[tostring(index)] then
+			return true
+		end
+	end
+	return false
+end
+
+-- What the player is currently saving for: the cheapest upgrade, or the rebirth once every
+-- upgrade is at its cap. There is always one of the two, so there is never an empty wall.
+local function refreshProgress(data: Types.PublicState, visible: boolean)
+	local id, cost = Formulas.cheapestUpgrade(data.upgrades, data.tier)
+	local title: string
+	if id then
+		title = Config.Upgrades[id].name
+	elseif Formulas.canRebirth(data.rebirths) then
+		title = "REBIRTH"
+		cost = Formulas.rebirthCost(data.rebirths)
+	else
+		progressBar.Visible = false
+		return
+	end
+	progressBar.Visible = visible
+	local alpha = math.clamp(data.coins / math.max(cost, 1), 0, 1)
+	progressFill.Size = UDim2.fromScale(alpha, 1)
+	progressFill.BackgroundColor3 = if alpha >= 1 then C.Primary else C.PrimaryDark
+	progressLabel.Text = if alpha >= 1
+		then title .. " READY!"
+		else string.format("%s  %s / %s", title, Format.short(data.coins), Format.short(cost))
+end
+
 function Hud.refresh()
 	local data = State.data
 	if not data then
@@ -401,18 +510,26 @@ function Hud.refresh()
 	sideButtons.Shop.Visible = ui.shop
 	sideButtons.Rebirth.Visible = ui.rebirth
 	sideButtons.Rewards.Visible = ui.extras
-	sideButtons.Invite.Visible = ui.extras
-	sideButtons.Codes.Visible = ui.extras
+	sideButtons.Goals.Visible = ui.extras
+	sideButtons.Index.Visible = ui.extras
 	sideButtons.Leaders.Visible = ui.extras
 	sideButtons.Settings.Visible = ui.extras
 	sideButtons.Admin.Visible = ui.extras and data.isAdmin
 	rewardBadge.Visible = ui.extras and rewardsReady(data)
+	goalsBadge.Visible = ui.extras and goalsReady(data)
+	-- The bar appears with the first landing (the "next goal" reveal), never before it.
+	refreshProgress(data, betweenRounds and data.jumps >= 1)
+	boostButton.Visible = phase == "Flight" and State.boostReady
 
 	jumpButton.Visible = inLobby
 	if inLobby and not jumpWasVisible then
 		Theme.pulse(jumpButton, 0.05) -- a press animation cancels the pulse; restart it
 	end
 	jumpWasVisible = inLobby
+	if inLobby and not objectiveReported then
+		objectiveReported = true
+		Api.fire("UiEvent", "ObjectiveVisible") -- funnel step 04
+	end
 	jumpArrow.Visible = inLobby and data.jumps == 0
 	local inputType = UserInputService:GetLastInputType()
 	local hint = ""

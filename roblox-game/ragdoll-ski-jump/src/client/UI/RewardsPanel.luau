@@ -1,5 +1,6 @@
 --!strict
--- RewardsPanel: 7-day streak and session playtime milestones. Never opens by itself.
+-- RewardsPanel: 7-day streak (all seven days previewed; a missed day pauses the streak, it
+-- never resets) and session playtime gifts. Never opens by itself.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -62,7 +63,9 @@ local function refresh()
 			elseif index == nextDay and data.daily.canClaim then C.Accent
 			else C.Card
 	end
-	streakLabel.Text = if data.daily.canClaim then "Day " .. tostring(nextDay) .. " is ready" else "Come back tomorrow"
+	streakLabel.Text = if data.daily.canClaim
+		then "Day " .. tostring(nextDay) .. " is ready"
+		else "Next: day " .. tostring(nextDay) .. ". Your streak never resets."
 	Kit.setEnabled(claimButton, data.daily.canClaim, C.Primary)
 
 	local elapsed = workspace:GetServerTimeNow() - data.playtime.joinedAt

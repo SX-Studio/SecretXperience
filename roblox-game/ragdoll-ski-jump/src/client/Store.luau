@@ -1,5 +1,7 @@
 --!strict
--- Store: purchase prompts. Prompts are only ever shown between rounds and after onboarding
+-- Store: purchase prompts. A prompt is only ever opened by the player tapping a buy button;
+-- nothing in the game opens one on its own, so a dismissed prompt is never shown again unless
+-- the player asks for it. Buy buttons exist only between rounds and after onboarding
 -- (State.offersAllowed); items whose id is 0 can never be prompted.
 
 local MarketplaceService = game:GetService("MarketplaceService")

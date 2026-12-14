@@ -42,6 +42,8 @@ local function init()
 	local SoundController = require(script.Parent.SoundController)
 	local State = require(script.Parent.State)
 	local AdminPanel = require(script.Parent.UI.AdminPanel)
+	local GoalsPanel = require(script.Parent.UI.GoalsPanel)
+	local IndexPanel = require(script.Parent.UI.IndexPanel)
 	local Hud = require(script.Parent.UI.Hud)
 	local MiscPanels = require(script.Parent.UI.MiscPanels)
 	local Panels = require(script.Parent.UI.Panels)
@@ -109,11 +111,18 @@ local function init()
 	SoundController.start()
 	ChatTags.start()
 	Panels.init(screen)
-	Hud.init(screen, overlay, { onJump = requestJump, onOpen = openPanel, onInvite = invite })
+	Hud.init(screen, overlay, {
+		onJump = requestJump,
+		onOpen = openPanel,
+		onInvite = invite,
+		onBoost = JumpController.useBoost,
+	})
 	ShopPanel.build()
 	RebirthPanel.build()
 	RewardsPanel.build()
-	MiscPanels.build()
+	GoalsPanel.build()
+	IndexPanel.build()
+	MiscPanels.build({ onInvite = invite, onOpen = openPanel })
 	AdminPanel.build()
 	ResultsPopup.build(screen, {
 		onJumpAgain = requestJump,
@@ -166,10 +175,15 @@ local function init()
 		end
 	end)
 
-	-- Keyboard E and gamepad X trigger the one primary action (jump / jump again).
+	-- Keyboard E and gamepad X trigger the one primary action (jump / jump again; mid-air
+	-- they trigger the Air Boost once it is unlocked).
 	ContextActionService:BindAction("RSJ_Jump", function(_name: string, inputState: Enum.UserInputState)
 		if inputState == Enum.UserInputState.Begin then
-			requestJump()
+			if State.phase == "Flight" then
+				JumpController.useBoost()
+			else
+				requestJump()
+			end
 		end
 		return Enum.ContextActionResult.Pass
 	end, false, Enum.KeyCode.E, Enum.KeyCode.ButtonX)

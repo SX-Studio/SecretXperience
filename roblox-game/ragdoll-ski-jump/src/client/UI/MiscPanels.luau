@@ -1,5 +1,6 @@
 --!strict
--- MiscPanels: the three small panels (Codes, Settings, Leaders).
+-- MiscPanels: the three small panels (Codes, Settings, Leaders). Codes and Invite are
+-- reached from the Settings panel so the HUD keeps only four buttons per side.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -13,6 +14,8 @@ local Panels = require(script.Parent.Panels)
 local Theme = require(script.Parent.Theme)
 
 local C = Theme.Colors
+
+export type Handlers = { onInvite: () -> (), onOpen: (panel: string) -> () }
 
 local MiscPanels = {}
 
@@ -84,16 +87,16 @@ local function buildCodes()
 	end)
 end
 
-local function buildSettings()
-	local body = Panels.create("Settings", "SETTINGS", UDim2.fromScale(0.5, 0.62), Vector2.new(480, 380))
+local function buildSettings(handlers: Handlers)
+	local body = Panels.create("Settings", "SETTINGS", UDim2.fromScale(0.5, 0.7), Vector2.new(480, 430))
 	local toggles: { [string]: TextButton } = {}
 	local rows = { { "music", "Music" }, { "sfx", "Sound effects" }, { "shake", "Screen shake" } }
 	for index, row in rows do
 		local key, title = row[1], row[2]
-		local y = 0.04 + (index - 1) * 0.31
+		local y = 0.02 + (index - 1) * 0.235
 		local frame = Kit.frame({
 			Position = UDim2.fromScale(0.04, y),
-			Size = UDim2.fromScale(0.92, 0.26),
+			Size = UDim2.fromScale(0.92, 0.2),
 			BackgroundColor3 = C.Card,
 			_corner = 0.2,
 		}, body)
@@ -115,6 +118,27 @@ local function buildSettings()
 			end,
 		}, frame)
 	end
+	Kit.button({
+		Position = UDim2.fromScale(0.04, 0.75),
+		Size = UDim2.fromScale(0.44, 0.22),
+		BackgroundColor3 = C.Blue,
+		Text = "ENTER CODE",
+		_maxText = 22,
+		_onClick = function()
+			handlers.onOpen("Codes")
+		end,
+	}, body)
+	Kit.button({
+		Position = UDim2.fromScale(0.52, 0.75),
+		Size = UDim2.fromScale(0.44, 0.22),
+		BackgroundColor3 = C.Primary,
+		Text = "INVITE FRIENDS",
+		_maxText = 22,
+		_onClick = function()
+			Panels.close()
+			handlers.onInvite()
+		end,
+	}, body)
 	local function refresh()
 		for key, button in toggles do
 			local on = State.setting(key)
@@ -189,9 +213,9 @@ local function buildLeaders()
 	end)
 end
 
-function MiscPanels.build()
+function MiscPanels.build(handlers: Handlers)
 	buildCodes()
-	buildSettings()
+	buildSettings(handlers)
 	buildLeaders()
 end
 

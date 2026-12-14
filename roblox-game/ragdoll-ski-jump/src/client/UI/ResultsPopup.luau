@@ -5,7 +5,7 @@
 	Reveal order (one thing at a time):
 	  0.0 s  distance counts up, coins fly to the counter, NEW BEST confetti when earned
 	  2.5 s  the next goal (the target flag just beyond the landing) and the next upgrade
-	  5.0 s  the one-time first landing gift
+	  5.0 s  the one-time first landing gift, or a jump milestone / newly unlocked mechanic
 	"JUMP AGAIN" is the single primary button and is available immediately.
 ]]
 
@@ -35,6 +35,7 @@ local coinsLabel: TextLabel
 local goalRow: Frame
 local goalLabel: TextLabel
 local giftRow: Frame
+local giftLabel: TextLabel
 local shopButton: TextButton
 local lobbyButton: TextButton
 local showToken = 0
@@ -92,14 +93,9 @@ function ResultsPopup.build(screen: ScreenGui, handlers: Handlers)
 		_stroke = Color3.new(1, 1, 1),
 		_strokeWidth = 1.5,
 	}, root)
-	Kit.label({
+	giftLabel = Kit.label({
 		Position = UDim2.fromScale(0.04, 0.12),
 		Size = UDim2.fromScale(0.92, 0.76),
-		Text = string.format(
-			"FREE GIFT: Ramp Height +%d and %d coins",
-			Config.Onboarding.GiftRampLevels,
-			Config.Onboarding.GiftCoins
-		),
 		_maxText = 20,
 	}, giftRow)
 
@@ -226,15 +222,38 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 		Theme.popIn(goalRow)
 	end)
 
-	-- One-time gift.
+	-- Bonus row: the one-time gift, a jump milestone, or a newly unlocked mechanic.
+	local bonuses: { { text: string, coins: number } } = {}
 	if result.gift then
-		task.delay(5, function()
+		table.insert(bonuses, {
+			text = string.format(
+				"FREE GIFT: Ramp Height +%d and %d coins",
+				Config.Onboarding.GiftRampLevels,
+				Config.Onboarding.GiftCoins
+			),
+			coins = Config.Onboarding.GiftCoins,
+		})
+	end
+	if result.airBoostUnlocked then
+		table.insert(bonuses, { text = "NEW: AIR BOOST! Tap BOOST while flying", coins = 0 })
+	end
+	local milestone = result.milestone
+	if milestone then
+		local text = string.format("%d JUMPS! +%s coins", milestone.jumps, Format.short(milestone.coins))
+		if milestone.megaLaunches > 0 then
+			text ..= string.format(" +%d Mega Launch", milestone.megaLaunches)
+		end
+		table.insert(bonuses, { text = text, coins = milestone.coins })
+	end
+	for index, bonus in bonuses do
+		task.delay(if result.gift then 5 else 3.5 + (index - 1) * 2.5, function()
 			if showToken ~= token then
 				return
 			end
+			giftLabel.Text = bonus.text
 			Theme.popIn(giftRow)
 			SoundController.play("Sfx_Upgrade", 0.7)
-			Hud.coinBurst(Config.Onboarding.GiftCoins)
+			Hud.coinBurst(bonus.coins)
 		end)
 	end
 end

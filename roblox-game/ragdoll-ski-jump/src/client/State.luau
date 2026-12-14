@@ -20,6 +20,17 @@ local State = {
 	leaderboardChanged = Signal.new() :: Signal.Signal<{ Types.LeaderboardEntry }>,
 }
 
+-- True while the one mid-air boost of the current flight is still available.
+State.boostReady = false
+State.boostChanged = Signal.new() :: Signal.Signal<boolean>
+
+function State.setBoost(ready: boolean)
+	if State.boostReady ~= ready then
+		State.boostReady = ready
+		State.boostChanged:fire(ready)
+	end
+end
+
 function State.set(data: Types.PublicState)
 	State.data = data
 	State.changed:fire(data)

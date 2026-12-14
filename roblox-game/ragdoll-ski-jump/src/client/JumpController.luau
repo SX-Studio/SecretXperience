@@ -7,6 +7,7 @@
 	  along the mathematical ramp path (shared/RampPath) with speed = accel * t. At the lip we
 	  switch them off, apply the launch velocity and tell the server.
 	* Flight: light lean control (thumbstick / WASD / gamepad stick) nudges the ragdoll.
+	  Once unlocked (Config.AirBoost), one mid-air boost per flight: JumpController.useBoost().
 	* Camera: scripted chase camera, FOV grows with speed, FOV kick at launch, screen shake on
 	  hard impacts (respects the settings toggle), speed lines, live distance readout.
 	* Goal flags: local-only flags at the player's best and next goal distance.
@@ -164,6 +165,34 @@ local function onImpact(torso: BasePart, strength: number)
 	if puff and puff:IsA("ParticleEmitter") then
 		puff:Emit(math.clamp(math.floor(strength / 6), 6, 24))
 	end
+end
+
+-- The one mid-air boost of this flight. We own the ragdoll's physics, so the push is applied
+-- here; the server is told (it allows one per flight and widens its sanity limits).
+function JumpController.useBoost()
+	local p = payload
+	local character = player.Character
+	if not p or not State.boostReady or State.phase ~= "Flight" or not character then
+		return
+	end
+	if character:GetAttribute("Ragdolled") ~= true then
+		return -- the server has not switched us to flight yet
+	end
+	State.setBoost(false)
+	Api.fire("UseAirBoost")
+	local angle = math.rad(Config.AirBoost.AngleDeg)
+	local push = Vector3.new(0, math.sin(angle), math.cos(angle)) * Formulas.airBoostSpeed(p.launchSpeed)
+	for _, part in character:GetDescendants() do
+		-- Once per assembly: welded parts share their root's velocity.
+		if part:IsA("BasePart") and part.AssemblyRootPart == part then
+			part.AssemblyLinearVelocity += push
+		end
+	end
+	fovKick = math.max(fovKick, 14)
+	if State.setting("shake") then
+		shake = math.max(shake, 0.5)
+	end
+	SoundController.play("Sfx_Launch", 0.8, 1.25)
 end
 
 local function flightStep(dt: number)
@@ -456,6 +485,7 @@ function JumpController.start(overlay: ScreenGui)
 			return
 		end
 		payload = p
+		State.setBoost(p.airBoost == true)
 		orbit = 0
 		cameraPosition = nil
 		lastVelocity = nil
@@ -473,6 +503,7 @@ function JumpController.start(overlay: ScreenGui)
 		elseif phase == "Lobby" then
 			stopRail()
 			payload = nil
+			State.setBoost(false)
 			State.setPhase("Lobby")
 		end
 	end)
@@ -482,6 +513,7 @@ function JumpController.start(overlay: ScreenGui)
 			return
 		end
 		stopRail()
+		State.setBoost(false)
 		State.setPhase("Results")
 		local callback = JumpController.onResult
 		if callback then
@@ -493,6 +525,7 @@ function JumpController.start(overlay: ScreenGui)
 	player.CharacterAdded:Connect(function()
 		stopRail()
 		payload = nil
+		State.setBoost(false)
 		State.setPhase("Lobby")
 		restoreCamera()
 	end)
