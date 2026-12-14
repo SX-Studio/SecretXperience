@@ -50,13 +50,13 @@
 
 local Assets = {
 	-- Icons
-	Icon_Coin = 0,
+	Icon_Coin = 85371221098468,
 	Icon_Best = 0,
 	Icon_Multiplier = 0,
-	Icon_Shop = 0,
-	Icon_Rebirth = 0,
-	Icon_Daily = 0,
-	Icon_Codes = 0,
+	Icon_Shop = 136715862444798,
+	Icon_Rebirth = 105682063316452,
+	Icon_Daily = 103132703939780,
+	Icon_Codes = 129754158256130,
 	Icon_Settings = 0,
 	Icon_Leaderboard = 0,
 	Icon_Invite = 0,
@@ -144,6 +144,26 @@ return Module
 	more than ~3 jumps away. All upgrades reach the cap around minute 20-30; from then on the
 	HUD bar shows progress to the rebirth itself.
 
+	AFTER THE FIRST PLAYTEST (ragdolls rolled to the end wall on every run)
+	----------------------------------------------------------------------------
+	A rolling ragdoll is not slowed by friction, so the "total = 2 x flight" assumption above
+	was wrong in practice: every run reached the end of the slope. Physics.SnowDrag (a constant
+	60 studs/s^2 deceleration while touching snow, net 36 after gravity on the 14 degree slope)
+	restores it. Estimate with drag: slide ~= (0.8 * landing speed)^2 / 72, which gives
+	  first jump (rookie boost)   ~160 flight + ~210 slide  = ~370 m   (ratio 2.3)
+	  mid first rebirth           ~600 flight + ~750 slide  = ~1,350 m (ratio 2.2)
+	  all upgrades at cap         ~1,150 flight + ~1,350 slide = ~2,500 m: just short of the
+	                              2,600 m mountain, so clearing it needs a good line, a gimmick
+	                              or a Mega Launch. That is the intended "summit" moment.
+	So income is ~10-15% above the table and the minutes are about that much shorter. If the
+	measured ratio differs, change SnowDrag first (higher = shorter runs), not the prices.
+	Additions on top of the table:
+	  * Clearing a mountain pays Coins.FinishBonus (x1.5) on that run.
+	  * Course gimmicks add roughly 5-15% distance on a run that hits two or three of them.
+	  * Bonus course "Pinewood Dash" (2,000 m, boost rings, +10% coins) unlocks at a 500 m
+	    best, which the model reaches in 3-5 jumps (2-3 minutes). It is shorter, so it is
+	    cleared (and pays the summit bonus) earlier than mountain 1: a deliberate mid goal.
+
 	Upgrade cost = floor(baseCost * growth ^ level). Growth 1.30 for the three launch
 	upgrades and 1.50 for Bounce. Raising growth to 1.33 lengthens the first rebirth by about a
 	third, lowering it to 1.27 shortens it by about a quarter.
@@ -181,14 +201,22 @@ Config.Physics = {
 	ElasticityPerLevel = 0.03,
 	RagdollFriction = 0.7,
 	SlopeFriction = 0.7,
+	-- A tumbling ragdoll ROLLS, and rolling ignores friction, so on its own it never stops on
+	-- a 14 degree slope (found in the first playtest: early runs reached the end wall).
+	-- SnowDrag is a constant deceleration (studs/s^2) the owning client applies to every body
+	-- part that is touching the snow. It must be larger than Gravity * sin(slope) = 24 for a
+	-- run to end. Higher = shorter slides. 0 switches it off.
+	SnowDrag = 60,
+	SnowDragHeight = 3.5, -- a part closer than this to the slope surface counts as touching
 
-	LeanSteerAccel = 30, -- studs/s^2 sideways while leaning
-	LeanForwardAccel = 10, -- studs/s^2 forward tuck
+	LeanSteerAccel = 45, -- studs/s^2 sideways while leaning
+	LeanForwardAccel = 16, -- studs/s^2 forward tuck
+	LeanBrakeAccel = 14, -- studs/s^2 backwards (air brake) when leaning back
 	LeanMinSpeed = 15, -- lean is ignored below this speed so a ragdoll can come to rest
 
 	RestSpeed = 4, -- below this speed (studs/s) the ragdoll counts as resting
 	RestTime = 1.2, -- seconds it must stay below RestSpeed
-	MaxFlightTime = 35, -- hard timeout for flight + tumble
+	MaxFlightTime = 45, -- flight + tumble timeout = this + slopeLength / 120 (the run still counts)
 	InRunGraceTime = 8, -- extra seconds the server waits for a client to finish the in-run
 	ResultsAutoReturn = 25, -- seconds before an idle results screen returns to the lobby
 	JumpCooldown = 1.0,
@@ -210,31 +238,189 @@ Config.World = {
 	LobbySize = 120,
 }
 
+-- How a course is unlocked: by rebirths (the six main mountains) or by best distance.
+export type CourseUnlock = { rebirths: number?, best: number? }
+
+-- Visual theme of a course. Lighting values are applied on the CLIENT of the player who is
+-- on that course (see client/Ambience), so every player sees the right sky for their run.
+export type Theme = {
+	label: string, -- short theme name for the course selector
+	snow: Color3, -- slope surface
+	snowMaterial: Enum.Material,
+	berm: Color3, -- snow banks and decoration base
+	tree: Color3, -- crown colour of the decoration "trees"
+	trunk: Color3,
+	rock: Color3,
+	treeStyle: "pine" | "spike" | "crystal" | "charred" | "cloud" | "crater",
+	glow: boolean, -- decoration crowns are Neon (night / lava / crystal themes)
+	clockTime: number,
+	brightness: number,
+	ambient: Color3,
+	fog: Color3, -- Atmosphere colour
+	haze: number,
+	density: number,
+	tint: Color3, -- ColorCorrection tint
+	snowfall: number, -- falling particle rate (0 = none)
+	snowfallColor: Color3,
+}
+
+-- One unique, server-bounded gimmick per course (layout generated in shared/Courses).
+--   pads    bounce pads: an upward kick on touch
+--   rings   boost rings: a forward kick when flown / slid through
+--   ice     slick ice sheets: no snow drag while on them
+--   wind    tailwind gates: a forward push for a moment
+--   geyser  lava geysers: a big upward launch
+--   cloud   cloud cushions: a soft lift that keeps you airborne
+--   lowgrav low gravity for the whole run
+export type GimmickKind = "pads" | "rings" | "ice" | "wind" | "geyser" | "cloud" | "lowgrav"
+
 export type Mountain = {
 	name: string,
 	slopeLength: number, -- horizontal studs of landing slope (also the maximum distance)
 	levelCap: number, -- cap for Ramp Height / Wax / Launch Power on this tier
 	bounceCap: number,
 	accent: Color3,
+	lane: number, -- position on the X axis in units of World.LaneSpacing
+	unlock: CourseUnlock,
+	gimmick: GimmickKind,
+	gimmickHint: string, -- 2-4 words for the course selector
+	coinBonus: number, -- additive coin bonus for playing this course
+	theme: Theme,
 }
 
--- Tier = min(rebirths + 1, #Mountains).
+-- The first TierCount entries are the six rebirth mountains (tier = min(rebirths + 1,
+-- TierCount)); upgrade caps come from the player's TIER. Entries after that are bonus courses
+-- unlocked by distance. Players may replay any course they have unlocked (course selector).
+Config.TierCount = 6
+
 Config.Mountains = {
-	{ name = "Bunny Bump", slopeLength = 2600, levelCap = 20, bounceCap = 10, accent = Color3.fromRGB(86, 204, 242) },
+	{
+		name = "Bunny Bump",
+		slopeLength = 2600,
+		levelCap = 20,
+		bounceCap = 10,
+		accent = Color3.fromRGB(86, 204, 242),
+		lane = 0,
+		unlock = {},
+		gimmick = "pads",
+		gimmickHint = "Bounce pads",
+		coinBonus = 0,
+		theme = {
+			label = "Pine forest",
+			snow = Color3.fromRGB(240, 246, 255),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(214, 228, 246),
+			tree = Color3.fromRGB(58, 128, 92),
+			trunk = Color3.fromRGB(104, 74, 50),
+			rock = Color3.fromRGB(112, 120, 138),
+			treeStyle = "pine",
+			glow = false,
+			clockTime = 13.5,
+			brightness = 2.6,
+			ambient = Color3.fromRGB(150, 164, 190),
+			fog = Color3.fromRGB(208, 228, 248),
+			haze = 1.3,
+			density = 0.26,
+			tint = Color3.fromRGB(244, 250, 255),
+			snowfall = 14,
+			snowfallColor = Color3.new(1, 1, 1),
+		},
+	},
 	{
 		name = "Frostbite Ridge",
 		slopeLength = 3900,
 		levelCap = 25,
 		bounceCap = 12,
 		accent = Color3.fromRGB(111, 207, 151),
+		lane = 1,
+		unlock = { rebirths = 1 },
+		gimmick = "ice",
+		gimmickHint = "Slick ice sheets",
+		coinBonus = 0,
+		theme = {
+			label = "Ice canyon",
+			snow = Color3.fromRGB(214, 236, 250),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(150, 205, 238),
+			tree = Color3.fromRGB(165, 225, 250),
+			trunk = Color3.fromRGB(120, 180, 220),
+			rock = Color3.fromRGB(120, 160, 200),
+			treeStyle = "spike",
+			glow = false,
+			clockTime = 9.2,
+			brightness = 2.2,
+			ambient = Color3.fromRGB(130, 165, 205),
+			fog = Color3.fromRGB(180, 220, 250),
+			haze = 1.8,
+			density = 0.32,
+			tint = Color3.fromRGB(225, 242, 255),
+			snowfall = 22,
+			snowfallColor = Color3.fromRGB(215, 240, 255),
+		},
 	},
-	{ name = "Mount Wobble", slopeLength = 5600, levelCap = 30, bounceCap = 14, accent = Color3.fromRGB(242, 201, 76) },
+	{
+		name = "Mount Wobble",
+		slopeLength = 5600,
+		levelCap = 30,
+		bounceCap = 14,
+		accent = Color3.fromRGB(242, 201, 76),
+		lane = 2,
+		unlock = { rebirths = 2 },
+		gimmick = "wind",
+		gimmickHint = "Aurora tailwinds",
+		coinBonus = 0,
+		theme = {
+			label = "Night aurora",
+			snow = Color3.fromRGB(150, 170, 220),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(110, 128, 190),
+			tree = Color3.fromRGB(90, 255, 190),
+			trunk = Color3.fromRGB(60, 70, 110),
+			rock = Color3.fromRGB(70, 80, 120),
+			treeStyle = "crystal",
+			glow = true,
+			clockTime = 0.4,
+			brightness = 1.4,
+			ambient = Color3.fromRGB(95, 110, 170),
+			fog = Color3.fromRGB(40, 60, 110),
+			haze = 1.0,
+			density = 0.3,
+			tint = Color3.fromRGB(205, 220, 255),
+			snowfall = 10,
+			snowfallColor = Color3.fromRGB(150, 255, 210),
+		},
+	},
 	{
 		name = "Avalanche Alley",
 		slopeLength = 7800,
 		levelCap = 35,
 		bounceCap = 16,
 		accent = Color3.fromRGB(242, 153, 74),
+		lane = 3,
+		unlock = { rebirths = 3 },
+		gimmick = "geyser",
+		gimmickHint = "Lava geysers",
+		coinBonus = 0,
+		theme = {
+			label = "Volcano",
+			snow = Color3.fromRGB(96, 88, 92),
+			snowMaterial = Enum.Material.Slate,
+			berm = Color3.fromRGB(60, 52, 56),
+			tree = Color3.fromRGB(255, 120, 40),
+			trunk = Color3.fromRGB(40, 34, 36),
+			rock = Color3.fromRGB(50, 44, 48),
+			treeStyle = "charred",
+			glow = true,
+			clockTime = 18.1,
+			brightness = 1.9,
+			ambient = Color3.fromRGB(150, 110, 100),
+			fog = Color3.fromRGB(190, 110, 80),
+			haze = 2.2,
+			density = 0.36,
+			tint = Color3.fromRGB(255, 232, 215),
+			snowfall = 16,
+			snowfallColor = Color3.fromRGB(255, 150, 70), -- embers
+		},
 	},
 	{
 		name = "Skyshatter Peak",
@@ -242,6 +428,31 @@ Config.Mountains = {
 		levelCap = 40,
 		bounceCap = 18,
 		accent = Color3.fromRGB(235, 87, 87),
+		lane = 4,
+		unlock = { rebirths = 4 },
+		gimmick = "cloud",
+		gimmickHint = "Cloud cushions",
+		coinBonus = 0,
+		theme = {
+			label = "Cloud peaks",
+			snow = Color3.fromRGB(255, 244, 248),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(255, 220, 232),
+			tree = Color3.fromRGB(255, 255, 255),
+			trunk = Color3.fromRGB(240, 220, 235),
+			rock = Color3.fromRGB(215, 195, 225),
+			treeStyle = "cloud",
+			glow = false,
+			clockTime = 6.4,
+			brightness = 2.3,
+			ambient = Color3.fromRGB(190, 160, 190),
+			fog = Color3.fromRGB(255, 205, 215),
+			haze = 2.4,
+			density = 0.4,
+			tint = Color3.fromRGB(255, 240, 245),
+			snowfall = 6,
+			snowfallColor = Color3.new(1, 1, 1),
+		},
 	},
 	{
 		name = "The Moonshot",
@@ -249,8 +460,87 @@ Config.Mountains = {
 		levelCap = 45,
 		bounceCap = 20,
 		accent = Color3.fromRGB(187, 107, 217),
+		lane = 5,
+		unlock = { rebirths = 5 },
+		gimmick = "lowgrav",
+		gimmickHint = "Low gravity",
+		coinBonus = 0,
+		theme = {
+			label = "Moon",
+			snow = Color3.fromRGB(170, 172, 186),
+			snowMaterial = Enum.Material.Concrete,
+			berm = Color3.fromRGB(130, 132, 150),
+			tree = Color3.fromRGB(120, 122, 140),
+			trunk = Color3.fromRGB(100, 102, 120),
+			rock = Color3.fromRGB(95, 97, 115),
+			treeStyle = "crater",
+			glow = false,
+			clockTime = 23.2,
+			brightness = 1.6,
+			ambient = Color3.fromRGB(110, 110, 150),
+			fog = Color3.fromRGB(20, 20, 40),
+			haze = 0.3,
+			density = 0.12,
+			tint = Color3.fromRGB(225, 225, 255),
+			snowfall = 4,
+			snowfallColor = Color3.fromRGB(190, 170, 255), -- drifting star dust
+		},
+	},
+	-- Bonus course: the early unlock. A short sunset run next to the lobby, opened by distance
+	-- (normally inside the first ten minutes), so new players see a second course quickly.
+	{
+		name = "Pinewood Dash",
+		slopeLength = 2000,
+		levelCap = 20,
+		bounceCap = 10,
+		accent = Color3.fromRGB(255, 140, 90),
+		lane = -1.75,
+		unlock = { best = 500 },
+		gimmick = "rings",
+		gimmickHint = "Boost rings",
+		coinBonus = 0.1,
+		theme = {
+			label = "Sunset woods",
+			snow = Color3.fromRGB(255, 232, 220),
+			snowMaterial = Enum.Material.Snow,
+			berm = Color3.fromRGB(245, 200, 190),
+			tree = Color3.fromRGB(70, 110, 90),
+			trunk = Color3.fromRGB(96, 62, 46),
+			rock = Color3.fromRGB(130, 104, 110),
+			treeStyle = "pine",
+			glow = false,
+			clockTime = 17.6,
+			brightness = 2.1,
+			ambient = Color3.fromRGB(180, 140, 140),
+			fog = Color3.fromRGB(255, 190, 150),
+			haze = 2.0,
+			density = 0.34,
+			tint = Color3.fromRGB(255, 236, 222),
+			snowfall = 10,
+			snowfallColor = Color3.fromRGB(255, 235, 215),
+		},
 	},
 } :: { Mountain }
+
+-- Gimmick strengths. Every effect is applied by the owning client and separately allowed
+-- for by the server (JumpService adds the matching speed allowance, once per gimmick per run).
+Config.Gimmicks = {
+	Spacing = 260, -- about one gimmick per this many studs of slope
+	FirstZ = 220,
+	Radius = 13, -- trigger radius (studs) for pads, rings, geysers, wind gates and clouds
+	PadUp = 85, -- studs/s upward
+	PadForward = 25,
+	RingForward = 70,
+	RingUp = 18,
+	WindForward = 90,
+	WindUp = 10,
+	GeyserUp = 150,
+	GeyserForward = 40,
+	CloudUp = 60,
+	CloudForward = 30,
+	IceLength = 150, -- studs of slick ice per sheet
+	LowGravity = 0.45, -- fraction of gravity cancelled on the low gravity course
+}
 
 ---------------------------------------------------------------------------------------------
 -- Upgrades
@@ -358,7 +648,7 @@ Config.Rebirth = {
 
 Config.Coins = {
 	PerStud = 1,
-	FinishBonus = 1.25, -- reaching the finish wall at the bottom of the slope
+	FinishBonus = 1.5, -- "mountain cleared": reaching the bottom of the slope
 	FriendBoost = 0.10, -- additive bonus while a friend is in the same server
 	PassMultiplier = 2, -- "2x Coins" pass
 	AnnounceMinDistance = 1000, -- only global top-3 jumps of at least this distance are announced
@@ -607,6 +897,10 @@ Config.Event = { MinMinutes = 1, MaxMinutes = 180, MaxMultiplier = 5 }
 ---------------------------------------------------------------------------------------------
 -- First minute / onboarding
 ---------------------------------------------------------------------------------------------
+-- Control hints: shown large for the first FullJumps jumps, then as small reminders until
+-- ReminderJumps, then only for things that are new (Air Boost).
+Config.Hints = { FullJumps = 5, ReminderJumps = 30 }
+
 Config.Onboarding = {
 	-- Hidden launch ENERGY boost for a player's first jumps (index = jump number). It makes the
 	-- very first jump spectacular and tapers off while the first upgrades take over.
@@ -661,6 +955,8 @@ Config.UiEvents = {
 	"InvitePromptShown",
 	"IndexOpened",
 	"GoalsOpened",
+	"CoursesOpened",
+	"HowToPlayOpened",
 }
 
 Config.SettingKeys = { "music", "sfx", "shake" }
@@ -670,6 +966,132 @@ return Config
         </Properties>
       </Item>
       <Item class="ModuleScript" referent="6">
+        <Properties>
+          <string name="Name">Courses</string>
+          <string name="Source"><![CDATA[--!strict
+--[[
+	Courses: where each course's gimmicks are, as pure deterministic maths.
+
+	The same list is used by
+	  * the server world builder (to place the visuals),
+	  * the owning client (to detect and apply a gimmick while tumbling),
+	  * the server jump monitor (to check a reported gimmick is real, near and unused before
+	    widening its speed allowance).
+	Nothing is replicated: both sides generate the list from the same seed.
+
+	Trigger shapes
+	  ice sheets : a rectangle on the slope (z .. z + length, |x - gx| < width / 2)
+	  everything else: a vertical cylinder (horizontal distance < Gimmicks.Radius) reaching
+	  `reach` studs above the slope surface. Pads and geysers must be touched (low reach),
+	  rings, wind gates and clouds are tall so they can be hit in the air.
+]]
+
+local Config = require(script.Parent.Config)
+local RampPath = require(script.Parent.RampPath)
+
+local G = Config.Gimmicks
+local W = Config.World
+
+export type Gimmick = {
+	index: number,
+	kind: Config.GimmickKind,
+	z: number, -- distance down the slope
+	x: number, -- sideways offset from the lane centre
+	length: number, -- ice only
+	width: number, -- ice only
+	reach: number, -- how far above the slope it still triggers
+	impulse: Vector3, -- velocity added on trigger (zero for ice)
+}
+
+local Courses = {}
+
+local cache: { [number]: { Gimmick } } = {}
+
+local IMPULSE: { [string]: Vector3 } = {
+	pads = Vector3.new(0, G.PadUp, G.PadForward),
+	rings = Vector3.new(0, G.RingUp, G.RingForward),
+	wind = Vector3.new(0, G.WindUp, G.WindForward),
+	geyser = Vector3.new(0, G.GeyserUp, G.GeyserForward),
+	cloud = Vector3.new(0, G.CloudUp, G.CloudForward),
+}
+
+local REACH: { [string]: number } = { pads = 7, geyser = 9, rings = 46, wind = 46, cloud = 46 }
+
+function Courses.gimmicks(course: number): { Gimmick }
+	local existing = cache[course]
+	if existing then
+		return existing
+	end
+	local mountain = RampPath.mountain(course)
+	local list: { Gimmick } = {}
+	local kind = mountain.gimmick
+	if kind ~= "lowgrav" then
+		local rng = Random.new(9100 + course)
+		local z = G.FirstZ
+		local half = W.SlopeWidth / 2 - 22
+		while z < mountain.slopeLength - 120 do
+			local x = rng:NextNumber(-half, half)
+			if kind == "ice" then
+				table.insert(list, {
+					index = #list + 1,
+					kind = kind,
+					z = z,
+					x = x * 0.5,
+					length = G.IceLength,
+					width = 70,
+					reach = 5,
+					impulse = Vector3.zero,
+				})
+			else
+				table.insert(list, {
+					index = #list + 1,
+					kind = kind,
+					z = z,
+					x = x,
+					length = 0,
+					width = 0,
+					reach = REACH[kind] or 10,
+					impulse = IMPULSE[kind] or Vector3.zero,
+				})
+			end
+			-- Sparser further down long slopes so the part count stays low.
+			z += G.Spacing * rng:NextNumber(0.8, 1.25) * (if z > 3000 then 1.8 else 1)
+		end
+	end
+	cache[course] = list
+	return list
+end
+
+function Courses.isLowGravity(course: number): boolean
+	return RampPath.mountain(course).gimmick == "lowgrav"
+end
+
+-- Is a point (world position) inside this gimmick's trigger volume?
+function Courses.inside(course: number, gimmick: Gimmick, position: Vector3): boolean
+	local z = position.Z
+	local x = position.X - RampPath.laneX(course)
+	local height = position.Y - RampPath.slopeY(course, z)
+	if height > gimmick.reach or height < -6 then
+		return false
+	end
+	if gimmick.kind == "ice" then
+		return z >= gimmick.z and z <= gimmick.z + gimmick.length and math.abs(x - gimmick.x) <= gimmick.width / 2
+	end
+	local dx = x - gimmick.x
+	local dz = z - gimmick.z
+	return dx * dx + dz * dz <= G.Radius * G.Radius
+end
+
+-- Speed allowance the server grants for one use (0 for ice: it only removes drag).
+function Courses.allowance(gimmick: Gimmick): number
+	return gimmick.impulse.Magnitude
+end
+
+return Courses
+]]></string>
+        </Properties>
+      </Item>
+      <Item class="ModuleScript" referent="7">
         <Properties>
           <string name="Name">Format</string>
           <string name="Source"><![CDATA[--!strict
@@ -729,7 +1151,7 @@ return Format
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="7">
+      <Item class="ModuleScript" referent="8">
         <Properties>
           <string name="Name">Formulas</string>
           <string name="Source"><![CDATA[--!strict
@@ -755,11 +1177,42 @@ export type Launch = {
 }
 
 function Formulas.mountainTier(rebirths: number): number
-	return math.clamp(rebirths + 1, 1, #Config.Mountains)
+	return math.clamp(rebirths + 1, 1, Config.TierCount)
+end
+
+-- Can this player use course `index` (an index into Config.Mountains)?
+function Formulas.courseUnlocked(index: number, best: number, rebirths: number): boolean
+	local course = Config.Mountains[index]
+	if not course then
+		return false
+	end
+	local unlock = course.unlock
+	if unlock.rebirths and rebirths < unlock.rebirths then
+		return false
+	end
+	if unlock.best and best < unlock.best then
+		return false
+	end
+	return true
+end
+
+-- The course a player actually jumps on: their selected one if it is (still) unlocked,
+-- otherwise the mountain of their rebirth tier.
+function Formulas.activeCourse(selected: number, best: number, rebirths: number): number
+	if selected % 1 == 0 and Formulas.courseUnlocked(selected, best, rebirths) then
+		return selected
+	end
+	return Formulas.mountainTier(rebirths)
+end
+
+-- Timeout for flight + tumble on a course. Reaching it still counts the run.
+function Formulas.maxFlightTime(course: number): number
+	local mountain = Config.Mountains[math.clamp(course, 1, #Config.Mountains)]
+	return P.MaxFlightTime + mountain.slopeLength / 120
 end
 
 function Formulas.levelCap(upgradeId: string, tier: number): number
-	local mountain = Config.Mountains[math.clamp(tier, 1, #Config.Mountains)]
+	local mountain = Config.Mountains[math.clamp(tier, 1, Config.TierCount)]
 	if upgradeId == "bounce" then
 		return mountain.bounceCap
 	end
@@ -824,21 +1277,10 @@ function Formulas.flightDistance(launchSpeed: number): (number, number)
 	return launchSpeed * math.cos(theta) * t, t
 end
 
--- Generous upper bound on a legitimate distance. Anything beyond is clamped by the server.
--- Tighten the 4x factor once real flight/tumble ratios have been measured in playtests.
-function Formulas.maxPlausibleDistance(launchSpeed: number, slopeLength: number, boosted: boolean): number
-	local flight = Formulas.flightDistance(launchSpeed * 1.1)
-	local limit = flight * 4 + 300
-	if boosted then
-		limit *= Config.AirBoost.DistanceAllowance
-	end
-	return math.min(limit, slopeLength)
-end
-
 -- Upper bound on speed at any moment of a flight (energy conservation plus allowances).
 function Formulas.maxPlausibleSpeed(launchSpeed: number, dropBelowLip: number, elapsed: number, extra: number): number
 	local energy = launchSpeed * launchSpeed * 1.2 + 2 * P.Gravity * math.max(dropBelowLip, 0)
-	local lean = (P.LeanForwardAccel + P.LeanSteerAccel) * math.min(elapsed, P.MaxFlightTime)
+	local lean = (P.LeanForwardAccel + P.LeanSteerAccel) * math.min(elapsed, 30)
 	return math.sqrt(energy) * 1.25 + lean + 30 + extra * 1.25
 end
 
@@ -937,7 +1379,7 @@ return Formulas
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="8">
+      <Item class="ModuleScript" referent="9">
         <Properties>
           <string name="Name">Net</string>
           <string name="Source"><![CDATA[--!strict
@@ -964,6 +1406,7 @@ Net.Events = {
 	"JumpLaunched", -- the client rail reached the lip
 	"ReturnToLobby", -- leave the results screen
 	"UseAirBoost", -- the one mid-air boost of this flight was used
+	"UseGimmick", -- a course gimmick (pad, ring, geyser...) was triggered: gimmick index
 	"UiEvent", -- analytics only: one of Config.UiEvents
 	-- server -> client
 	"StateUpdate", -- full public snapshot of the player's profile and session
@@ -1027,7 +1470,7 @@ return Net
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="9">
+      <Item class="ModuleScript" referent="10">
         <Properties>
           <string name="Name">RampPath</string>
           <string name="Source"><![CDATA[--!strict
@@ -1039,7 +1482,10 @@ return Net
 	  * the client rail that drives the sled down the in-run,
 	  * the server sanity checks (lip position, slope height under a ragdoll).
 
-	Coordinates: each tier has its own mountain at X = laneX(tier). +Z is downhill and the lip
+	"tier" in this module means a COURSE index into Config.Mountains (the six rebirth
+	mountains plus bonus courses).
+
+	Coordinates: each course has its own mountain at X = laneX(tier). +Z is downhill and the lip
 	of every ramp is at Z = 0. "s" is the distance along the ramp surface measured BACK from
 	the lip, so s = 0 is the lip and larger s is higher up the in-run.
 ]]
@@ -1062,7 +1508,8 @@ RampPath.SlopeTan = math.tan(ALPHA)
 RampPath.SlopeDirection = Vector3.new(0, -math.sin(ALPHA), math.cos(ALPHA))
 RampPath.LaunchDirection = Vector3.new(0, math.sin(THETA), math.cos(THETA))
 
-function RampPath.tierCount(): number
+-- Number of courses that exist in the world (rebirth mountains + bonus courses).
+function RampPath.courseCount(): number
 	return #Config.Mountains
 end
 
@@ -1071,7 +1518,7 @@ function RampPath.mountain(tier: number): Config.Mountain
 end
 
 function RampPath.laneX(tier: number): number
-	return (tier - 1) * W.LaneSpacing
+	return RampPath.mountain(tier).lane * W.LaneSpacing
 end
 
 function RampPath.slopeLength(tier: number): number
@@ -1153,7 +1600,7 @@ return RampPath
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="10">
+      <Item class="ModuleScript" referent="11">
         <Properties>
           <string name="Name">Types</string>
           <string name="Source"><![CDATA[--!strict
@@ -1190,6 +1637,7 @@ export type ProfileData = {
 		upgradeBought: boolean,
 		usedUpgrade: boolean,
 	},
+	course: number, -- selected course (index into Config.Mountains)
 	style: { paint: string, trail: string },
 	quests: { day: number, list: { Quest } },
 	weekly: { week: number, distance: number, scale: number, claimed: { [string]: boolean } },
@@ -1206,7 +1654,8 @@ export type PublicState = {
 	coins: number,
 	best: number,
 	rebirths: number,
-	tier: number,
+	tier: number, -- rebirth tier: decides the upgrade caps
+	course: number, -- course the next jump will use (index into Config.Mountains)
 	upgrades: Upgrades,
 	sleds: { [string]: boolean },
 	equippedSled: string,
@@ -1233,7 +1682,7 @@ export type PublicState = {
 export type LiveEvent = { multiplier: number, endsAt: number, global: boolean }
 
 export type JumpStartPayload = {
-	tier: number,
+	tier: number, -- COURSE index this jump runs on (name kept from the first version)
 	runLength: number,
 	accel: number,
 	lipSpeed: number,
@@ -1250,8 +1699,9 @@ export type JumpResultPayload = {
 	newBest: boolean,
 	best: number,
 	multiplier: number,
-	finished: boolean, -- reached the finish wall
-	rejected: boolean, -- failed the server sanity checks, no coins
+	finished: boolean, -- reached the bottom of the slope: "mountain cleared"
+	finishBonus: number, -- extra coins included in `coins` for clearing the mountain
+	courseUnlocked: string?, -- name of a course this landing unlocked
 	megaLaunch: boolean,
 	gift: boolean, -- the one-time first landing gift was just granted
 	milestone: { jumps: number, coins: number, megaLaunches: number }?, -- milestone just reached
@@ -1268,15 +1718,15 @@ return {}
       </Item>
     </Item>
   </Item>
-  <Item class="ServerScriptService" referent="11">
+  <Item class="ServerScriptService" referent="12">
     <Properties>
       <string name="Name">ServerScriptService</string>
     </Properties>
-    <Item class="Folder" referent="12">
+    <Item class="Folder" referent="13">
       <Properties>
         <string name="Name">Server</string>
       </Properties>
-      <Item class="ModuleScript" referent="13">
+      <Item class="ModuleScript" referent="14">
         <Properties>
           <string name="Name">Actions</string>
           <string name="Source"><![CDATA[--!strict
@@ -1335,7 +1785,7 @@ return Actions
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="14">
+      <Item class="ModuleScript" referent="15">
         <Properties>
           <string name="Name">AdminService</string>
           <string name="Source"><![CDATA[--!strict
@@ -1402,7 +1852,7 @@ return AdminService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="15">
+      <Item class="ModuleScript" referent="16">
         <Properties>
           <string name="Name">Analytics</string>
           <string name="Source"><![CDATA[--!strict
@@ -1572,7 +2022,7 @@ return Analytics
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="16">
+      <Item class="ModuleScript" referent="17">
         <Properties>
           <string name="Name">DataService</string>
           <string name="Source"><![CDATA[--!strict
@@ -1651,6 +2101,7 @@ local function template(): Types.ProfileData
 			upgradeBought = false,
 			usedUpgrade = false,
 		},
+		course = 1,
 		style = { paint = "default", trail = "default" },
 		quests = { day = 0, list = {} },
 		weekly = { week = 0, distance = 0, scale = 1, claimed = {} },
@@ -1704,6 +2155,9 @@ local function prepare(raw: any): Types.ProfileData
 		data.equippedSled = "plank"
 	end
 	data.sleds.plank = true
+	if type(data.course) ~= "number" or not Config.Mountains[data.course] then
+		data.course = 1
+	end
 	if not Config.Paints[data.style.paint] then
 		data.style.paint = "default"
 	end
@@ -1973,7 +2427,7 @@ return DataService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="17">
+      <Item class="ModuleScript" referent="18">
         <Properties>
           <string name="Name">EconomyService</string>
           <string name="Source"><![CDATA[--!strict
@@ -2093,12 +2547,32 @@ function EconomyService.rebirth(player: Player, free: boolean): (boolean, string
 	data.coins = 0
 	data.upgrades = { ramp = 0, wax = 0, power = 0, bounce = 0 }
 	data.rebirths += 1
+	data.course = Formulas.mountainTier(data.rebirths) -- move to the newly unlocked mountain
 	data.onboarding.rebirthRevealed = true
 	Analytics.custom(player, "Rebirth", data.rebirths, if free then "paid_skip" else "coins")
 	Analytics.once(player, Config.ProgressionEvents.NextAreaUnlocked, data.rebirths)
 	if not free and JumpService.isJumping(player) then
 		JumpService.returnToLobby(player) -- was on the results screen
 	end
+	PlayerState.push(player)
+	return true, nil
+end
+
+-- Course selector: any unlocked course can be replayed. Only between jumps.
+local function selectCourse(player: Player, index: any): (boolean, string?)
+	local profile = DataService.get(player)
+	if not profile or type(index) ~= "number" or index % 1 ~= 0 or not Config.Mountains[index] then
+		return false, "Bad request"
+	end
+	local data = profile.data
+	if not Formulas.courseUnlocked(index, data.best, data.rebirths) then
+		return false, "Not unlocked yet"
+	end
+	if JumpService.isBusy(player) then
+		return false, "Finish your jump first"
+	end
+	data.course = index
+	Analytics.custom(player, "CourseSelected", index)
 	PlayerState.push(player)
 	return true, nil
 end
@@ -2153,13 +2627,14 @@ function EconomyService.start()
 	end)
 	Actions.register("SetSetting", 0.1, setSetting)
 	Actions.register("SetStyle", 0.3, setStyle)
+	Actions.register("SelectCourse", 0.3, selectCourse)
 end
 
 return EconomyService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="18">
+      <Item class="ModuleScript" referent="19">
         <Properties>
           <string name="Name">Goals</string>
           <string name="Source"><![CDATA[--!strict
@@ -2274,7 +2749,7 @@ return Goals
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="19">
+      <Item class="ModuleScript" referent="20">
         <Properties>
           <string name="Name">JumpService</string>
           <string name="Source"><![CDATA[--!strict
@@ -2285,20 +2760,31 @@ return Goals
 	  InRun   - character lies on a sled at the start point. The OWNING CLIENT drives the sled
 	            down a mathematical rail (smooth for the player), the server only watches.
 	  Flight  - the server detaches the sled, ragdolls the character and samples its position
-	            ten times a second until it rests, times out, or reaches the finish.
+	            ten times a second until it rests, times out, or reaches the bottom.
 	  Results - coins are already paid; the ragdoll lies there until "jump again" or lobby.
 
 	Trust model: the client has network ownership (smooth physics), so the server NEVER takes a
 	distance or coin value from a remote. It measures distance itself from the replicated
-	position and rejects or clamps anything that is physically impossible for the player's
-	upgrade levels:
-	  * launch must happen near the lip and not faster than the expected launch speed,
-	  * speed at any moment must respect energy conservation (launch energy + height lost),
-	  * position must stay on the player's own mountain,
-	  * the final distance is clamped to Formulas.maxPlausibleDistance.
-	The Air Boost (unlocked after Config.AirBoost.UnlockJumps jumps) is applied by the owning
-	client; the server only records that it was used, once per flight, and widens the two
-	limits above by the boost's known size.
+	position.
+
+	A run is NEVER thrown away. (The first version zeroed a whole run when its speed check
+	tripped, which punished honest fast runs; see DEVELOPMENT_REPORT "wall bug".) Instead the
+	distance that can be CREDITED grows by at most the physically plausible speed per sample:
+	    zCap += maxPlausibleSpeed(launch speed, height lost, gimmick allowances) * dt
+	    credited distance = clamp(measured z, 0, zCap)
+	An honest player is always below that cap, so they are credited exactly what they did.
+	A teleport or speed hack is simply credited no faster than an honest run could go.
+
+	Every way a run can end pays for the distance reached:
+	  bottom of the slope  -> full slope length + "mountain cleared" bonus (the best outcome)
+	  came to rest         -> where it rests
+	  timeout              -> where it is
+	  left the mountain, fell out of the world, died, respawned mid-flight -> last in-bounds spot
+	A sled that never reaches the lip is restarted once automatically; nothing is lost.
+
+	Gimmicks (bounce pads, boost rings, geysers...) and the Air Boost are applied by the owning
+	client. The server checks each report (real gimmick on this course, close by, not used
+	yet this run) and only then adds that gimmick's known kick to the speed allowance.
 ]]
 
 local Debris = game:GetService("Debris")
@@ -2307,6 +2793,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Courses = require(ReplicatedStorage.Shared.Courses)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local RampPath = require(ReplicatedStorage.Shared.RampPath)
 local Types = require(ReplicatedStorage.Shared.Types)
@@ -2329,7 +2816,7 @@ type JumpState = {
 	phase: "InRun" | "Flight" | "Results",
 	character: Model,
 	root: BasePart,
-	tier: number,
+	tier: number, -- COURSE index this jump runs on
 	launch: Formulas.Launch,
 	megaLaunch: boolean,
 	startedAt: number,
@@ -2339,13 +2826,14 @@ type JumpState = {
 	sledWeld: WeldConstraint?,
 	lastPos: Vector3,
 	lastSampleAt: number,
-	lastGoodZ: number,
+	zCap: number, -- furthest distance that can be credited so far (see header)
+	lastZ: number, -- last credited, in-bounds distance
 	restTimer: number,
-	strikes: number,
-	flagged: boolean,
 	airBoost: boolean, -- the boost is unlocked for this flight
 	boostUsed: boolean,
-	boostSpeed: number, -- speed added by the boost (0 until used)
+	extraSpeed: number, -- speed allowance from the Air Boost and accepted gimmicks
+	usedGimmicks: { [number]: boolean },
+	retried: boolean, -- this in-run is already an automatic restart
 }
 
 local JumpService = {}
@@ -2430,24 +2918,12 @@ function JumpService.returnToLobby(player: Player)
 	jumpPhase:FireClient(player, "Lobby")
 end
 
-local function abortInRun(player: Player, st: JumpState, message: string?)
-	-- Give back a Mega Launch charge that was never used.
-	local profile = DataService.get(player)
-	if profile and st.megaLaunch then
-		profile.data.megaLaunches += 1
-	end
-	JumpService.returnToLobby(player)
-	PlayerState.push(player)
-	if message then
-		Remotes.toast(player, message, "bad")
-	end
-end
-
 ---------------------------------------------------------------------------------------------
 -- Start
 ---------------------------------------------------------------------------------------------
-function JumpService.startJump(player: Player)
-	if not RateLimiter.allow(player, "jump", P.JumpCooldown) then
+-- isRetry: an automatic restart after a stuck sled (skips the cooldown, restarts only once).
+function JumpService.startJump(player: Player, isRetry: boolean?)
+	if not isRetry and not RateLimiter.allow(player, "jump", P.JumpCooldown) then
 		return
 	end
 	local profile = DataService.get(player)
@@ -2467,7 +2943,7 @@ function JumpService.startJump(player: Player)
 
 	local data = profile.data
 	local jumpsDone = data.stats.jumps
-	local tier = Formulas.mountainTier(data.rebirths)
+	local tier = Formulas.activeCourse(data.course, data.best, data.rebirths)
 	local megaLaunch = data.megaLaunches > 0
 	if megaLaunch then
 		data.megaLaunches -= 1
@@ -2512,13 +2988,14 @@ function JumpService.startJump(player: Player)
 		sledWeld = weld,
 		lastPos = root.Position,
 		lastSampleAt = now,
-		lastGoodZ = 0,
+		zCap = 0,
+		lastZ = 0,
 		restTimer = 0,
-		strikes = 0,
-		flagged = false,
 		airBoost = Formulas.airBoostUnlocked(jumpsDone),
 		boostUsed = false,
-		boostSpeed = 0,
+		extraSpeed = 0,
+		usedGimmicks = {},
+		retried = isRetry == true,
 	}
 
 	-- Onboarding funnel and optional events.
@@ -2559,6 +3036,32 @@ function JumpService.startJump(player: Player)
 	end
 end
 
+-- The sled never reached the lip (lost ownership hand-over, a physics hiccup...). Nothing is
+-- lost: a Mega Launch charge is returned and the jump restarts once on its own.
+local function abortInRun(player: Player, st: JumpState)
+	local profile = DataService.get(player)
+	if profile and st.megaLaunch then
+		profile.data.megaLaunches += 1
+	end
+	states[player] = nil
+	destroySled(st)
+	if st.character.Parent then
+		standUp(st.character)
+	end
+	if not st.retried and st.character.Parent then
+		JumpService.startJump(player, true)
+		if states[player] then
+			return
+		end
+	end
+	if st.character.Parent then
+		teleportToLobby(st.character)
+	end
+	jumpPhase:FireClient(player, "Lobby")
+	PlayerState.push(player)
+	Remotes.toast(player, "Sled reset. Tap JUMP to go again!", nil)
+end
+
 ---------------------------------------------------------------------------------------------
 -- Launch (in-run -> flight)
 ---------------------------------------------------------------------------------------------
@@ -2568,17 +3071,6 @@ local function launchNow(player: Player, st: JumpState)
 		return
 	end
 	local root = st.root
-	local lip = RampPath.lip(st.tier)
-
-	-- Sanity: must be close to the lip (allowing for replication lag at speed)...
-	local distanceFromLip = (root.Position - lip).Magnitude
-	if distanceFromLip > 50 + st.launch.launchSpeed * 0.4 then
-		st.flagged = true
-	end
-	-- ...and not faster than this player's upgrades allow.
-	if root.AssemblyLinearVelocity.Magnitude > st.launch.launchSpeed * 1.2 + 15 then
-		st.flagged = true
-	end
 
 	-- Free the sled: it tumbles away on its own and is cleaned up shortly after.
 	local sled = st.sled
@@ -2634,7 +3126,10 @@ local function launchNow(player: Player, st: JumpState)
 	st.launchedAt = now
 	st.lastPos = root.Position
 	st.lastSampleAt = now
-	st.lastGoodZ = math.max(root.Position.Z - lip.Z, 0)
+	-- Credit starts at the lip (plus a little room for replication lag), wherever the
+	-- client says it is; from here on it can only grow at a plausible speed.
+	st.zCap = 20 + st.launch.launchSpeed * 0.3
+	st.lastZ = 0
 	st.restTimer = 0
 	jumpPhase:FireClient(player, "Flight")
 end
@@ -2646,9 +3141,13 @@ local function onClientLaunched(player: Player)
 	if not st or st.phase ~= "InRun" then
 		return
 	end
-	-- The in-run cannot physically finish much faster than the computed run time.
-	if os.clock() - st.startedAt < st.launch.runTime * 0.6 then
-		st.flagged = true
+	-- The in-run cannot physically finish much faster than the computed run time. A message
+	-- that is too early AND from far behind the lip is ignored: the monitor below launches the
+	-- player as soon as the server itself sees them pass the lip.
+	local early = os.clock() - st.startedAt < st.launch.runTime * 0.6
+	local far = (st.root.Position - RampPath.lip(st.tier)).Magnitude > 60 + st.launch.launchSpeed * 0.4
+	if early and far then
+		return
 	end
 	launchNow(player, st)
 end
@@ -2656,47 +3155,56 @@ end
 ---------------------------------------------------------------------------------------------
 -- Finish (flight -> results)
 ---------------------------------------------------------------------------------------------
-local function finishJump(player: Player, st: JumpState, finalZ: number, reachedFinish: boolean)
+-- distance: credited studs from the lip. reachedFinish: got to the bottom of the slope.
+local function finishJump(player: Player, st: JumpState, creditedDistance: number, reachedFinish: boolean)
 	local profile = DataService.get(player)
 	if not profile then
 		states[player] = nil
 		return
 	end
 	local data = profile.data
-	local slopeLength = RampPath.slopeLength(st.tier)
-	local lipZ = RampPath.lip(st.tier).Z
+	local mountain = RampPath.mountain(st.tier)
+	local slopeLength = mountain.slopeLength
 
-	local distance = math.clamp(finalZ - lipZ, 0, slopeLength)
-	local plausible = Formulas.maxPlausibleDistance(st.launch.launchSpeed, slopeLength, st.boostUsed)
-	local rejected = st.flagged
-	if rejected then
-		distance = 0
-		reachedFinish = false
-		warn(string.format("[JumpService] rejected an implausible jump by %s (%d)", player.Name, player.UserId))
-	elseif distance > plausible then
-		distance = plausible
-		reachedFinish = false
+	local distance = math.clamp(creditedDistance, 0, slopeLength)
+	if reachedFinish then
+		distance = slopeLength
 	end
 	distance = math.floor(distance * 10) / 10
 
-	local multiplier = PlayerState.coinMultiplier(player)
-	local coins = math.floor(distance * Config.Coins.PerStud * multiplier)
+	local multiplier = PlayerState.coinMultiplier(player) * (1 + mountain.coinBonus)
+	local baseCoins = math.floor(distance * Config.Coins.PerStud * multiplier)
+	local coins = baseCoins
 	if reachedFinish then
-		coins = math.floor(coins * Config.Coins.FinishBonus)
+		-- Clearing the mountain is the best possible result on this course.
+		coins = math.floor(baseCoins * Config.Coins.FinishBonus)
+		Analytics.custom(player, "MountainCleared", st.tier)
 	end
 	if coins > 0 then
 		PlayerState.addCoins(player, coins, Enum.AnalyticsEconomyTransactionType.Gameplay, "Jump")
 	end
 
 	local newBest = distance > data.best
+	local courseUnlocked: string? = nil
 	if newBest then
+		-- Did this landing open a distance-unlocked course?
+		for index, course in Config.Mountains do
+			if
+				course.unlock.best
+				and not Formulas.courseUnlocked(index, data.best, data.rebirths)
+				and Formulas.courseUnlocked(index, distance, data.rebirths)
+			then
+				courseUnlocked = course.name
+				Analytics.custom(player, "CourseUnlocked", index)
+			end
+		end
 		data.best = distance
 	end
 	data.stats.jumps += 1
 
 	-- One-time first landing gift: makes jump two clearly better and teaches upgrades.
 	local gift = false
-	if not rejected and not data.onboarding.giftGiven then
+	if not data.onboarding.giftGiven then
 		data.onboarding.giftGiven = true
 		gift = true
 		local cap = Formulas.levelCap("ramp", st.tier)
@@ -2713,7 +3221,7 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	-- Goals at longer timescales: daily objectives, weekly chest, lifetime milestones.
 	local milestonePayload = nil
 	local airBoostUnlocked = false
-	if not rejected then
+	do
 		local jumpValue = PlayerState.jumpValue(player)
 		Goals.recordJump(data, distance, coins, jumpValue)
 		local milestone = Formulas.nextMilestone(data.milestones)
@@ -2745,11 +3253,12 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	local payload: Types.JumpResultPayload = {
 		distance = distance,
 		coins = coins,
-		newBest = newBest and not rejected,
+		newBest = newBest,
 		best = data.best,
 		multiplier = multiplier,
 		finished = reachedFinish,
-		rejected = rejected,
+		finishBonus = coins - baseCoins,
+		courseUnlocked = courseUnlocked,
 		megaLaunch = st.megaLaunch,
 		gift = gift,
 		milestone = milestonePayload,
@@ -2760,10 +3269,8 @@ local function finishJump(player: Player, st: JumpState, finalZ: number, reached
 	PlayerState.push(player)
 	jumpResult:FireClient(player, payload)
 
-	if not rejected then
-		for _, callback in JumpService.onResult do
-			task.spawn(callback, player, distance, newBest)
-		end
+	for _, callback in JumpService.onResult do
+		task.spawn(callback, player, distance, newBest)
 	end
 end
 
@@ -2773,7 +3280,7 @@ end
 local function monitorInRun(player: Player, st: JumpState, now: number)
 	local root = st.root
 	if root.Parent == nil then
-		abortInRun(player, st, nil)
+		abortInRun(player, st)
 		return
 	end
 	local lip = RampPath.lip(st.tier)
@@ -2782,7 +3289,7 @@ local function monitorInRun(player: Player, st: JumpState, now: number)
 		-- Passed the lip without telling us (lost packet or a modified client): launch anyway.
 		launchNow(player, st)
 	elseif elapsed > st.launch.runTime + P.InRunGraceTime then
-		abortInRun(player, st, "The sled got stuck. Try again!")
+		abortInRun(player, st)
 	end
 end
 
@@ -2796,7 +3303,7 @@ local function monitorFlight(player: Player, st: JumpState, now: number)
 	local slopeLength = RampPath.slopeLength(st.tier)
 
 	if root.Parent == nil or st.character.Parent == nil then
-		finishJump(player, st, lip.Z + st.lastGoodZ, false)
+		finishJump(player, st, st.lastZ, false)
 		return
 	end
 
@@ -2806,30 +3313,28 @@ local function monitorFlight(player: Player, st: JumpState, now: number)
 	st.lastPos = pos
 	st.lastSampleAt = now
 
-	-- Left the mountain (fell through, flew over a wall, teleported): pay for the last good spot.
+	-- Left the mountain (fell through, flew over a wall, teleported): pay for the last
+	-- in-bounds spot. The Results monitor then brings the character back.
 	local z = pos.Z - lip.Z
 	local outOfBounds = math.abs(pos.X - lip.X) > W.SlopeWidth / 2 + 40
 		or pos.Y < RampPath.slopeY(st.tier, z) - 80
 		or z < -120
 	if outOfBounds then
-		finishJump(player, st, lip.Z + st.lastGoodZ, false)
+		finishJump(player, st, st.lastZ, false)
 		return
 	end
 
-	-- Energy check. A few strikes are tolerated because replicated positions jitter.
-	local maxSpeed = Formulas.maxPlausibleSpeed(st.launch.launchSpeed, lip.Y - pos.Y, elapsed, st.boostSpeed)
-	if speed > maxSpeed then
-		st.strikes += 1
-		if st.strikes >= 4 then
-			st.flagged = true
-		end
-	else
-		st.strikes = math.max(0, st.strikes - 0.2)
-		st.lastGoodZ = math.max(z, 0)
-	end
+	-- The credit cap advances at the fastest speed this run could honestly have.
+	local maxSpeed = Formulas.maxPlausibleSpeed(st.launch.launchSpeed, lip.Y - pos.Y, elapsed, st.extraSpeed)
+	st.zCap += maxSpeed * dt
+	local credited = math.clamp(z, 0, st.zCap)
+	st.lastZ = credited
 
 	if z >= slopeLength then
-		finishJump(player, st, lip.Z + slopeLength, not st.flagged)
+		-- Bottom of the slope: the best outcome. (Only a run that got here faster than is
+		-- physically possible has a cap below the slope length, and is paid up to its cap.)
+		local cleared = st.zCap >= slopeLength - 5
+		finishJump(player, st, if cleared then slopeLength else credited, cleared)
 		return
 	end
 
@@ -2838,8 +3343,33 @@ local function monitorFlight(player: Player, st: JumpState, now: number)
 	else
 		st.restTimer = 0
 	end
-	if st.restTimer >= P.RestTime or elapsed >= P.MaxFlightTime then
-		finishJump(player, st, pos.Z, false)
+	if st.restTimer >= P.RestTime or elapsed >= Formulas.maxFlightTime(st.tier) then
+		finishJump(player, st, credited, false)
+	end
+end
+
+-- Results: the ragdoll is still a live physics body. If it leaves the mountain (over a wall,
+-- through the end, into the void) it is stood up in the lobby instead of dying; the results
+-- screen stays up.
+local function monitorResults(player: Player, st: JumpState, now: number)
+	if now - st.resultAt > P.ResultsAutoReturn then
+		JumpService.returnToLobby(player)
+		return
+	end
+	local root = st.root
+	if root.Parent == nil or st.character.Parent == nil or not Ragdoll.isRagdolled(st.character) then
+		return
+	end
+	local lip = RampPath.lip(st.tier)
+	local pos = root.Position
+	local z = pos.Z - lip.Z
+	local lost = pos.Y < W.BaseY - 60
+		or math.abs(pos.X - lip.X) > W.SlopeWidth / 2 + 60
+		or z > RampPath.slopeLength(st.tier) + W.OutrunLength + 40
+		or z < -160
+	if lost then
+		standUp(st.character)
+		teleportToLobby(st.character)
 	end
 end
 
@@ -2850,8 +3380,8 @@ local function step()
 			monitorInRun(player, st, now)
 		elseif st.phase == "Flight" then
 			monitorFlight(player, st, now)
-		elseif now - st.resultAt > P.ResultsAutoReturn then
-			JumpService.returnToLobby(player)
+		else
+			monitorResults(player, st, now)
 		end
 	end
 end
@@ -2866,11 +3396,19 @@ local function setGroup(instance: Instance)
 end
 
 local function onCharacterAdded(player: Player, character: Model)
-	-- A new character always starts in the lobby with controls visible.
+	-- A new character starts in the lobby with controls visible. A results screen that is
+	-- still open survives the respawn (the run was already paid).
 	local st = states[player]
-	if st then
+	local keepResults = st ~= nil and st.phase == "Results"
+	if st and not keepResults then
 		states[player] = nil
 		destroySled(st)
+		if st.phase == "InRun" and st.megaLaunch then
+			local profile = DataService.get(player)
+			if profile then
+				profile.data.megaLaunches += 1
+			end
+		end
 	end
 	for _, descendant in character:GetDescendants() do
 		setGroup(descendant)
@@ -2879,6 +3417,11 @@ local function onCharacterAdded(player: Player, character: Model)
 
 	local humanoid = character:WaitForChild("Humanoid", 10)
 	local root = character:WaitForChild("HumanoidRootPart", 10)
+	if st and keepResults and states[player] == st and root and root:IsA("BasePart") then
+		destroySled(st)
+		st.character = character
+		st.root = root
+	end
 	if humanoid and humanoid:IsA("Humanoid") then
 		humanoid.RequiresNeck = false
 		humanoid.BreakJointsOnDeath = false
@@ -2891,16 +3434,17 @@ local function onCharacterAdded(player: Player, character: Model)
 				return
 			end
 			if current.phase == "Flight" then
-				-- Died mid-flight (fell out of the world): still pay for the distance covered.
-				finishJump(player, current, RampPath.lip(current.tier).Z + current.lastGoodZ, false)
+				-- Died mid-flight (reset, fell out of the world): the distance still counts and
+				-- the results screen stays open through the respawn.
+				finishJump(player, current, current.lastZ, false)
 			elseif current.phase == "InRun" then
 				local profile = DataService.get(player)
 				if profile and current.megaLaunch then
 					profile.data.megaLaunches += 1
 				end
+				states[player] = nil
+				destroySled(current)
 			end
-			states[player] = nil
-			destroySled(current)
 		end)
 	end
 	-- Rojo-built places have no hand-placed spawn; make sure nobody starts in the void.
@@ -2911,7 +3455,9 @@ local function onCharacterAdded(player: Player, character: Model)
 			end
 		end)
 	end
-	jumpPhase:FireClient(player, "Lobby")
+	if not keepResults then
+		jumpPhase:FireClient(player, "Lobby")
+	end
 end
 
 function JumpService.start(dynamic: Instance, jumpPad: BasePart)
@@ -2929,14 +3475,38 @@ function JumpService.start(dynamic: Instance, jumpPad: BasePart)
 		local st = states[player]
 		if st and st.phase == "Flight" and st.airBoost and not st.boostUsed then
 			st.boostUsed = true
-			st.boostSpeed = Formulas.airBoostSpeed(st.launch.launchSpeed)
+			st.extraSpeed += Formulas.airBoostSpeed(st.launch.launchSpeed)
 			st.restTimer = 0
 		end
 	end)
+	-- Course gimmicks, same pattern: each one is accepted once per run and only when the
+	-- server sees the player near it.
+	Remotes.event("UseGimmick").OnServerEvent:Connect(function(player: Player, index: any)
+		local st = states[player]
+		if not st or st.phase ~= "Flight" or type(index) ~= "number" or index % 1 ~= 0 then
+			return
+		end
+		local gimmick = Courses.gimmicks(st.tier)[index]
+		if not gimmick or st.usedGimmicks[index] or st.root.Parent == nil then
+			return
+		end
+		local z = st.root.Position.Z - RampPath.lip(st.tier).Z
+		if math.abs(z - gimmick.z) > 220 + gimmick.length then
+			return
+		end
+		st.usedGimmicks[index] = true
+		st.extraSpeed += Courses.allowance(gimmick)
+		st.restTimer = 0
+	end)
 	Remotes.event("ReturnToLobby").OnServerEvent:Connect(function(player: Player)
 		local st = states[player]
-		if st and st.phase == "Results" and RateLimiter.allow(player, "lobby", 0.5) then
+		if not RateLimiter.allow(player, "lobby", 0.5) then
+			return
+		end
+		if st and st.phase == "Results" then
 			JumpService.returnToLobby(player)
+		elseif not st then
+			jumpPhase:FireClient(player, "Lobby") -- keeps a client that lost track in sync
 		end
 	end)
 
@@ -2977,7 +3547,7 @@ return JumpService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="20">
+      <Item class="ModuleScript" referent="21">
         <Properties>
           <string name="Name">LeaderboardService</string>
           <string name="Source"><![CDATA[--!strict
@@ -3148,7 +3718,7 @@ local function renderFlags()
 	if not top or top.distance <= 0 then
 		return
 	end
-	for tier = 1, RampPath.tierCount() do
+	for tier = 1, RampPath.courseCount() do
 		if top.distance < RampPath.slopeLength(tier) then
 			local base = RampPath.slopePoint(tier, top.distance, -Config.World.SlopeWidth / 2 + 10)
 			local flag = Instance.new("Part")
@@ -3244,7 +3814,7 @@ return LeaderboardService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="21">
+      <Item class="ModuleScript" referent="22">
         <Properties>
           <string name="Name">LiveConfig</string>
           <string name="Source"><![CDATA[--!strict
@@ -3489,7 +4059,7 @@ return LiveConfig
 ]]></string>
         </Properties>
       </Item>
-      <Item class="Script" referent="22">
+      <Item class="Script" referent="23">
         <Properties>
           <string name="Name">Main</string>
           <token name="RunContext">0</token>
@@ -3677,7 +4247,7 @@ end)
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="23">
+      <Item class="ModuleScript" referent="24">
         <Properties>
           <string name="Name">MonetizationService</string>
           <string name="Source"><![CDATA[--!strict
@@ -3871,7 +4441,7 @@ return MonetizationService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="24">
+      <Item class="ModuleScript" referent="25">
         <Properties>
           <string name="Name">PlayerState</string>
           <string name="Source"><![CDATA[--!strict
@@ -4031,6 +4601,7 @@ function PlayerState.build(player: Player): Types.PublicState?
 		best = data.best,
 		rebirths = data.rebirths,
 		tier = Formulas.mountainTier(data.rebirths),
+		course = Formulas.activeCourse(data.course, data.best, data.rebirths),
 		upgrades = data.upgrades,
 		sleds = data.sleds,
 		equippedSled = data.equippedSled,
@@ -4123,7 +4694,7 @@ return PlayerState
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="25">
+      <Item class="ModuleScript" referent="26">
         <Properties>
           <string name="Name">Ragdoll</string>
           <string name="Source"><![CDATA[--!strict
@@ -4310,7 +4881,7 @@ return Ragdoll
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="26">
+      <Item class="ModuleScript" referent="27">
         <Properties>
           <string name="Name">RateLimiter</string>
           <string name="Source"><![CDATA[--!strict
@@ -4347,7 +4918,7 @@ return RateLimiter
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="27">
+      <Item class="ModuleScript" referent="28">
         <Properties>
           <string name="Name">Remotes</string>
           <string name="Source"><![CDATA[--!strict
@@ -4379,7 +4950,7 @@ return Remotes
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="28">
+      <Item class="ModuleScript" referent="29">
         <Properties>
           <string name="Name">RewardsService</string>
           <string name="Source"><![CDATA[--!strict
@@ -4592,7 +5163,7 @@ return RewardsService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="29">
+      <Item class="ModuleScript" referent="30">
         <Properties>
           <string name="Name">Session</string>
           <string name="Source"><![CDATA[--!strict
@@ -4666,7 +5237,7 @@ return Session
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="30">
+      <Item class="ModuleScript" referent="31">
         <Properties>
           <string name="Name">ShowcaseService</string>
           <string name="Source"><![CDATA[--!strict
@@ -4818,7 +5389,8 @@ local function applyTitle(player: Player, titleIndex: number)
 end
 
 local function update(player: Player, data: Types.ProfileData, force: boolean)
-	local tier = Formulas.mountainTier(data.rebirths)
+	-- The flag stands on the course the player is currently playing.
+	local tier = Formulas.activeCourse(data.course, data.best, data.rebirths)
 	local title = Formulas.titleIndex(data.best, data.rebirths)
 	local last = shown[player]
 	if force or not last or last.title ~= title then
@@ -4864,7 +5436,7 @@ return ShowcaseService
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="31">
+      <Item class="ModuleScript" referent="32">
         <Properties>
           <string name="Name">Sled</string>
           <string name="Source"><![CDATA[--!strict
@@ -5015,7 +5587,7 @@ return Sled
 ]]></string>
         </Properties>
       </Item>
-      <Item class="ModuleScript" referent="32">
+      <Item class="ModuleScript" referent="33">
         <Properties>
           <string name="Name">WorldBuilder</string>
           <string name="Source"><![CDATA[--!strict
@@ -5023,16 +5595,22 @@ return Sled
 	WorldBuilder: builds the entire map from primitives at server start. No models, no asset
 	ids, no Terrain.
 
-	Layout decision (documented in README): ONE shared mountain per rebirth tier, side by side.
+	Layout (documented in README): ONE shared mountain per course, side by side on the X axis
+	(six rebirth mountains plus the bonus course next to the lobby).
 	  * Ramp Height does not change geometry; it moves the START POINT further up one long
 	    in-run (painted stripes mark every 5 levels).
 	  * Many players can use the same mountain at once because characters, ragdolls and sleds
 	    are in collision groups that do not collide with each other.
+	  * Every course has its own theme (Config.Mountains[i].theme): colours, materials,
+	    decoration style and one gimmick whose positions come from shared/Courses.
 
-	Part budget (all anchored, CastShadow off): roughly 1,450 parts for all six mountains
-	(slopes and walls ~170, ramps ~160, distance lines and signs ~550, obstacles ~530,
-	lobby ~25). The exact number is printed once at startup. For very low-end devices raise
-	OBSTACLE_SPACING or thin out the signs in buildMarkers.
+	Part budget (all anchored, CastShadow off, decoration has no collision / touch / query):
+	about 3,300 parts for the seven courses and the lobby (estimate from the builder's own
+	counts; the exact number is printed once at start-up). Rough split: slopes, banks and
+	walls 340; ramps 460; distance lines, flags and arches 700; slope obstacles 420; scenery
+	clusters and fences 1,100; gimmicks 210; lobby 60. To go lower on weak devices lower
+	DECOR_CLUSTERS (each step of 10 removes about 300 parts), raise OBSTACLE_SPACING, or
+	thin buildMarkers.
 ]]
 
 local Lighting = game:GetService("Lighting")
@@ -5040,16 +5618,18 @@ local PhysicsService = game:GetService("PhysicsService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Courses = require(ReplicatedStorage.Shared.Courses)
 local RampPath = require(ReplicatedStorage.Shared.RampPath)
 
 local P = Config.Physics
 local W = Config.World
 
 local SEGMENT_LENGTH = 1800 -- max horizontal length of one slope part (Part size limit is 2048)
-local OBSTACLE_SPACING = 110 -- one obstacle per this many studs of slope
+local OBSTACLE_SPACING = 140 -- one obstacle per this many studs of slope
+local DECOR_CLUSTERS = 36 -- max decoration clusters per course (each side alternates)
 local ARC_SEGMENTS = 12
-local SNOW = Color3.fromRGB(238, 244, 255)
 local ICE = Color3.fromRGB(170, 215, 245)
+local WHITE = Color3.new(1, 1, 1)
 
 export type World = {
 	folder: Folder,
@@ -5099,6 +5679,7 @@ local function textSurface(target: BasePart, face: Enum.NormalId, text: string, 
 	label.Font = Enum.Font.FredokaOne
 	label.TextScaled = true
 	label.TextColor3 = color
+	label.TextStrokeTransparency = 0.6
 	label.Text = text
 	label.Parent = gui
 	gui.Parent = target
@@ -5121,34 +5702,48 @@ local function setupCollisionGroups()
 	end
 end
 
+-- Server defaults = the lobby / first course look. Each client then blends these same
+-- objects (found by name) towards the theme of the course it is on (client/Ambience).
 local function setupLighting()
-	Lighting.ClockTime = 14.2
-	Lighting.Brightness = 2.4
-	Lighting.Ambient = Color3.fromRGB(140, 153, 178)
-	Lighting.OutdoorAmbient = Color3.fromRGB(153, 168, 199)
-	Lighting.FogColor = Color3.fromRGB(205, 225, 245)
+	local theme = Config.Mountains[1].theme
+	Lighting.ClockTime = theme.clockTime
+	Lighting.Brightness = theme.brightness
+	Lighting.Ambient = theme.ambient
+	Lighting.OutdoorAmbient = theme.ambient:Lerp(WHITE, 0.15)
+	Lighting.ColorShift_Top = Color3.fromRGB(255, 244, 225)
+	Lighting.EnvironmentDiffuseScale = 0.6
+	Lighting.EnvironmentSpecularScale = 0.4
 	Lighting.FogEnd = 100000
 
 	local atmosphere = Instance.new("Atmosphere")
-	atmosphere.Density = 0.28
+	atmosphere.Name = "RSJ_Atmosphere"
+	atmosphere.Density = theme.density
 	atmosphere.Offset = 0.1
-	atmosphere.Color = Color3.fromRGB(205, 225, 245)
-	atmosphere.Decay = Color3.fromRGB(170, 200, 235)
-	atmosphere.Glare = 0.1
-	atmosphere.Haze = 1.4
+	atmosphere.Color = theme.fog
+	atmosphere.Decay = theme.fog:Lerp(Color3.fromRGB(120, 150, 200), 0.4)
+	atmosphere.Glare = 0.15
+	atmosphere.Haze = theme.haze
 	atmosphere.Parent = Lighting
 
 	local bloom = Instance.new("BloomEffect")
-	bloom.Intensity = 0.25
-	bloom.Size = 20
-	bloom.Threshold = 1.1
+	bloom.Name = "RSJ_Bloom"
+	bloom.Intensity = 0.3
+	bloom.Size = 22
+	bloom.Threshold = 1.05
 	bloom.Parent = Lighting
 
 	local grade = Instance.new("ColorCorrectionEffect")
-	grade.Saturation = 0.12
-	grade.Contrast = 0.06
-	grade.TintColor = Color3.fromRGB(240, 248, 255)
+	grade.Name = "RSJ_Grade"
+	grade.Saturation = 0.14
+	grade.Contrast = 0.07
+	grade.TintColor = theme.tint
 	grade.Parent = Lighting
+
+	local rays = Instance.new("SunRaysEffect")
+	rays.Name = "RSJ_SunRays"
+	rays.Intensity = 0.06
+	rays.Spread = 0.7
+	rays.Parent = Lighting
 end
 
 -- CFrame on the landing slope surface at z: LookVector points downhill, UpVector is the normal.
@@ -5159,9 +5754,11 @@ end
 
 local function buildSlope(tier: number, folder: Instance)
 	local mountain = RampPath.mountain(tier)
+	local theme = mountain.theme
 	local length = mountain.slopeLength
 	local slippery = PhysicalProperties.new(0.9, P.SlopeFriction, 0.35, 1, 1)
 	local halfWidth = W.SlopeWidth / 2
+	local laneX = RampPath.laneX(tier)
 
 	local z0 = -W.SlopeBack
 	while z0 < length do
@@ -5174,18 +5771,27 @@ local function buildSlope(tier: number, folder: Instance)
 			Name = "Slope",
 			Size = Vector3.new(W.SlopeWidth, W.SlopeThickness, segLength + 0.5),
 			CFrame = surface * CFrame.new(0, -W.SlopeThickness / 2, 0),
-			Material = Enum.Material.Snow,
-			Color = SNOW,
+			Material = theme.snowMaterial,
+			Color = theme.snow,
 			CustomPhysicalProperties = slippery,
 		}, folder)
 		for _, side in { -1, 1 } do
-			-- Low visible snow berm...
+			-- Snow bank: a low berm the ragdoll can hit...
 			part({
 				Name = "Berm",
 				Size = Vector3.new(6, 14, segLength),
 				CFrame = surface * CFrame.new(side * (halfWidth + 3), 5, 0),
-				Material = Enum.Material.Snow,
-				Color = Color3.fromRGB(215, 228, 245),
+				Material = theme.snowMaterial,
+				Color = theme.berm,
+			}, folder)
+			-- ...backed by a big rounded drift (visual only) so the slope sits in a valley...
+			decor({
+				Name = "Drift",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(segLength, 46, 46),
+				CFrame = surface * CFrame.new(side * (halfWidth + 24), -6, 0) * CFrame.Angles(0, math.pi / 2, 0),
+				Material = theme.snowMaterial,
+				Color = theme.berm:Lerp(theme.snow, 0.5),
 			}, folder)
 			-- ...and a tall invisible wall so ragdolls always stay on their mountain.
 			part({
@@ -5199,52 +5805,83 @@ local function buildSlope(tier: number, folder: Instance)
 		z0 = z1
 	end
 
-	-- Flat outrun and the finish wall.
-	local outCentre = Vector3.new(RampPath.laneX(tier), W.BaseY - W.SlopeThickness / 2, length + W.OutrunLength / 2)
+	-- Flat outrun: high friction, and closed on every side (tall walls plus a roof) so a fast
+	-- ragdoll that clears the mountain is always caught instead of leaving the map.
+	local outCentre = Vector3.new(laneX, W.BaseY - W.SlopeThickness / 2, length + W.OutrunLength / 2)
 	part({
 		Name = "Outrun",
 		Size = Vector3.new(W.SlopeWidth + 24, W.SlopeThickness, W.OutrunLength + 2),
 		CFrame = CFrame.new(outCentre),
-		Material = Enum.Material.Snow,
-		Color = SNOW,
-		CustomPhysicalProperties = PhysicalProperties.new(0.9, 1, 0.1, 1, 1),
+		Material = theme.snowMaterial,
+		Color = theme.snow,
+		CustomPhysicalProperties = PhysicalProperties.new(0.9, 2, 0, 100, 100),
 	}, folder)
 	for _, side in { -1, 1 } do
 		part({
 			Name = "OutrunWall",
-			Size = Vector3.new(4, 300, W.OutrunLength),
-			CFrame = CFrame.new(
-				RampPath.laneX(tier) + side * (halfWidth + 10),
-				W.BaseY + 150,
-				length + W.OutrunLength / 2
-			),
+			Size = Vector3.new(8, 500, W.OutrunLength + 60),
+			CFrame = CFrame.new(laneX + side * (halfWidth + 12), W.BaseY + 250, length + W.OutrunLength / 2 + 20),
 			Transparency = 1,
 			CanQuery = false,
 		}, folder)
 	end
-	local finish = part({
-		Name = "FinishWall",
-		Size = Vector3.new(W.SlopeWidth + 24, 120, 6),
-		CFrame = CFrame.new(RampPath.laneX(tier), W.BaseY + 60, length + W.OutrunLength),
-		Material = Enum.Material.Ice,
+	part({
+		Name = "OutrunRoof",
+		Size = Vector3.new(W.SlopeWidth + 40, 8, W.OutrunLength + 60),
+		CFrame = CFrame.new(laneX, W.BaseY + 500, length + W.OutrunLength / 2 + 20),
+		Transparency = 1,
+		CanQuery = false,
+	}, folder)
+	-- The end wall is thick (fast limbs cannot tunnel through it) and soft (no bounce back).
+	part({
+		Name = "EndWall",
+		Size = Vector3.new(W.SlopeWidth + 40, 500, 60),
+		CFrame = CFrame.new(laneX, W.BaseY + 250, length + W.OutrunLength + 30),
+		Transparency = 1,
+		CanQuery = false,
+		CustomPhysicalProperties = PhysicalProperties.new(0.9, 2, 0, 100, 100),
+	}, folder)
+	local finish = decor({
+		Name = "FinishBanner",
+		Size = Vector3.new(W.SlopeWidth + 24, 70, 3),
+		CFrame = CFrame.new(laneX, W.BaseY + 35, length + W.OutrunLength - 2),
+		Material = Enum.Material.SmoothPlastic,
 		Color = mountain.accent,
-		Transparency = 0.25,
 	}, folder)
 	textSurface(
 		finish,
 		Enum.NormalId.Front,
-		"FINISH  " .. tostring(length) .. " " .. Config.DISTANCE_UNIT,
-		Color3.new(1, 1, 1),
+		"MOUNTAIN CLEARED!\n" .. tostring(length) .. " " .. Config.DISTANCE_UNIT,
+		WHITE,
 		1500
 	)
-	-- Checkered finish line across the bottom of the slope.
-	decor({
-		Name = "FinishLine",
-		Size = Vector3.new(W.SlopeWidth, 0.3, 6),
-		CFrame = CFrame.new(RampPath.laneX(tier), W.BaseY + 0.1, length + 3),
-		Material = Enum.Material.Neon,
-		Color = mountain.accent,
+	-- Finish arch and checkered line at the bottom of the slope.
+	for _, side in { -1, 1 } do
+		decor({
+			Name = "FinishPost",
+			Size = Vector3.new(5, 44, 5),
+			CFrame = CFrame.new(laneX + side * (halfWidth - 2), W.BaseY + 22, length + 4),
+			Material = Enum.Material.Metal,
+			Color = Color3.fromRGB(245, 245, 250),
+		}, folder)
+	end
+	local arch = decor({
+		Name = "FinishArch",
+		Size = Vector3.new(W.SlopeWidth, 12, 3),
+		CFrame = CFrame.new(laneX, W.BaseY + 46, length + 4),
+		Material = Enum.Material.SmoothPlastic,
+		Color = Color3.fromRGB(30, 32, 44),
 	}, folder)
+	textSurface(arch, Enum.NormalId.Front, "FINISH", WHITE, 1500)
+	for i = 0, 9 do
+		decor({
+			Name = "Checker",
+			Size = Vector3.new(W.SlopeWidth / 10, 0.3, 7),
+			CFrame = CFrame.new(laneX - halfWidth + (i + 0.5) * W.SlopeWidth / 10, W.BaseY + 0.1, length + 4),
+			Material = Enum.Material.SmoothPlastic,
+			Color = if i % 2 == 0 then Color3.fromRGB(25, 25, 32) else WHITE,
+		}, folder)
+	end
 end
 
 local function buildRamp(tier: number, folder: Instance)
@@ -5253,6 +5890,7 @@ local function buildRamp(tier: number, folder: Instance)
 	local topS = maxRun + 26 -- a little deck behind the highest start point
 	local ice = PhysicalProperties.new(0.9, 0.02, 0.05, 100, 1)
 	local thickness = 3
+	local dark = mountain.accent:Lerp(Color3.new(0, 0, 0), 0.55)
 
 	local function surfacePart(sHigh: number, sLow: number, name: string, color: Color3)
 		local a = RampPath.sample(tier, sHigh)
@@ -5269,7 +5907,7 @@ local function buildRamp(tier: number, folder: Instance)
 		return surface, (b - a).Magnitude
 	end
 
-	-- Straight in-run with low side rails.
+	-- Straight in-run: side walls in the course colour with a bright top rail.
 	local straight, straightLength = surfacePart(topS, RampPath.ArcLength, "InRun", ICE)
 	for _, side in { -1, 1 } do
 		part({
@@ -5277,16 +5915,55 @@ local function buildRamp(tier: number, folder: Instance)
 			Size = Vector3.new(1.5, 4, straightLength),
 			CFrame = straight * CFrame.new(side * (W.RampWidth / 2 + 0.75), 0.5, 0),
 			Material = Enum.Material.Metal,
+			Color = dark,
+		}, folder)
+		decor({
+			Name = "RailTop",
+			Size = Vector3.new(0.7, 0.7, straightLength),
+			CFrame = straight * CFrame.new(side * (W.RampWidth / 2 + 0.75), 2.9, 0),
+			Material = Enum.Material.Neon,
 			Color = mountain.accent,
 		}, folder)
 	end
+	-- Centre guide line down the in-run.
+	decor({
+		Name = "GuideLine",
+		Size = Vector3.new(1, 0.1, straightLength),
+		CFrame = straight * CFrame.new(0, 0.06, 0),
+		Material = Enum.Material.SmoothPlastic,
+		Color = mountain.accent,
+		Transparency = 0.35,
+	}, folder)
 
-	-- Curved kicker, approximated by short flat segments.
+	-- Curved kicker, approximated by short flat segments; the last third is striped.
 	for i = 1, ARC_SEGMENTS do
 		local sHigh = RampPath.ArcLength * (1 - (i - 1) / ARC_SEGMENTS)
 		local sLow = RampPath.ArcLength * (1 - i / ARC_SEGMENTS)
-		local color = if i > ARC_SEGMENTS - 2 then mountain.accent else ICE
-		surfacePart(sHigh, sLow, "Kicker", color)
+		local striped = i > ARC_SEGMENTS - 4
+		local color = if striped then (if i % 2 == 0 then mountain.accent else WHITE) else ICE
+		local surface, segLength = surfacePart(sHigh, sLow, "Kicker", color)
+		for _, side in { -1, 1 } do
+			part({
+				Name = "KickerRail",
+				Size = Vector3.new(1.5, 4, segLength + 0.6),
+				CFrame = surface * CFrame.new(side * (W.RampWidth / 2 + 0.75), 0.5, 0),
+				Material = Enum.Material.Metal,
+				Color = dark,
+			}, folder)
+		end
+	end
+	-- Two beacon lights at the lip.
+	local lipPoint, lipTangent = RampPath.sample(tier, 0)
+	local lipFrame = CFrame.lookAt(lipPoint, lipPoint + lipTangent, RampPath.normal(lipTangent))
+	for _, side in { -1, 1 } do
+		decor({
+			Name = "LipBeacon",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.new(3.4, 3.4, 3.4),
+			CFrame = lipFrame * CFrame.new(side * (W.RampWidth / 2 + 0.75), 4.2, -1),
+			Material = Enum.Material.Neon,
+			Color = mountain.accent,
+		}, folder)
 	end
 
 	-- Painted start stripes every 5 Ramp Height levels.
@@ -5303,18 +5980,49 @@ local function buildRamp(tier: number, folder: Instance)
 		}, folder)
 	end
 
-	-- Support pillars (purely visual; capped in length so the part stays inside size limits).
+	-- Start gate on the deck at the very top.
+	local topPoint, topTangent = RampPath.sample(tier, topS - 6)
+	local topFrame = CFrame.lookAt(topPoint, topPoint + topTangent, RampPath.normal(topTangent))
+	for _, side in { -1, 1 } do
+		decor({
+			Name = "StartPost",
+			Size = Vector3.new(2.5, 20, 2.5),
+			CFrame = topFrame * CFrame.new(side * (W.RampWidth / 2 + 1), 10, 0),
+			Material = Enum.Material.Metal,
+			Color = dark,
+		}, folder)
+	end
+	local startBeam = decor({
+		Name = "StartBeam",
+		Size = Vector3.new(W.RampWidth + 6, 6, 2),
+		CFrame = topFrame * CFrame.new(0, 20, 0),
+		Material = Enum.Material.SmoothPlastic,
+		Color = mountain.accent,
+	}, folder)
+	textSurface(startBeam, Enum.NormalId.Front, "START", WHITE, 800)
+	textSurface(startBeam, Enum.NormalId.Back, "START", WHITE, 800)
+
+	-- Support pillars with a cross brace (purely visual; capped so parts stay inside limits).
 	local pillarCount = math.max(2, math.floor(maxRun / 180))
 	for i = 1, pillarCount do
 		local s = RampPath.ArcLength + (topS - RampPath.ArcLength) * (i / pillarCount) - 10
 		local point = RampPath.sample(tier, s)
 		local height = math.min(point.Y - W.BaseY + 200, 700)
+		for _, side in { -1, 1 } do
+			decor({
+				Name = "Pillar",
+				Size = Vector3.new(5, height, 5),
+				CFrame = CFrame.new(point.X + side * (W.RampWidth / 2 - 3), point.Y - height / 2 - 4, point.Z),
+				Material = Enum.Material.Metal,
+				Color = Color3.fromRGB(92, 104, 130),
+			}, folder)
+		end
 		decor({
-			Name = "Pillar",
-			Size = Vector3.new(8, height, 8),
-			CFrame = CFrame.new(point.X, point.Y - height / 2 - 4, point.Z),
-			Material = Enum.Material.Concrete,
-			Color = Color3.fromRGB(120, 135, 160),
+			Name = "Brace",
+			Size = Vector3.new(W.RampWidth - 6, 3, 3),
+			CFrame = CFrame.new(point.X, point.Y - 22, point.Z),
+			Material = Enum.Material.Metal,
+			Color = mountain.accent,
 		}, folder)
 	end
 
@@ -5323,44 +6031,188 @@ local function buildRamp(tier: number, folder: Instance)
 	local banner = decor({
 		Name = "Banner",
 		Size = Vector3.new(150, 46, 2),
-		CFrame = CFrame.lookAt(lip + Vector3.new(0, 70, 30), lip + Vector3.new(-200, 20, -40)),
+		CFrame = CFrame.lookAt(lip + Vector3.new(0, 70, 30), RampPath.lobbyCentre() + Vector3.new(0, 20, 0)),
 		Material = Enum.Material.SmoothPlastic,
 		Color = mountain.accent,
 	}, folder)
-	local subtitle = if tier == 1 then "START HERE" else "REBIRTH " .. tostring(tier - 1)
-	textSurface(banner, Enum.NormalId.Front, mountain.name:upper() .. "\n" .. subtitle, Color3.new(1, 1, 1), 6000)
-	textSurface(banner, Enum.NormalId.Back, mountain.name:upper() .. "\n" .. subtitle, Color3.new(1, 1, 1), 6000)
+	local need = if mountain.unlock.rebirths
+		then "REBIRTH " .. tostring(mountain.unlock.rebirths)
+		elseif mountain.unlock.best then "REACH "
+			.. tostring(mountain.unlock.best)
+			.. " "
+			.. Config.DISTANCE_UNIT:upper()
+		else "START HERE"
+	local bannerText = mountain.name:upper() .. "\n" .. mountain.theme.label:upper() .. "  -  " .. need
+	textSurface(banner, Enum.NormalId.Front, bannerText, WHITE, 6000)
+	textSurface(banner, Enum.NormalId.Back, bannerText, WHITE, 6000)
+	for _, side in { -1, 1 } do
+		decor({
+			Name = "BannerPost",
+			Size = Vector3.new(4, 110, 4),
+			CFrame = banner.CFrame * CFrame.new(side * 72, -50, 0),
+			Material = Enum.Material.Metal,
+			Color = Color3.fromRGB(92, 104, 130),
+		}, folder)
+	end
 end
 
+-- Distance markers: a painted line and a flag every 100 m (sparser far down long slopes) and
+-- a full arch over the slope every 500 m.
 local function buildMarkers(tier: number, folder: Instance)
 	local mountain = RampPath.mountain(tier)
 	local length = mountain.slopeLength
 	local halfWidth = W.SlopeWidth / 2
-	local z = 50
+	local z = 100
 	while z < length do
 		local surface = slopeCFrame(tier, z, 0)
+		local big = z % 500 == 0
 		decor({
 			Name = "Line",
-			Size = Vector3.new(W.SlopeWidth, 0.2, 1.4),
+			Size = Vector3.new(W.SlopeWidth, 0.2, if big then 3 else 1.4),
 			CFrame = surface * CFrame.new(0, 0.04, 0),
 			Material = Enum.Material.SmoothPlastic,
-			Color = if z % 500 == 0 then mountain.accent else Color3.fromRGB(150, 190, 230),
+			Color = if big then mountain.accent else mountain.accent:Lerp(mountain.theme.snow, 0.55),
 		}, folder)
-		local board = decor({
-			Name = "Sign",
-			Size = Vector3.new(14, 7, 0.6),
-			CFrame = CFrame.new(RampPath.slopePoint(tier, z, halfWidth - 9) + Vector3.new(0, 5.5, 0)),
-			Material = Enum.Material.SmoothPlastic,
-			Color = Color3.fromRGB(40, 60, 100),
-		}, folder)
-		textSurface(board, Enum.NormalId.Front, tostring(z) .. " " .. Config.DISTANCE_UNIT, Color3.new(1, 1, 1), 700)
-		-- Signs every 50 studs near the top, sparser further down to keep the part count low.
-		z += if z < 500 then 50 elseif z < 2000 then 100 else 250
+		if big then
+			for _, side in { -1, 1 } do
+				decor({
+					Name = "ArchPost",
+					Size = Vector3.new(4, 40, 4),
+					CFrame = CFrame.new(RampPath.slopePoint(tier, z, side * (halfWidth - 2)) + Vector3.new(0, 18, 0)),
+					Material = Enum.Material.Metal,
+					Color = Color3.fromRGB(240, 242, 248),
+				}, folder)
+			end
+			local beam = decor({
+				Name = "ArchBeam",
+				Size = Vector3.new(W.SlopeWidth, 9, 2),
+				CFrame = CFrame.new(RampPath.slopePoint(tier, z, 0) + Vector3.new(0, 40, 0)),
+				Material = Enum.Material.SmoothPlastic,
+				Color = mountain.accent,
+			}, folder)
+			textSurface(beam, Enum.NormalId.Front, tostring(z) .. " " .. Config.DISTANCE_UNIT, WHITE, 1600)
+		else
+			local flag = decor({
+				Name = "Flag",
+				Size = Vector3.new(12, 6, 0.5),
+				CFrame = CFrame.new(RampPath.slopePoint(tier, z, halfWidth - 8) + Vector3.new(0, 7, 0)),
+				Material = Enum.Material.SmoothPlastic,
+				Color = Color3.fromRGB(36, 52, 92),
+			}, folder)
+			textSurface(flag, Enum.NormalId.Front, tostring(z) .. " " .. Config.DISTANCE_UNIT, WHITE, 700)
+		end
+		z += if z < 2000 then 100 else 250
 	end
 end
 
+-- One themed decoration "tree" at a world position. 1 to 3 parts depending on the style.
+local function buildTree(
+	theme: Config.Theme,
+	base: Vector3,
+	scale: number,
+	rng: Random,
+	folder: Instance,
+	solid: boolean
+)
+	local make = if solid then part else decor
+	local style = theme.treeStyle
+	local crownMaterial = if theme.glow then Enum.Material.Neon else Enum.Material.Grass
+	if style == "pine" then
+		local height = 12 * scale
+		make({
+			Name = "Trunk",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(height, 2.2 * scale, 2.2 * scale),
+			CFrame = CFrame.new(base + Vector3.new(0, height / 2 - 1, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			Material = Enum.Material.Wood,
+			Color = theme.trunk,
+		}, folder)
+		make({
+			Name = "Crown",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 11 * scale,
+			CFrame = CFrame.new(base + Vector3.new(0, height + 1, 0)),
+			Material = Enum.Material.Grass,
+			Color = theme.tree,
+			CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.4, 0.75, 1, 2),
+		}, folder)
+		decor({
+			Name = "SnowCap",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 7.5 * scale,
+			CFrame = CFrame.new(base + Vector3.new(0, height + 5.2 * scale, 0)),
+			Material = Enum.Material.Snow,
+			Color = theme.snow,
+		}, folder)
+	elseif style == "spike" or style == "crystal" then
+		local height = rng:NextNumber(14, 26) * scale
+		make({
+			Name = "Spike",
+			Size = Vector3.new(4.5 * scale, height, 4.5 * scale),
+			CFrame = CFrame.new(base + Vector3.new(0, height / 2 - 2, 0))
+				* CFrame.Angles(rng:NextNumber(-0.25, 0.25), rng:NextNumber(0, 3), rng:NextNumber(-0.25, 0.25)),
+			Material = if style == "crystal" then Enum.Material.Neon else Enum.Material.Glass,
+			Color = theme.tree,
+			Transparency = if style == "crystal" then 0.1 else 0.25,
+		}, folder)
+	elseif style == "charred" then
+		local height = rng:NextNumber(10, 18) * scale
+		make({
+			Name = "Stump",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(height, 3 * scale, 3 * scale),
+			CFrame = CFrame.new(base + Vector3.new(0, height / 2 - 1, 0))
+				* CFrame.Angles(0, 0, math.pi / 2 + rng:NextNumber(-0.2, 0.2)),
+			Material = Enum.Material.Slate,
+			Color = theme.trunk,
+		}, folder)
+		decor({
+			Name = "Ember",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * 3.2 * scale,
+			CFrame = CFrame.new(base + Vector3.new(0, height + 0.5, 0)),
+			Material = crownMaterial,
+			Color = theme.tree,
+		}, folder)
+	elseif style == "cloud" then
+		for i = 1, 2 do
+			local size = rng:NextNumber(12, 20) * scale
+			decor({
+				Name = "Puff",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * size,
+				CFrame = CFrame.new(base + Vector3.new((i - 1.5) * 9 * scale, size * 0.3, rng:NextNumber(-4, 4))),
+				Material = Enum.Material.SmoothPlastic,
+				Color = theme.tree,
+				Transparency = 0.1,
+			}, folder)
+		end
+	else -- crater: a moon rock on a dark dish
+		local size = rng:NextNumber(7, 13) * scale
+		make({
+			Name = "MoonRock",
+			Shape = Enum.PartType.Ball,
+			Size = Vector3.one * size,
+			CFrame = CFrame.new(base + Vector3.new(0, size * 0.2, 0)),
+			Material = Enum.Material.Slate,
+			Color = theme.rock,
+		}, folder)
+		decor({
+			Name = "Crater",
+			Shape = Enum.PartType.Cylinder,
+			Size = Vector3.new(0.6, size * 2.2, size * 2.2),
+			CFrame = CFrame.new(base + Vector3.new(0, 0.2, 0)) * CFrame.Angles(0, 0, math.pi / 2),
+			Material = Enum.Material.Slate,
+			Color = theme.tree,
+		}, folder)
+	end
+end
+
+-- Things on the slope the ragdoll can hit: themed rocks, themed "trees" and ice kickers.
 local function buildObstacles(tier: number, folder: Instance)
-	local length = RampPath.slopeLength(tier)
+	local mountain = RampPath.mountain(tier)
+	local theme = mountain.theme
+	local length = mountain.slopeLength
 	local rng = Random.new(7000 + tier)
 	local count = math.floor(length / OBSTACLE_SPACING)
 	local bouncy = PhysicalProperties.new(0.9, 0.4, 0.75, 1, 2)
@@ -5370,7 +6222,6 @@ local function buildObstacles(tier: number, folder: Instance)
 		local surface = slopeCFrame(tier, z, x)
 		local roll = rng:NextNumber()
 		if roll < 0.4 then
-			-- Rock: a half-buried bouncy boulder.
 			local size = rng:NextNumber(6, 13)
 			part({
 				Name = "Rock",
@@ -5378,30 +6229,11 @@ local function buildObstacles(tier: number, folder: Instance)
 				Size = Vector3.new(size, size, size),
 				CFrame = surface * CFrame.new(0, size * 0.15, 0),
 				Material = Enum.Material.Slate,
-				Color = Color3.fromRGB(110, 118, 135),
+				Color = theme.rock,
 				CustomPhysicalProperties = bouncy,
 			}, folder)
 		elseif roll < 0.72 then
-			-- Snowy pine: trunk + one puffy crown.
-			local height = rng:NextNumber(10, 16)
-			local base = surface.Position
-			part({
-				Name = "Trunk",
-				Shape = Enum.PartType.Cylinder,
-				Size = Vector3.new(height, 2.4, 2.4),
-				CFrame = CFrame.new(base + Vector3.new(0, height / 2 - 1, 0)) * CFrame.Angles(0, 0, math.pi / 2),
-				Material = Enum.Material.Wood,
-				Color = Color3.fromRGB(105, 75, 50),
-			}, folder)
-			part({
-				Name = "Crown",
-				Shape = Enum.PartType.Ball,
-				Size = Vector3.new(10, 10, 10),
-				CFrame = CFrame.new(base + Vector3.new(0, height + 2, 0)),
-				Material = Enum.Material.Grass,
-				Color = Color3.fromRGB(70, 130, 95),
-				CustomPhysicalProperties = bouncy,
-			}, folder)
+			buildTree(theme, surface.Position, rng:NextNumber(0.9, 1.25), rng, folder, true)
 		else
 			-- Kicker: an ice wedge that throws the ragdoll back into the air.
 			local wedge = Instance.new("WedgePart")
@@ -5411,11 +6243,182 @@ local function buildObstacles(tier: number, folder: Instance)
 			-- Rotated so the low edge faces uphill.
 			wedge.CFrame = surface * CFrame.new(0, 2.4, 0) * CFrame.Angles(0, math.pi, 0)
 			wedge.Material = Enum.Material.Ice
-			wedge.Color = ICE
+			wedge.Color = mountain.accent:Lerp(WHITE, 0.5)
 			wedge.CastShadow = false
 			wedge.CustomPhysicalProperties = PhysicalProperties.new(0.9, 0.05, 0.3, 100, 1)
 			wedge.Parent = folder
 			partCount += 1
+		end
+	end
+end
+
+-- Scenery outside the snow banks: clusters of themed trees and rocks in varied sizes, plus
+-- a wooden fence along the first stretch. No collision, so it costs almost nothing.
+local function buildScenery(tier: number, folder: Instance)
+	local mountain = RampPath.mountain(tier)
+	local theme = mountain.theme
+	local length = mountain.slopeLength
+	local rng = Random.new(8200 + tier)
+	local clusters = math.min(DECOR_CLUSTERS, math.floor(length / 150))
+	local outside = W.SlopeWidth / 2 + 30
+	for i = 1, clusters do
+		local z = (i - 0.5) / clusters * length + rng:NextNumber(-30, 30)
+		local side = if i % 2 == 0 then 1 else -1
+		local trees = rng:NextInteger(2, 3)
+		for t = 1, trees do
+			local x = side * (outside + rng:NextNumber(0, 34))
+			local base = RampPath.slopePoint(tier, z + (t - 2) * rng:NextNumber(9, 16), x) + Vector3.new(0, 12, 0)
+			buildTree(theme, base, rng:NextNumber(1.1, 2.1), rng, folder, false)
+		end
+		if i % 3 == 0 then
+			local size = rng:NextNumber(12, 24)
+			decor({
+				Name = "Boulder",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * size,
+				CFrame = CFrame.new(RampPath.slopePoint(tier, z + 24, -side * (outside + 8)) + Vector3.new(0, 12, 0)),
+				Material = Enum.Material.Slate,
+				Color = theme.rock,
+			}, folder)
+		end
+	end
+	-- Fence along the top of both banks for the first 300 studs (the part seen from the lobby).
+	for _, side in { -1, 1 } do
+		local a = RampPath.slopePoint(tier, 0, side * (W.SlopeWidth / 2 + 3)) + Vector3.new(0, 15, 0)
+		local b = RampPath.slopePoint(tier, 300, side * (W.SlopeWidth / 2 + 3)) + Vector3.new(0, 15, 0)
+		decor({
+			Name = "FenceRail",
+			Size = Vector3.new(0.8, 1.2, (b - a).Magnitude),
+			CFrame = CFrame.lookAt((a + b) / 2, b),
+			Material = Enum.Material.Wood,
+			Color = theme.trunk,
+		}, folder)
+		for i = 0, 6 do
+			local post = a:Lerp(b, i / 6)
+			decor({
+				Name = "FencePost",
+				Size = Vector3.new(1.4, 5, 1.4),
+				CFrame = CFrame.new(post - Vector3.new(0, 1.6, 0)),
+				Material = Enum.Material.Wood,
+				Color = theme.trunk,
+			}, folder)
+		end
+	end
+end
+
+-- Visuals for the course gimmick. Triggers are pure maths (shared/Courses), so none of
+-- these parts needs collision except the ice sheets, which lie flush with the snow.
+local function buildGimmicks(tier: number, folder: Instance)
+	local mountain = RampPath.mountain(tier)
+	local radius = Config.Gimmicks.Radius
+	for _, gimmick in Courses.gimmicks(tier) do
+		local surface = slopeCFrame(tier, gimmick.z, gimmick.x)
+		local kind = gimmick.kind
+		if kind == "pads" then
+			decor({
+				Name = "BouncePad",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1.2, radius * 2, radius * 2),
+				CFrame = surface * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				Material = Enum.Material.Neon,
+				Color = Color3.fromRGB(255, 110, 190),
+			}, folder)
+			decor({
+				Name = "BouncePadCore",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1.6, radius, radius),
+				CFrame = surface * CFrame.new(0, 0.6, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				Material = Enum.Material.Neon,
+				Color = WHITE,
+			}, folder)
+		elseif kind == "rings" or kind == "wind" then
+			local color = if kind == "rings" then Color3.fromRGB(255, 210, 70) else Color3.fromRGB(110, 255, 200)
+			local height = 34
+			for _, side in { -1, 1 } do
+				decor({
+					Name = "GatePost",
+					Size = Vector3.new(2, height, 2),
+					CFrame = CFrame.new(surface.Position + Vector3.new(side * radius, height / 2 - 2, 0)),
+					Material = Enum.Material.Neon,
+					Color = color,
+				}, folder)
+			end
+			decor({
+				Name = "GateTop",
+				Size = Vector3.new(radius * 2 + 2, 2, 2),
+				CFrame = CFrame.new(surface.Position + Vector3.new(0, height - 2, 0)),
+				Material = Enum.Material.Neon,
+				Color = color,
+			}, folder)
+			decor({
+				Name = "GateField",
+				Size = Vector3.new(radius * 2 - 2, height - 4, 0.4),
+				CFrame = CFrame.new(surface.Position + Vector3.new(0, height / 2 - 2, 0)),
+				Material = Enum.Material.ForceField,
+				Color = color,
+				Transparency = 0.5,
+			}, folder)
+		elseif kind == "geyser" then
+			local vent = decor({
+				Name = "Geyser",
+				Shape = Enum.PartType.Cylinder,
+				Size = Vector3.new(1.4, radius * 2, radius * 2),
+				CFrame = surface * CFrame.new(0, 0.5, 0) * CFrame.Angles(0, 0, math.pi / 2),
+				Material = Enum.Material.Neon,
+				Color = Color3.fromRGB(255, 96, 30),
+			}, folder)
+			local fire = Instance.new("ParticleEmitter")
+			fire.Rate = 6
+			fire.Lifetime = NumberRange.new(0.8, 1.4)
+			fire.Speed = NumberRange.new(30, 50)
+			fire.SpreadAngle = Vector2.new(12, 12)
+			fire.EmissionDirection = Enum.NormalId.Right
+			fire.Size = NumberSequence.new(4, 0)
+			fire.LightEmission = 1
+			fire.Color = ColorSequence.new(Color3.fromRGB(255, 220, 90), Color3.fromRGB(255, 70, 20))
+			fire.Transparency = NumberSequence.new(0.2, 1)
+			fire.Parent = vent
+		elseif kind == "cloud" then
+			for i = 1, 2 do
+				decor({
+					Name = "Cushion",
+					Shape = Enum.PartType.Ball,
+					Size = Vector3.one * (radius * (2.4 - i * 0.5)),
+					CFrame = CFrame.new(surface.Position + Vector3.new((i - 1.5) * radius * 0.9, 9 + i * 4, 0)),
+					Material = Enum.Material.SmoothPlastic,
+					Color = Color3.fromRGB(255, 240, 250),
+					Transparency = 0.25,
+				}, folder)
+			end
+		elseif kind == "ice" then
+			local a = RampPath.slopePoint(tier, gimmick.z, gimmick.x)
+			local b = RampPath.slopePoint(tier, gimmick.z + gimmick.length, gimmick.x)
+			decor({
+				Name = "IceSheet",
+				Size = Vector3.new(gimmick.width, 0.3, (b - a).Magnitude),
+				CFrame = CFrame.lookAt((a + b) / 2, b) * CFrame.new(0, 0.1, 0),
+				Material = Enum.Material.Ice,
+				Color = Color3.fromRGB(120, 215, 255),
+				Reflectance = 0.25,
+			}, folder)
+		end
+	end
+	if mountain.gimmick == "lowgrav" then
+		-- Low gravity has no objects; a ring of floating rocks over the lip sells the idea.
+		local lip = RampPath.lip(tier)
+		local rng = Random.new(42)
+		for i = 1, 10 do
+			local size = rng:NextNumber(6, 16)
+			decor({
+				Name = "FloatingRock",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * size,
+				CFrame = CFrame.new(
+					lip + Vector3.new(rng:NextNumber(-110, 110), rng:NextNumber(40, 160), 150 + i * 120)
+				),
+				Material = Enum.Material.Slate,
+				Color = mountain.theme.rock,
+			}, folder)
 		end
 	end
 end
@@ -5430,7 +6433,16 @@ local function buildLobby(folder: Instance): (BasePart, Frame)
 		Size = Vector3.new(size, 4, size),
 		CFrame = CFrame.new(centre),
 		Material = Enum.Material.Snow,
-		Color = SNOW,
+		Color = Config.Mountains[1].theme.snow,
+	}, folder)
+	-- A round plaza inlay and a warm wooden deck under the spawn make the lobby read as a place.
+	decor({
+		Name = "Plaza",
+		Shape = Enum.PartType.Cylinder,
+		Size = Vector3.new(0.3, size * 0.8, size * 0.8),
+		CFrame = CFrame.new(centre.X, top + 0.05, centre.Z) * CFrame.Angles(0, 0, math.pi / 2),
+		Material = Enum.Material.Ice,
+		Color = Color3.fromRGB(205, 228, 250),
 	}, folder)
 	-- Glass fences on three sides; the +X side (towards the mountain) holds the jump gate.
 	local fences = {
@@ -5493,8 +6505,8 @@ local function buildLobby(folder: Instance): (BasePart, Frame)
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(255, 120, 60),
 	}, folder)
-	textSurface(beam, Enum.NormalId.Left, "JUMP", Color3.new(1, 1, 1), 600)
-	textSurface(beam, Enum.NormalId.Right, "JUMP", Color3.new(1, 1, 1), 600)
+	textSurface(beam, Enum.NormalId.Left, "JUMP", WHITE, 600)
+	textSurface(beam, Enum.NormalId.Right, "JUMP", WHITE, 600)
 	-- Three chevrons on the floor pointing from the spawn to the pad (teaching without text).
 	for i = 1, 3 do
 		decor({
@@ -5550,12 +6562,89 @@ local function buildLobby(folder: Instance): (BasePart, Frame)
 		Material = Enum.Material.SmoothPlastic,
 		Color = Color3.fromRGB(28, 40, 72),
 	}, folder)
-	local lines = { "THE SUMMITS" }
-	for tier, mountain in Config.Mountains do
-		local need = if tier == 1 then "open" else "rebirth " .. tostring(tier - 1)
-		table.insert(lines, string.format("%d. %s  (%s)", tier, mountain.name, need))
+	local lines = { "COURSES" }
+	for _, mountain in Config.Mountains do
+		local need = if mountain.unlock.rebirths
+			then "rebirth " .. tostring(mountain.unlock.rebirths)
+			elseif mountain.unlock.best then "reach " .. tostring(mountain.unlock.best) .. " " .. Config.DISTANCE_UNIT
+			else "open"
+		table.insert(lines, string.format("%s - %s  (%s)", mountain.name, mountain.theme.label, need))
 	end
-	textSurface(summit, Enum.NormalId.Front, table.concat(lines, "\n"), Color3.new(1, 1, 1), 400)
+	textSurface(summit, Enum.NormalId.Front, table.concat(lines, "\n"), WHITE, 400)
+
+	-- Two log cabins behind the spawn and a small spectator stand beside the gate.
+	local theme = Config.Mountains[1].theme
+	for _, side in { -1, 1 } do
+		local cabinPos = Vector3.new(centre.X - size / 2 + 20, top, centre.Z + side * 36)
+		decor({
+			Name = "Cabin",
+			Size = Vector3.new(22, 12, 18),
+			CFrame = CFrame.new(cabinPos + Vector3.new(0, 6, 0)),
+			Material = Enum.Material.WoodPlanks,
+			Color = Color3.fromRGB(140, 92, 60),
+		}, folder)
+		for _, half in { -1, 1 } do
+			decor({
+				Name = "CabinRoof",
+				Size = Vector3.new(24, 1.5, 13),
+				CFrame = CFrame.new(cabinPos + Vector3.new(0, 15, half * 4.6))
+					* CFrame.Angles(half * math.rad(35), 0, 0),
+				Material = Enum.Material.Snow,
+				Color = theme.snow,
+			}, folder)
+		end
+		decor({
+			Name = "CabinWindow",
+			Size = Vector3.new(0.4, 4, 5),
+			CFrame = CFrame.new(cabinPos + Vector3.new(11.1, 6.5, 0)),
+			Material = Enum.Material.Neon,
+			Color = Color3.fromRGB(255, 214, 120),
+		}, folder)
+		decor({
+			Name = "CabinDoor",
+			Size = Vector3.new(0.4, 8, 4),
+			CFrame = CFrame.new(cabinPos + Vector3.new(11.1, 4, side * -5.5)),
+			Material = Enum.Material.Wood,
+			Color = Color3.fromRGB(92, 58, 38),
+		}, folder)
+		-- Spectator stand: three steps facing the gate.
+		for step = 1, 3 do
+			decor({
+				Name = "Stand",
+				Size = Vector3.new(26, step * 2, 4),
+				CFrame = CFrame.new(centre.X + 6, top + step, centre.Z + side * (size / 2 - 6 - (3 - step) * 4)),
+				Material = Enum.Material.WoodPlanks,
+				Color = if step % 2 == 0 then Color3.fromRGB(230, 90, 80) else Color3.fromRGB(245, 245, 250),
+			}, folder)
+		end
+		-- Lamp posts at the lobby corners.
+		for _, end_ in { -1, 1 } do
+			local lampPos = Vector3.new(centre.X + end_ * (size / 2 - 4), top, centre.Z + side * (size / 2 - 4))
+			decor({
+				Name = "LampPost",
+				Size = Vector3.new(1, 16, 1),
+				CFrame = CFrame.new(lampPos + Vector3.new(0, 8, 0)),
+				Material = Enum.Material.Metal,
+				Color = Color3.fromRGB(60, 66, 84),
+			}, folder)
+			decor({
+				Name = "Lamp",
+				Shape = Enum.PartType.Ball,
+				Size = Vector3.one * 3,
+				CFrame = CFrame.new(lampPos + Vector3.new(0, 17, 0)),
+				Material = Enum.Material.Neon,
+				Color = Color3.fromRGB(255, 226, 150),
+			}, folder)
+		end
+	end
+	-- A few pines around the plaza edge.
+	local rng = Random.new(77)
+	for i = 1, 6 do
+		local angle = (i / 6) * math.pi + math.pi / 2 + 0.26
+		local base =
+			Vector3.new(centre.X + math.cos(angle) * (size / 2 - 9), top, centre.Z + math.sin(angle) * (size / 2 - 9))
+		buildTree(theme, base, rng:NextNumber(0.8, 1.2), rng, folder, false)
+	end
 
 	return pad, list
 end
@@ -5573,13 +6662,17 @@ function WorldBuilder.build(): World
 	flags.Name = "Flags"
 	flags.Parent = folder
 
-	for tier = 1, RampPath.tierCount() do
+	workspace.Gravity = P.Gravity
+
+	for tier = 1, RampPath.courseCount() do
 		local mountainFolder = Instance.new("Folder")
 		mountainFolder.Name = "Mountain" .. tostring(tier)
 		buildSlope(tier, mountainFolder)
 		buildRamp(tier, mountainFolder)
 		buildMarkers(tier, mountainFolder)
 		buildObstacles(tier, mountainFolder)
+		buildScenery(tier, mountainFolder)
+		buildGimmicks(tier, mountainFolder)
 		mountainFolder.Parent = folder
 	end
 
@@ -5607,13 +6700,13 @@ return WorldBuilder
       </Item>
     </Item>
   </Item>
-  <Item class="SoundService" referent="33">
+  <Item class="SoundService" referent="34">
     <Properties>
       <string name="Name">SoundService</string>
       <bool name="RespectFilteringEnabled">true</bool>
     </Properties>
   </Item>
-  <Item class="StarterPlayer" referent="34">
+  <Item class="StarterPlayer" referent="35">
     <Properties>
       <string name="Name">StarterPlayer</string>
       <bool name="AutoJumpEnabled">false</bool>
@@ -5621,15 +6714,158 @@ return WorldBuilder
       <float name="CameraMinZoomDistance">6</float>
       <float name="CharacterWalkSpeed">20</float>
     </Properties>
-    <Item class="StarterPlayerScripts" referent="35">
+    <Item class="StarterPlayerScripts" referent="36">
       <Properties>
         <string name="Name">StarterPlayerScripts</string>
       </Properties>
-      <Item class="Folder" referent="36">
+      <Item class="Folder" referent="37">
         <Properties>
           <string name="Name">Client</string>
         </Properties>
-        <Item class="ModuleScript" referent="37">
+        <Item class="ModuleScript" referent="38">
+          <Properties>
+            <string name="Name">Ambience</string>
+            <string name="Source"><![CDATA[--!strict
+--[[
+	Ambience: per-course sky, light and weather, applied on this client only.
+
+	The server creates the Lighting effects once (WorldBuilder.setupLighting, named RSJ_*).
+	Here they are blended towards the theme of the course the player has selected
+	(Config.Mountains[i].theme), so two players on different courses each see the right sky.
+	Falling "snow" (embers on the volcano, stardust on the moon) is one ParticleEmitter on an
+	invisible part that follows the camera: cheap, local, and never replicated.
+]]
+
+local Lighting = game:GetService("Lighting")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local State = require(script.Parent.State)
+
+local Ambience = {}
+
+local BLEND = TweenInfo.new(1.6, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+local WHITE = Color3.new(1, 1, 1)
+
+local currentCourse = 0
+local snowPart: Part? = nil
+local snowEmitter: ParticleEmitter? = nil
+
+local function tween(instance: Instance?, goal: { [string]: any })
+	if instance then
+		TweenService:Create(instance, BLEND, goal):Play()
+	end
+end
+
+local function apply(course: number)
+	local mountain = Config.Mountains[course]
+	if not mountain or course == currentCourse then
+		return
+	end
+	currentCourse = course
+	local theme = mountain.theme
+
+	-- ClockTime is tweened the short way round the clock.
+	local from = Lighting.ClockTime
+	local to = theme.clockTime
+	if to - from > 12 then
+		Lighting.ClockTime = from + 24
+	elseif from - to > 12 then
+		Lighting.ClockTime = from - 24
+	end
+	tween(Lighting, {
+		ClockTime = to,
+		Brightness = theme.brightness,
+		Ambient = theme.ambient,
+		OutdoorAmbient = theme.ambient:Lerp(WHITE, 0.15),
+	})
+	local atmosphere = Lighting:FindFirstChild("RSJ_Atmosphere")
+	if atmosphere and atmosphere:IsA("Atmosphere") then
+		tween(atmosphere, {
+			Color = theme.fog,
+			Decay = theme.fog:Lerp(Color3.fromRGB(120, 150, 200), 0.4),
+			Haze = theme.haze,
+			Density = theme.density,
+		})
+	end
+	local grade = Lighting:FindFirstChild("RSJ_Grade")
+	if grade and grade:IsA("ColorCorrectionEffect") then
+		tween(grade, { TintColor = theme.tint })
+	end
+	local emitter = snowEmitter
+	if emitter then
+		emitter.Rate = theme.snowfall
+		emitter.Color = ColorSequence.new(theme.snowfallColor)
+		emitter.LightEmission = if theme.glow then 0.8 else 0.2
+	end
+end
+
+local function buildSnow()
+	local part = Instance.new("Part")
+	part.Name = "RSJ_Snowfall"
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanQuery = false
+	part.CanTouch = false
+	part.CastShadow = false
+	part.Transparency = 1
+	part.Size = Vector3.new(160, 1, 160)
+
+	local emitter = Instance.new("ParticleEmitter")
+	emitter.EmissionDirection = Enum.NormalId.Bottom
+	emitter.Rate = 0
+	emitter.Lifetime = NumberRange.new(4, 6)
+	emitter.Speed = NumberRange.new(10, 18)
+	emitter.SpreadAngle = Vector2.new(14, 14)
+	emitter.Rotation = NumberRange.new(0, 360)
+	emitter.RotSpeed = NumberRange.new(-40, 40)
+	emitter.Size = NumberSequence.new(0.35, 0.2)
+	emitter.Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 1),
+		NumberSequenceKeypoint.new(0.15, 0.25),
+		NumberSequenceKeypoint.new(0.85, 0.25),
+		NumberSequenceKeypoint.new(1, 1),
+	})
+	emitter.LightInfluence = 0.4
+	emitter.Parent = part
+	part.Parent = workspace
+	snowPart = part
+	snowEmitter = emitter
+end
+
+function Ambience.start()
+	buildSnow()
+	local timer = 0
+	RunService.Heartbeat:Connect(function(dt: number)
+		timer += dt
+		if timer < 0.1 then
+			return
+		end
+		timer = 0
+		local camera = workspace.CurrentCamera
+		local part = snowPart
+		if camera and part then
+			-- Ahead of the camera, so fast flights still fly through the flakes.
+			part.CFrame = CFrame.new(camera.CFrame.Position + camera.CFrame.LookVector * 40 + Vector3.new(0, 45, 0))
+		end
+	end)
+	State.changed:connect(function(data: Types.PublicState)
+		apply(data.course)
+	end)
+	if State.data then
+		apply(State.data.course)
+	end
+end
+
+return Ambience
+]]></string>
+          </Properties>
+        </Item>
+        <Item class="ModuleScript" referent="39">
           <Properties>
             <string name="Name">Api</string>
             <string name="Source"><![CDATA[--!strict
@@ -5671,7 +6907,7 @@ return Api
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="38">
+        <Item class="ModuleScript" referent="40">
           <Properties>
             <string name="Name">ChatTags</string>
             <string name="Source"><![CDATA[--!strict
@@ -5715,7 +6951,7 @@ return ChatTags
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="39">
+        <Item class="ModuleScript" referent="41">
           <Properties>
             <string name="Name">JumpController</string>
             <string name="Source"><![CDATA[--!strict
@@ -5726,8 +6962,14 @@ return ChatTags
 	  it still. We own the sled's physics, so every physics step we point those constraints
 	  along the mathematical ramp path (shared/RampPath) with speed = accel * t. At the lip we
 	  switch them off, apply the launch velocity and tell the server.
-	* Flight: light lean control (thumbstick / WASD / gamepad stick) nudges the ragdoll.
+	* Flight: lean control (thumbstick / WASD / gamepad stick / the on-screen lean buttons)
+	  steers the ragdoll left and right, tucks forward for speed and leans back to brake.
 	  Once unlocked (Config.AirBoost), one mid-air boost per flight: JumpController.useBoost().
+	* Snow drag: body parts touching the snow are slowed (Config.Physics.SnowDrag) so a run
+	  ends on the slope instead of rolling for ever. Ice sheets switch the drag off.
+	* Course gimmicks (shared/Courses): bounce pads, boost rings, wind gates, geysers, cloud
+	  cushions and low gravity are applied here and reported to the server, which checks
+	  them and widens its limits (it never trusts our distance).
 	* Camera: scripted chase camera, FOV grows with speed, FOV kick at launch, screen shake on
 	  hard impacts (respects the settings toggle), speed lines, live distance readout.
 	* Goal flags: local-only flags at the player's best and next goal distance.
@@ -5741,6 +6983,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Courses = require(ReplicatedStorage.Shared.Courses)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local RampPath = require(ReplicatedStorage.Shared.RampPath)
@@ -5779,6 +7022,27 @@ local speedLines: { Frame } = {}
 local speedLineTimer = 0
 local flagFolder: Folder? = nil
 local flagKey = ""
+local usedGimmicks: { [number]: boolean } = {}
+local touchLean = Vector3.zero
+
+-- Fired with the gimmick kind when the local player triggers a course gimmick.
+JumpController.onGimmick = nil :: ((string) -> ())?
+
+-- On-screen lean buttons call this (x: -1 left .. 1 right, z: -1 forward .. 1 back).
+function JumpController.setTouchLean(x: number, z: number)
+	touchLean = Vector3.new(math.clamp(x, -1, 1), 0, math.clamp(z, -1, 1))
+end
+
+-- One part per physics assembly of the character (welded parts share their root's velocity).
+local function assemblies(character: Model): { BasePart }
+	local list = {}
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") and part.AssemblyRootPart == part and not part.Anchored then
+			table.insert(list, part)
+		end
+	end
+	return list
+end
 
 local function getRig(): (Model?, BasePart?, BasePart?)
 	local character = player.Character
@@ -5902,11 +7166,8 @@ function JumpController.useBoost()
 	Api.fire("UseAirBoost")
 	local angle = math.rad(Config.AirBoost.AngleDeg)
 	local push = Vector3.new(0, math.sin(angle), math.cos(angle)) * Formulas.airBoostSpeed(p.launchSpeed)
-	for _, part in character:GetDescendants() do
-		-- Once per assembly: welded parts share their root's velocity.
-		if part:IsA("BasePart") and part.AssemblyRootPart == part then
-			part.AssemblyLinearVelocity += push
-		end
+	for _, part in assemblies(character) do
+		part.AssemblyLinearVelocity += push
 	end
 	fovKick = math.max(fovKick, 14)
 	if State.setting("shake") then
@@ -5915,26 +7176,100 @@ function JumpController.useBoost()
 	SoundController.play("Sfx_Launch", 0.8, 1.25)
 end
 
+-- Snow drag, low gravity and ice. Runs while ragdolled, in Flight and in Results, so the
+-- body also settles after the run has been measured.
+local function environmentStep(character: Model, course: number, dt: number)
+	local mountain = RampPath.mountain(course)
+	local length = mountain.slopeLength
+	local drag = P.SnowDrag * dt
+	local lift = if mountain.gimmick == "lowgrav" then P.Gravity * Config.Gimmicks.LowGravity * dt else 0
+	local iceSheets = if mountain.gimmick == "ice" then Courses.gimmicks(course) else nil
+	for _, part in assemblies(character) do
+		local position = part.Position
+		local velocity = part.AssemblyLinearVelocity
+		if lift > 0 then
+			velocity += Vector3.new(0, lift, 0)
+		end
+		if drag > 0 and position.Z > -W.SlopeBack then
+			local ground = if position.Z >= length then W.BaseY else RampPath.slopeY(course, position.Z)
+			if position.Y - ground < P.SnowDragHeight then
+				local onIce = false
+				if iceSheets then
+					for _, sheet in iceSheets do
+						if Courses.inside(course, sheet, position) then
+							onIce = true
+							break
+						end
+					end
+				end
+				local speed = velocity.Magnitude
+				if not onIce and speed > 0.5 then
+					velocity *= math.max(0, 1 - drag / speed)
+				end
+			end
+		end
+		part.AssemblyLinearVelocity = velocity
+	end
+end
+
+-- Course gimmicks: each one triggers once per run when the torso enters its volume.
+local function gimmickStep(character: Model, torso: BasePart, course: number)
+	local position = torso.Position
+	for _, gimmick in Courses.gimmicks(course) do
+		if not usedGimmicks[gimmick.index] and math.abs(position.Z - gimmick.z) < 200 then
+			if Courses.inside(course, gimmick, position) then
+				usedGimmicks[gimmick.index] = true
+				Api.fire("UseGimmick", gimmick.index)
+				if gimmick.kind ~= "ice" then
+					for _, part in assemblies(character) do
+						part.AssemblyLinearVelocity += gimmick.impulse
+					end
+					fovKick = math.max(fovKick, 12)
+					if State.setting("shake") then
+						shake = math.max(shake, 0.35)
+					end
+					SoundController.play("Sfx_Launch", 0.6, 1.4)
+				end
+				local callback = JumpController.onGimmick
+				if callback then
+					callback(gimmick.kind)
+				end
+			end
+		end
+	end
+end
+
 local function flightStep(dt: number)
 	local character, _, torso = getRig()
-	if not character or not torso or character:GetAttribute("Ragdolled") ~= true then
+	local p = payload
+	if not character or not torso or not p or character:GetAttribute("Ragdolled") ~= true then
 		lastVelocity = nil
 		return
 	end
+	environmentStep(character, p.tier, dt)
+	if State.phase ~= "Flight" then
+		return
+	end
+	gimmickStep(character, torso, p.tier)
 	local velocity = torso.AssemblyLinearVelocity
 
-	-- Lean: sideways steer and a small forward tuck. Camera looks down +Z, so screen-right
-	-- is world -X.
-	if controls and velocity.Magnitude > P.LeanMinSpeed then
-		local ok, move = pcall(function()
-			return controls:GetMoveVector()
-		end)
-		if ok and typeof(move) == "Vector3" and move.Magnitude > 0.1 then
-			local push = Vector3.new(-move.X * P.LeanSteerAccel, 0, math.max(-move.Z, 0) * P.LeanForwardAccel) * dt
-			for _, child in character:GetChildren() do
-				if child:IsA("BasePart") and child.Name ~= "HumanoidRootPart" then
-					child.AssemblyLinearVelocity += push
-				end
+	-- Lean: steer left / right, tuck forward for speed, lean back to brake. The camera looks
+	-- down +Z, so screen-right is world -X.
+	if velocity.Magnitude > P.LeanMinSpeed then
+		local move = touchLean
+		if move.Magnitude < 0.1 and controls then
+			local ok, result = pcall(function()
+				return controls:GetMoveVector()
+			end)
+			if ok and typeof(result) == "Vector3" then
+				move = result
+			end
+		end
+		if move.Magnitude > 0.1 then
+			local along = if move.Z < 0 then -move.Z * P.LeanForwardAccel else -move.Z * P.LeanBrakeAccel
+			local push = Vector3.new(-move.X * P.LeanSteerAccel, 0, along) * dt
+			for _, part in assemblies(character) do
+				part.AssemblyLinearVelocity += push
 			end
 		end
 	end
@@ -6101,7 +7436,8 @@ local function makeFlag(parent: Instance, tier: number, distance: number, text: 
 end
 
 local function refreshFlags(data: Types.PublicState)
-	local key = string.format("%d:%.1f", data.tier, data.best)
+	local course = data.course
+	local key = string.format("%d:%.1f", course, data.best)
 	if key == flagKey then
 		return
 	end
@@ -6119,13 +7455,13 @@ local function refreshFlags(data: Types.PublicState)
 	if data.jumps < 1 or data.best <= 0 then
 		return
 	end
-	local length = RampPath.slopeLength(data.tier)
+	local length = RampPath.slopeLength(course)
 	if data.best < length then
-		makeFlag(folder, data.tier, data.best, "BEST", Color3.fromRGB(70, 150, 255), -1)
+		makeFlag(folder, course, data.best, "BEST", Color3.fromRGB(70, 150, 255), -1)
 	end
 	local goal = Formulas.nextGoal(data.best, length)
-	if goal > data.best then
-		makeFlag(folder, data.tier, goal, "GOAL", Color3.fromRGB(60, 210, 120), 1)
+	if goal > data.best and goal <= length then
+		makeFlag(folder, course, goal, "GOAL", Color3.fromRGB(60, 210, 120), 1)
 	end
 end
 
@@ -6205,6 +7541,8 @@ function JumpController.start(overlay: ScreenGui)
 			return
 		end
 		payload = p
+		usedGimmicks = {}
+		touchLean = Vector3.zero
 		State.setBoost(p.airBoost == true)
 		orbit = 0
 		cameraPosition = nil
@@ -6241,18 +7579,21 @@ function JumpController.start(overlay: ScreenGui)
 		end
 	end)
 
-	-- Respawn / reset / death: always fall back to the lobby with controls visible.
+	-- Respawn / reset / death: fall back to the lobby with controls visible. A results screen
+	-- that is already showing stays up (the server keeps the finished run through a respawn).
 	player.CharacterAdded:Connect(function()
 		stopRail()
 		payload = nil
 		State.setBoost(false)
-		State.setPhase("Lobby")
 		restoreCamera()
+		if State.phase ~= "Results" then
+			State.setPhase("Lobby")
+		end
 	end)
 
 	State.changed:connect(refreshFlags)
 	RunService.PreSimulation:Connect(function(dt: number)
-		if State.phase == "Flight" then
+		if State.phase == "Flight" or State.phase == "Results" then
 			flightStep(dt)
 		end
 	end)
@@ -6264,7 +7605,7 @@ return JumpController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="LocalScript" referent="40">
+        <Item class="LocalScript" referent="42">
           <Properties>
             <string name="Name">Main</string>
             <string name="Source"><![CDATA[--!strict
@@ -6305,13 +7646,16 @@ local function showFallback(message: string)
 end
 
 local function init()
+	local Ambience = require(script.Parent.Ambience)
 	local Api = require(script.Parent.Api)
 	local ChatTags = require(script.Parent.ChatTags)
 	local JumpController = require(script.Parent.JumpController)
 	local SoundController = require(script.Parent.SoundController)
 	local State = require(script.Parent.State)
 	local AdminPanel = require(script.Parent.UI.AdminPanel)
+	local CoursesPanel = require(script.Parent.UI.CoursesPanel)
 	local GoalsPanel = require(script.Parent.UI.GoalsPanel)
+	local Hints = require(script.Parent.UI.Hints)
 	local IndexPanel = require(script.Parent.UI.IndexPanel)
 	local Hud = require(script.Parent.UI.Hud)
 	local MiscPanels = require(script.Parent.UI.MiscPanels)
@@ -6391,6 +7735,9 @@ local function init()
 	RewardsPanel.build()
 	GoalsPanel.build()
 	IndexPanel.build()
+	CoursesPanel.build()
+	Hints.build(screen, JumpController.setTouchLean)
+	Ambience.start()
 	MiscPanels.build({ onInvite = invite, onOpen = openPanel })
 	AdminPanel.build()
 	ResultsPopup.build(screen, {
@@ -6483,7 +7830,7 @@ end
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="41">
+        <Item class="ModuleScript" referent="43">
           <Properties>
             <string name="Name">Prices</string>
             <string name="Source"><![CDATA[--!strict
@@ -6539,7 +7886,7 @@ return Prices
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="42">
+        <Item class="ModuleScript" referent="44">
           <Properties>
             <string name="Name">Signal</string>
             <string name="Source"><![CDATA[--!strict
@@ -6573,7 +7920,7 @@ return Signal
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="43">
+        <Item class="ModuleScript" referent="45">
           <Properties>
             <string name="Name">SoundController</string>
             <string name="Source"><![CDATA[--!strict
@@ -6649,7 +7996,7 @@ return SoundController
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="44">
+        <Item class="ModuleScript" referent="46">
           <Properties>
             <string name="Name">State</string>
             <string name="Source"><![CDATA[--!strict
@@ -6731,7 +8078,7 @@ return State
 ]]></string>
           </Properties>
         </Item>
-        <Item class="ModuleScript" referent="45">
+        <Item class="ModuleScript" referent="47">
           <Properties>
             <string name="Name">Store</string>
             <string name="Source"><![CDATA[--!strict
@@ -6786,11 +8133,11 @@ return Store
 ]]></string>
           </Properties>
         </Item>
-        <Item class="Folder" referent="46">
+        <Item class="Folder" referent="48">
           <Properties>
             <string name="Name">UI</string>
           </Properties>
-          <Item class="ModuleScript" referent="47">
+          <Item class="ModuleScript" referent="49">
             <Properties>
               <string name="Name">AdminPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -6952,7 +8299,188 @@ return AdminPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="48">
+          <Item class="ModuleScript" referent="50">
+            <Properties>
+              <string name="Name">CoursesPanel</string>
+              <string name="Source"><![CDATA[--!strict
+--[[
+	CoursesPanel: the course selector. Every course is a tile; unlocked ones can be picked
+	and replayed at any time between jumps, locked ones are teasers that show the theme, the
+	course trick and exactly what unlocks them. The server validates every selection.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+local Format = require(ReplicatedStorage.Shared.Format)
+local Formulas = require(ReplicatedStorage.Shared.Formulas)
+local Types = require(ReplicatedStorage.Shared.Types)
+
+local Api = require(script.Parent.Parent.Api)
+local State = require(script.Parent.Parent.State)
+local Hud = require(script.Parent.Hud)
+local Kit = require(script.Parent.Kit)
+local Panels = require(script.Parent.Panels)
+local Theme = require(script.Parent.Theme)
+
+local C = Theme.Colors
+
+local CoursesPanel = {}
+
+type Tile = { index: number, button: TextButton, status: TextLabel, stroke: UIStroke? }
+
+local tiles: { Tile } = {}
+local busy = false
+
+-- Display order: by how early a course unlocks (the distance-unlocked bonus course second).
+local function order(): { number }
+	local list = {}
+	for index in Config.Mountains do
+		table.insert(list, index)
+	end
+	local function rank(index: number): number
+		local unlock = Config.Mountains[index].unlock
+		return if unlock.rebirths then unlock.rebirths * 10 elseif unlock.best then 1 else 0
+	end
+	table.sort(list, function(a, b)
+		return rank(a) < rank(b)
+	end)
+	return list
+end
+
+local function requirement(mountain: Config.Mountain): string
+	local unlock = mountain.unlock
+	if unlock.rebirths then
+		return "Rebirth " .. tostring(unlock.rebirths)
+	elseif unlock.best then
+		return "Reach " .. Format.distance(unlock.best)
+	end
+	return ""
+end
+
+local function refresh()
+	local data = State.data
+	if not data then
+		return
+	end
+	for _, tile in tiles do
+		local mountain = Config.Mountains[tile.index]
+		local unlocked = Formulas.courseUnlocked(tile.index, data.best, data.rebirths)
+		local selected = data.course == tile.index
+		tile.button.BackgroundColor3 = if unlocked then mountain.accent else C.Disabled
+		tile.button.Active = unlocked and not selected
+		tile.status.Text = if selected
+			then "SELECTED"
+			elseif unlocked then "PLAY"
+			else "LOCKED - " .. requirement(mountain)
+		tile.status.TextColor3 = if selected then C.Accent else C.Text
+		local stroke = tile.stroke
+		if stroke then
+			stroke.Color = if selected then C.Accent else Color3.new(0, 0, 0)
+			stroke.Transparency = if selected then 0 else 0.65
+			stroke.Thickness = if selected then 4 else 2
+		end
+	end
+end
+
+local function selectCourse(index: number)
+	if busy then
+		return
+	end
+	busy = true
+	task.spawn(function()
+		local ok, message = Api.request("SelectCourse", index)
+		busy = false
+		if ok then
+			Hud.toast(Config.Mountains[index].name .. " selected. Tap JUMP!", "good")
+			Panels.close()
+		else
+			Hud.toast(message or "Not unlocked yet", "bad")
+		end
+	end)
+end
+
+function CoursesPanel.build()
+	local body = Panels.create("Courses", "COURSES", UDim2.fromScale(0.78, 0.84), Vector2.new(780, 540))
+	local list = Kit.scroll({ Size = UDim2.fromScale(1, 1) }, body)
+	Kit.new("UIGridLayout", {
+		CellSize = UDim2.fromScale(0.48, 0.3),
+		CellPadding = UDim2.fromScale(0.025, 0.03),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
+	}, nil, list)
+
+	for position, index in order() do
+		local mountain = Config.Mountains[index]
+		local button = Kit.button({
+			Name = "Course" .. tostring(index),
+			LayoutOrder = position,
+			BackgroundColor3 = mountain.accent,
+			_corner = 0.14,
+			_onClick = function()
+				selectCourse(index)
+			end,
+		}, list)
+		Kit.label({
+			Position = UDim2.fromScale(0.05, 0.06),
+			Size = UDim2.fromScale(0.9, 0.3),
+			Font = Theme.Fonts.Title,
+			Text = mountain.name,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			_maxText = 26,
+		}, button)
+		local bonus = if mountain.coinBonus > 0 then string.format("   +%d%% coins", mountain.coinBonus * 100) else ""
+		Kit.label({
+			Position = UDim2.fromScale(0.05, 0.36),
+			Size = UDim2.fromScale(0.9, 0.2),
+			Font = Theme.Fonts.Light,
+			Text = string.format("%s   %s%s", mountain.theme.label, Format.distance(mountain.slopeLength), bonus),
+			TextXAlignment = Enum.TextXAlignment.Left,
+			_maxText = 17,
+		}, button)
+		Kit.label({
+			Position = UDim2.fromScale(0.05, 0.55),
+			Size = UDim2.fromScale(0.9, 0.2),
+			Text = "Trick: " .. mountain.gimmickHint,
+			TextXAlignment = Enum.TextXAlignment.Left,
+			_maxText = 17,
+		}, button)
+		local strip = Kit.frame({
+			AnchorPoint = Vector2.new(0.5, 1),
+			Position = UDim2.fromScale(0.5, 0.96),
+			Size = UDim2.fromScale(0.92, 0.2),
+			BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundTransparency = 0.6,
+			_corner = Theme.Radius.Pill,
+		}, button)
+		local status = Kit.label({
+			Position = UDim2.fromScale(0.04, 0.1),
+			Size = UDim2.fromScale(0.92, 0.8),
+			Font = Theme.Fonts.Title,
+			_maxText = 18,
+		}, strip)
+		table.insert(tiles, {
+			index = index,
+			button = button,
+			status = status,
+			stroke = button:FindFirstChildOfClass("UIStroke"),
+		})
+	end
+
+	Panels.onOpen("Courses", function()
+		Api.fire("UiEvent", "CoursesOpened")
+		refresh()
+	end)
+	State.changed:connect(function(_data: Types.PublicState)
+		refresh()
+	end)
+end
+
+return CoursesPanel
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="51">
             <Properties>
               <string name="Name">GoalsPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -7182,7 +8710,314 @@ return GoalsPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="49">
+          <Item class="ModuleScript" referent="52">
+            <Properties>
+              <string name="Name">Hints</string>
+              <string name="Source"><![CDATA[--!strict
+--[[
+	Hints: short, device-specific control hints shown in context, plus the on-screen lean
+	buttons for touch and the "How to play" page (opened from Settings).
+
+	  ramp     the course's gimmick in one line ("Hit the pink pads") and the lean keys
+	  air      steer / speed / brake with the real keys, stick or on-screen buttons
+	  boost    the Air Boost key while a boost is available
+	  landed   the "jump again" key, printed on the results card's JUMP AGAIN button
+
+	Each hint is a chip: a key cap (or glyph) plus two or three words. Hints are full size
+	for a player's first Config.Hints.FullJumps jumps, small and faded until
+	Config.Hints.ReminderJumps, then hidden (the Settings page keeps the full list).
+	Touch players always get the lean buttons while flying: they are controls, not hints.
+	Nothing sits in the bottom corners, where Roblox keeps the thumbstick and jump button.
+]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+
+local Config = require(ReplicatedStorage.Shared.Config)
+
+local Api = require(script.Parent.Parent.Api)
+local State = require(script.Parent.Parent.State)
+local Kit = require(script.Parent.Kit)
+local Panels = require(script.Parent.Panels)
+local Theme = require(script.Parent.Theme)
+
+local C = Theme.Colors
+
+type Device = "keyboard" | "gamepad" | "touch"
+type Chip = { key: string, text: string }
+
+local LEFT = utf8.char(0x25C0)
+local RIGHT = utf8.char(0x25B6)
+local UP = utf8.char(0x25B2)
+
+local Hints = {}
+
+local row: Frame
+local scale: UIScale
+local leanButtons: { TextButton } = {}
+local held: { [string]: boolean } = {}
+local setLean: (x: number, z: number) -> () = function(_x: number, _z: number) end
+local lastKey = ""
+
+local function device(): Device
+	local last = UserInputService:GetLastInputType()
+	if last.Name:find("Gamepad") then
+		return "gamepad"
+	elseif last == Enum.UserInputType.Touch then
+		return "touch"
+	elseif last == Enum.UserInputType.Keyboard or last.Name:find("Mouse") then
+		return "keyboard"
+	end
+	return if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then "touch" else "keyboard"
+end
+
+local function flightChips(kind: Device, boost: boolean): { Chip }
+	local chips: { Chip }
+	if kind == "gamepad" then
+		chips = { { key = "L", text = "Lean to steer" }, { key = "L" .. UP, text = "Tuck = speed" } }
+	elseif kind == "touch" then
+		chips = { { key = LEFT .. " " .. RIGHT, text = "Hold to steer" }, { key = UP, text = "Hold = speed" } }
+	else
+		chips = {
+			{ key = "A  D", text = "Steer" },
+			{ key = "W", text = "Tuck = speed" },
+			{ key = "S", text = "Brake" },
+		}
+	end
+	if boost then
+		local key = if kind == "gamepad" then "X" elseif kind == "touch" then "BOOST" else "E"
+		table.insert(chips, { key = key, text = "Air Boost!" })
+	end
+	return chips
+end
+
+local function chipsFor(kind: Device): { Chip }
+	local data = State.data
+	local phase = State.phase
+	if not data or phase == "Lobby" then
+		return {}
+	end
+	if phase == "InRun" then
+		local chips = flightChips(kind, false)
+		local mountain = Config.Mountains[data.course]
+		if mountain then
+			table.insert(chips, 1, { key = "!", text = mountain.gimmickHint })
+		end
+		return chips
+	elseif phase == "Flight" then
+		return flightChips(kind, State.boostReady)
+	end
+	return {} -- landed: the results card's own JUMP AGAIN button carries the key hint
+end
+
+local function addChip(parent: Instance, order: number, chip: Chip)
+	local frame = Kit.frame({
+		LayoutOrder = order,
+		Size = UDim2.fromScale(0, 1),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = C.Panel,
+		BackgroundTransparency = 0.2,
+		_corner = Theme.Radius.Pill,
+		_stroke = C.PanelStroke,
+		_strokeWidth = 1.5,
+	}, parent)
+	Kit.list(frame, Enum.FillDirection.Horizontal, UDim.new(0, 8))
+	Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 14) }, nil, frame)
+	local cap = Kit.label({
+		LayoutOrder = 1,
+		Size = UDim2.fromScale(0, 0.74),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundTransparency = 0,
+		BackgroundColor3 = Color3.fromRGB(245, 247, 252),
+		TextColor3 = Color3.fromRGB(24, 36, 68),
+		Font = Theme.Fonts.Title,
+		Text = chip.key,
+		TextScaled = false,
+		TextSize = 20,
+		_corner = 0.3,
+	}, frame)
+	Kit.new("UIPadding", { PaddingLeft = UDim.new(0, 9), PaddingRight = UDim.new(0, 9) }, nil, cap)
+	Kit.label({
+		LayoutOrder = 2,
+		Size = UDim2.fromScale(0, 1),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = chip.text,
+		TextScaled = false,
+		TextSize = 18,
+	}, frame)
+end
+
+local function refresh()
+	local data = State.data
+	if not data then
+		return
+	end
+	local kind = device()
+	local phase = State.phase
+	local flying = phase == "Flight"
+
+	for _, button in leanButtons do
+		button.Visible = flying and kind == "touch"
+	end
+	if not flying and next(held) ~= nil then
+		held = {}
+		setLean(0, 0)
+	end
+
+	local jumps = data.jumps
+	local full = jumps < Config.Hints.FullJumps
+	local show = jumps < Config.Hints.ReminderJumps or (flying and State.boostReady and jumps < 200)
+	local chips = if show then chipsFor(kind) else {}
+	if not full and phase == "InRun" then
+		chips = {} -- after the first jumps the ramp stays clean
+	end
+
+	local parts = { kind, phase, tostring(full), tostring(State.boostReady), tostring(data.course), tostring(#chips) }
+	local key = table.concat(parts, "|")
+	if key == lastKey then
+		return
+	end
+	lastKey = key
+	for _, child in row:GetChildren() do
+		if child:IsA("Frame") then
+			child:Destroy()
+		end
+	end
+	row.Visible = #chips > 0
+	scale.Scale = if full then 1 else 0.72
+	for index, chip in chips do
+		addChip(row, index, chip)
+	end
+	if #chips > 0 and full then
+		Theme.bump(row)
+	end
+end
+
+local function leanButton(screen: ScreenGui, name: string, glyph: string, anchorX: number, y: number): TextButton
+	local button = Kit.button({
+		Name = "Lean" .. name,
+		AnchorPoint = Vector2.new(anchorX, 0.5),
+		Position = UDim2.fromScale(if anchorX == 0 then 0.02 else 0.98, y),
+		Size = UDim2.fromScale(0.11, 0.2),
+		BackgroundColor3 = C.Blue,
+		BackgroundTransparency = 0.25,
+		Text = glyph,
+		Visible = false,
+		_aspect = 1,
+		_corner = Theme.Radius.Pill,
+		_stroke = Color3.new(1, 1, 1),
+		_strokeWidth = 2,
+		_max = Vector2.new(96, 96),
+		_min = Vector2.new(56, 56),
+		_maxText = 44,
+	}, screen)
+	local function update()
+		local x = (if held.Right then 1 else 0) - (if held.Left then 1 else 0)
+		setLean(x, if held.Tuck then -1 else 0)
+	end
+	button.InputBegan:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			held[name] = true
+			update()
+		end
+	end)
+	button.InputEnded:Connect(function(input: InputObject)
+		if
+			input.UserInputType == Enum.UserInputType.Touch
+			or input.UserInputType == Enum.UserInputType.MouseButton1
+		then
+			held[name] = nil
+			update()
+		end
+	end)
+	table.insert(leanButtons, button)
+	return button
+end
+
+local function buildHowToPlay()
+	local body = Panels.create("HowToPlay", "HOW TO PLAY", UDim2.fromScale(0.66, 0.8), Vector2.new(640, 470))
+	local rows = {
+		{ "", "KEYBOARD", "GAMEPAD", "TOUCH" },
+		{ "Jump / again", "E", "X", "JUMP" },
+		{ "Steer", "A  D", "Left stick", LEFT .. "  " .. RIGHT },
+		{ "Tuck = speed", "W", "Stick up", UP },
+		{ "Brake", "S", "Stick down", "Stick down" },
+		{ "Air Boost", "E", "X", "BOOST" },
+	}
+	for index, cells in rows do
+		local header = index == 1
+		local line = Kit.frame({
+			Position = UDim2.fromScale(0.02, (index - 1) * 0.125),
+			Size = UDim2.fromScale(0.96, 0.112),
+			BackgroundColor3 = C.Card,
+			BackgroundTransparency = if header then 1 else 0,
+			_corner = 0.3,
+		}, body)
+		for column, text in cells do
+			Kit.label({
+				Position = UDim2.fromScale(if column == 1 then 0.03 else 0.31 + (column - 2) * 0.23, 0.14),
+				Size = UDim2.fromScale(if column == 1 then 0.27 else 0.21, 0.72),
+				Font = if column == 1 or header then Theme.Fonts.Body else Theme.Fonts.Title,
+				TextColor3 = if header then C.TextDim elseif column == 1 then C.Text else C.Accent,
+				TextXAlignment = if column == 1 then Enum.TextXAlignment.Left else Enum.TextXAlignment.Center,
+				Text = text,
+				_maxText = if header then 16 else 22,
+			}, line)
+		end
+	end
+	Kit.label({
+		Position = UDim2.fromScale(0.03, 0.77),
+		Size = UDim2.fromScale(0.94, 0.22),
+		Font = Theme.Fonts.Light,
+		TextColor3 = C.TextDim,
+		TextWrapped = true,
+		Text = string.format(
+			"Fly far, earn coins, buy upgrades in the SHOP. Air Boost unlocks after %d jumps. "
+				.. "Reach the end of the mountain for a summit bonus, then REBIRTH for a longer one. "
+				.. "Each course has its own trick: pads, rings, ice, wind, geysers, clouds, low gravity.",
+			Config.AirBoost.UnlockJumps
+		),
+		_maxText = 18,
+	}, body)
+	Panels.onOpen("HowToPlay", function()
+		Api.fire("UiEvent", "HowToPlayOpened")
+	end)
+end
+
+function Hints.build(screen: ScreenGui, onLean: (x: number, z: number) -> ())
+	setLean = onLean
+	row = Kit.box({
+		Name = "Hints",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.775), -- just above the BOOST button
+		Size = UDim2.new(0.9, 0, 0, 40),
+		Visible = false,
+	}, screen)
+	Kit.list(row, Enum.FillDirection.Horizontal, UDim.new(0, 8))
+	scale = Theme.scaleOf(row)
+
+	-- Mid-height at the screen edges: clear of the thumbstick (bottom left) and the Roblox
+	-- jump button (bottom right). The side menus are hidden while flying.
+	leanButton(screen, "Left", LEFT, 0, 0.5)
+	leanButton(screen, "Right", RIGHT, 1, 0.5)
+	leanButton(screen, "Tuck", UP, 1, 0.26)
+
+	buildHowToPlay()
+
+	State.changed:connect(refresh)
+	State.phaseChanged:connect(refresh)
+	State.boostChanged:connect(refresh)
+	UserInputService.LastInputTypeChanged:Connect(refresh)
+end
+
+return Hints
+]]></string>
+            </Properties>
+          </Item>
+          <Item class="ModuleScript" referent="53">
             <Properties>
               <string name="Name">Hud</string>
               <string name="Source"><![CDATA[--!strict
@@ -7194,7 +9029,8 @@ return GoalsPanel
 	                 event banner, live distance
 	  left middle    Shop, Rebirth, Rewards, Goals
 	  right middle   Index, Leaders, Settings (also holds Codes and Invite), Admin
-	  bottom centre  the one big JUMP button; mid-air it is replaced by BOOST once unlocked
+	  bottom centre  the one big JUMP button with the course pill above it (opens the course
+	                 selector); mid-air JUMP is replaced by BOOST once unlocked
 
 	Progressive reveal: which of these exist on screen is decided by state.ui, which the
 	server derives from the saved onboarding stage. A brand new player sees ONLY the coin
@@ -7258,6 +9094,7 @@ local progressBar: Frame
 local progressFill: Frame
 local progressLabel: TextLabel
 local boostButton: TextButton
+local courseButton: TextButton
 local objectiveReported = false
 
 local shownCoins = 0
@@ -7285,7 +9122,7 @@ local function pill(order: number, assetName: string, glyph: string, color: Colo
 		Size = UDim2.fromScale(0.66, 0.76),
 		Font = Theme.Fonts.Title,
 		Text = "0",
-		_maxText = 26,
+		_maxText = 30,
 	}, frame)
 	return frame, label
 end
@@ -7415,7 +9252,7 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 		Size = UDim2.fromScale(0.4, 0.11),
 		Font = Theme.Fonts.Title,
 		Visible = false,
-		_maxText = 54,
+		_maxText = 64,
 	}, screen)
 	Kit.new("UIStroke", { Thickness = 3, Color = Color3.fromRGB(20, 40, 90) }, nil, liveLabel)
 
@@ -7489,6 +9326,25 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 		end,
 	}, screen)
 
+	-- Course pill: which course JUMP will use; opens the course selector ----------------------
+	courseButton = Kit.button({
+		Name = "Course",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.75),
+		Size = UDim2.fromScale(0.3, 0.06),
+		BackgroundColor3 = C.Panel,
+		Visible = false,
+		_corner = Theme.Radius.Pill,
+		_stroke = C.PanelStroke,
+		_strokeWidth = 2,
+		_max = Vector2.new(360, 38),
+		_min = Vector2.new(0, 24),
+		_maxText = 20,
+		_onClick = function()
+			handlers.onOpen("Courses")
+		end,
+	}, screen)
+
 	-- JUMP -----------------------------------------------------------------------------------
 	jumpButton = Kit.button({
 		Name = "Jump",
@@ -7534,7 +9390,7 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	-- Bouncing arrow above JUMP for a player's very first jump (no words needed).
 	jumpArrow = Kit.label({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.74),
+		Position = UDim2.fromScale(0.5, 0.66),
 		Size = UDim2.fromScale(0.1, 0.12),
 		Font = Theme.Fonts.Title,
 		TextColor3 = C.Accent,
@@ -7546,7 +9402,7 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	Theme.tween(
 		jumpArrow,
 		TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Position = UDim2.fromScale(0.5, 0.77) }
+		{ Position = UDim2.fromScale(0.5, 0.69) }
 	)
 	-- Arrow pointing at the shop button the first time an upgrade is affordable.
 	shopArrow = Kit.label({
@@ -7709,6 +9565,20 @@ function Hud.refresh()
 	boostButton.Visible = phase == "Flight" and State.boostReady
 
 	jumpButton.Visible = inLobby
+	-- The course pill appears once there is a choice to make (or the full HUD is unlocked).
+	local hasChoice = false
+	for index in Config.Mountains do
+		if index ~= 1 and Formulas.courseUnlocked(index, data.best, data.rebirths) then
+			hasChoice = true
+			break
+		end
+	end
+	local mountain = Config.Mountains[data.course]
+	courseButton.Visible = inLobby and (hasChoice or ui.extras) and mountain ~= nil
+	if mountain then
+		courseButton.Text = mountain.name .. "  -  change course"
+		courseButton.BackgroundColor3 = mountain.accent:Lerp(C.Panel, 0.45)
+	end
 	if inLobby and not jumpWasVisible then
 		Theme.pulse(jumpButton, 0.05) -- a press animation cancels the pulse; restart it
 	end
@@ -7860,7 +9730,7 @@ return Hud
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="50">
+          <Item class="ModuleScript" referent="54">
             <Properties>
               <string name="Name">IndexPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -8017,9 +9887,12 @@ function IndexPanel.build()
 	local mountains = section("MOUNTAINS")
 	for index, mountain in Config.Mountains do
 		addTile(mountains, index, function(data)
-			local unlocked = data.tier >= index
-			local sub = if unlocked then Format.distance(mountain.slopeLength) else "Rebirth " .. tostring(index - 1)
-			return unlocked, mountain.accent, mountain.name, sub, data.tier == index
+			local unlocked = Formulas.courseUnlocked(index, data.best, data.rebirths)
+			local need = if mountain.unlock.rebirths
+				then "Rebirth " .. tostring(mountain.unlock.rebirths)
+				else "Reach " .. Format.distance(mountain.unlock.best or 0)
+			local sub = if unlocked then Format.distance(mountain.slopeLength) else need
+			return unlocked, mountain.accent, mountain.name, sub, data.course == index
 		end, nil)
 	end
 
@@ -8087,7 +9960,7 @@ return IndexPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="51">
+          <Item class="ModuleScript" referent="55">
             <Properties>
               <string name="Name">Kit</string>
               <string name="Source"><![CDATA[--!strict
@@ -8245,7 +10118,20 @@ function Kit.button(props: Props?, parent: Instance?): TextButton
 	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 205, 215))
 	gradient.Parent = button
 
+	-- A soft dark edge under the text keeps labels readable on bright course colours.
+	button.TextStrokeColor3 = Color3.new(0, 0, 0)
+	button.TextStrokeTransparency = 0.75
+
 	local scale = Theme.scaleOf(button)
+	-- Hover lift for mouse players; press squash for everyone.
+	button.MouseEnter:Connect(function()
+		if button.Active then
+			Theme.tween(scale, Theme.Tweens.Fast, { Scale = 1.04 })
+		end
+	end)
+	button.MouseLeave:Connect(function()
+		Theme.tween(scale, Theme.Tweens.Fast, { Scale = 1 })
+	end)
 	button.InputBegan:Connect(function(input: InputObject)
 		if
 			input.UserInputType == Enum.UserInputType.MouseButton1
@@ -8349,6 +10235,15 @@ function Kit.panel(props: Props?, parent: Instance?): GuiObject
 	gradient.Rotation = 90
 	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 185, 225))
 	gradient.Parent = frame
+	-- Glossy border: the stroke fades from bright at the top to deep blue at the bottom,
+	-- which reads as a lit edge with a shadow underneath.
+	local stroke = frame:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		local edge = Instance.new("UIGradient")
+		edge.Rotation = 90
+		edge.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(70, 110, 190))
+		edge.Parent = stroke
+	end
 	return frame
 end
 
@@ -8369,12 +10264,12 @@ return Kit
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="52">
+          <Item class="ModuleScript" referent="56">
             <Properties>
               <string name="Name">MiscPanels</string>
               <string name="Source"><![CDATA[--!strict
--- MiscPanels: the three small panels (Codes, Settings, Leaders). Codes and Invite are
--- reached from the Settings panel so the HUD keeps only four buttons per side.
+-- MiscPanels: the three small panels (Codes, Settings, Leaders). How to play, Codes and
+-- Invite are reached from the Settings panel so the HUD keeps only four buttons per side.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -8494,20 +10389,30 @@ local function buildSettings(handlers: Handlers)
 	end
 	Kit.button({
 		Position = UDim2.fromScale(0.04, 0.75),
-		Size = UDim2.fromScale(0.44, 0.22),
+		Size = UDim2.fromScale(0.29, 0.22),
+		BackgroundColor3 = C.Purple,
+		Text = "HOW TO PLAY",
+		_maxText = 20,
+		_onClick = function()
+			handlers.onOpen("HowToPlay")
+		end,
+	}, body)
+	Kit.button({
+		Position = UDim2.fromScale(0.355, 0.75),
+		Size = UDim2.fromScale(0.29, 0.22),
 		BackgroundColor3 = C.Blue,
 		Text = "ENTER CODE",
-		_maxText = 22,
+		_maxText = 20,
 		_onClick = function()
 			handlers.onOpen("Codes")
 		end,
 	}, body)
 	Kit.button({
-		Position = UDim2.fromScale(0.52, 0.75),
-		Size = UDim2.fromScale(0.44, 0.22),
+		Position = UDim2.fromScale(0.67, 0.75),
+		Size = UDim2.fromScale(0.29, 0.22),
 		BackgroundColor3 = C.Primary,
-		Text = "INVITE FRIENDS",
-		_maxText = 22,
+		Text = "INVITE",
+		_maxText = 20,
 		_onClick = function()
 			Panels.close()
 			handlers.onInvite()
@@ -8597,7 +10502,7 @@ return MiscPanels
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="53">
+          <Item class="ModuleScript" referent="57">
             <Properties>
               <string name="Name">Panels</string>
               <string name="Source"><![CDATA[--!strict
@@ -8749,7 +10654,7 @@ return Panels
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="54">
+          <Item class="ModuleScript" referent="58">
             <Properties>
               <string name="Name">RebirthPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -8901,7 +10806,7 @@ return RebirthPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="55">
+          <Item class="ModuleScript" referent="59">
             <Properties>
               <string name="Name">ResultsPopup</string>
               <string name="Source"><![CDATA[--!strict
@@ -8916,6 +10821,7 @@ return RebirthPanel
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -8943,6 +10849,7 @@ local goalLabel: TextLabel
 local giftRow: Frame
 local giftLabel: TextLabel
 local shopButton: TextButton
+local jumpAgainButton: TextButton
 local lobbyButton: TextButton
 local showToken = 0
 
@@ -9005,7 +10912,7 @@ function ResultsPopup.build(screen: ScreenGui, handlers: Handlers)
 		_maxText = 20,
 	}, giftRow)
 
-	Kit.button({
+	jumpAgainButton = Kit.button({
 		Name = "JumpAgain",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.965),
@@ -9062,22 +10969,31 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 
 	goalRow.Visible = false
 	giftRow.Visible = false
-	if result.rejected then
-		title.Text = "JUMP NOT COUNTED"
-		title.TextColor3 = C.Danger
+	-- Device-specific reminder of the one key that matters here.
+	local input = UserInputService:GetLastInputType()
+	jumpAgainButton.Text = if input.Name:find("Gamepad")
+		then "JUMP AGAIN  (X)"
+		elseif input == Enum.UserInputType.Keyboard or input.Name:find("Mouse") then "JUMP AGAIN  [E]"
+		else "JUMP AGAIN"
+	-- Reaching the end of the slope is the best possible outcome, so it gets the top billing.
+	if result.finished then
+		title.Text = if result.newBest then "MOUNTAIN CLEARED! NEW BEST!" else "MOUNTAIN CLEARED!"
+		title.TextColor3 = C.Primary
 	elseif result.newBest then
 		title.Text = "NEW BEST!"
 		title.TextColor3 = C.Accent
-	elseif result.finished then
-		title.Text = "FINISH LINE!"
-		title.TextColor3 = C.Primary
 	else
 		title.Text = "LANDED!"
 		title.TextColor3 = C.Text
 	end
 	distanceLabel.Text = Format.distance(0)
-	coinsLabel.Text =
-		string.format("+%s coins   (%s)", Format.short(result.coins), Format.multiplier(result.multiplier))
+	coinsLabel.Text = if result.finished and result.finishBonus > 0
+		then string.format(
+			"+%s coins   (summit bonus +%s)",
+			Format.short(result.coins),
+			Format.short(result.finishBonus)
+		)
+		else string.format("+%s coins   (%s)", Format.short(result.coins), Format.multiplier(result.multiplier))
 	if data then
 		shopButton.Visible = data.ui.shop
 		lobbyButton.Visible = data.ui.extras
@@ -9103,7 +11019,7 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 	end)
 
 	Hud.coinBurst(result.coins)
-	if result.newBest then
+	if result.newBest or result.finished then
 		Hud.celebrate()
 		Theme.bump(title)
 	else
@@ -9117,7 +11033,15 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 		end
 		local text = "Next goal: " .. Format.distance(result.nextGoal)
 		local latest = State.data
-		if latest and latest.ui.shop then
+		if result.finished then
+			-- The slope is used up: point at where longer runs happen.
+			local mountain = Config.Mountains[result.tier]
+			local final = mountain ~= nil and mountain.unlock.rebirths == Config.TierCount - 1
+			text = if final
+				then "You cleared the final mountain. Legend!"
+				elseif latest and latest.ui.rebirth then "Longer runs: REBIRTH to the next mountain!"
+				else "End of the mountain! Longer ones unlock with REBIRTH"
+		elseif latest and latest.ui.shop then
 			local id, cost = Formulas.cheapestUpgrade(latest.upgrades, latest.tier)
 			if id and latest.coins >= cost then
 				text ..= "   -   " .. Config.Upgrades[id].name .. " ready!"
@@ -9139,6 +11063,9 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 			),
 			coins = Config.Onboarding.GiftCoins,
 		})
+	end
+	if result.courseUnlocked then
+		table.insert(bonuses, { text = "NEW COURSE: " .. result.courseUnlocked .. "! Pick it above JUMP", coins = 0 })
 	end
 	if result.airBoostUnlocked then
 		table.insert(bonuses, { text = "NEW: AIR BOOST! Tap BOOST while flying", coins = 0 })
@@ -9168,7 +11095,7 @@ return ResultsPopup
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="56">
+          <Item class="ModuleScript" referent="60">
             <Properties>
               <string name="Name">RewardsPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -9371,7 +11298,7 @@ return RewardsPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="57">
+          <Item class="ModuleScript" referent="61">
             <Properties>
               <string name="Name">ShopPanel</string>
               <string name="Source"><![CDATA[--!strict
@@ -9673,7 +11600,7 @@ return ShopPanel
 ]]></string>
             </Properties>
           </Item>
-          <Item class="ModuleScript" referent="58">
+          <Item class="ModuleScript" referent="62">
             <Properties>
               <string name="Name">Theme</string>
               <string name="Source"><![CDATA[--!strict
@@ -9766,13 +11693,13 @@ return Theme
       </Item>
     </Item>
   </Item>
-  <Item class="TextChatService" referent="59">
+  <Item class="TextChatService" referent="63">
     <Properties>
       <string name="Name">TextChatService</string>
       <token name="ChatVersion">1</token>
     </Properties>
   </Item>
-  <Item class="Workspace" referent="60">
+  <Item class="Workspace" referent="64">
     <Properties>
       <string name="Name">Workspace</string>
       <float name="FallenPartsDestroyHeight">-600</float>

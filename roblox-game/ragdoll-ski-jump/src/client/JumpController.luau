@@ -6,8 +6,14 @@
 	  it still. We own the sled's physics, so every physics step we point those constraints
 	  along the mathematical ramp path (shared/RampPath) with speed = accel * t. At the lip we
 	  switch them off, apply the launch velocity and tell the server.
-	* Flight: light lean control (thumbstick / WASD / gamepad stick) nudges the ragdoll.
+	* Flight: lean control (thumbstick / WASD / gamepad stick / the on-screen lean buttons)
+	  steers the ragdoll left and right, tucks forward for speed and leans back to brake.
 	  Once unlocked (Config.AirBoost), one mid-air boost per flight: JumpController.useBoost().
+	* Snow drag: body parts touching the snow are slowed (Config.Physics.SnowDrag) so a run
+	  ends on the slope instead of rolling for ever. Ice sheets switch the drag off.
+	* Course gimmicks (shared/Courses): bounce pads, boost rings, wind gates, geysers, cloud
+	  cushions and low gravity are applied here and reported to the server, which checks
+	  them and widens its limits (it never trusts our distance).
 	* Camera: scripted chase camera, FOV grows with speed, FOV kick at launch, screen shake on
 	  hard impacts (respects the settings toggle), speed lines, live distance readout.
 	* Goal flags: local-only flags at the player's best and next goal distance.
@@ -21,6 +27,7 @@ local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
+local Courses = require(ReplicatedStorage.Shared.Courses)
 local Format = require(ReplicatedStorage.Shared.Format)
 local Formulas = require(ReplicatedStorage.Shared.Formulas)
 local RampPath = require(ReplicatedStorage.Shared.RampPath)
@@ -59,6 +66,27 @@ local speedLines: { Frame } = {}
 local speedLineTimer = 0
 local flagFolder: Folder? = nil
 local flagKey = ""
+local usedGimmicks: { [number]: boolean } = {}
+local touchLean = Vector3.zero
+
+-- Fired with the gimmick kind when the local player triggers a course gimmick.
+JumpController.onGimmick = nil :: ((string) -> ())?
+
+-- On-screen lean buttons call this (x: -1 left .. 1 right, z: -1 forward .. 1 back).
+function JumpController.setTouchLean(x: number, z: number)
+	touchLean = Vector3.new(math.clamp(x, -1, 1), 0, math.clamp(z, -1, 1))
+end
+
+-- One part per physics assembly of the character (welded parts share their root's velocity).
+local function assemblies(character: Model): { BasePart }
+	local list = {}
+	for _, part in character:GetDescendants() do
+		if part:IsA("BasePart") and part.AssemblyRootPart == part and not part.Anchored then
+			table.insert(list, part)
+		end
+	end
+	return list
+end
 
 local function getRig(): (Model?, BasePart?, BasePart?)
 	local character = player.Character
@@ -182,11 +210,8 @@ function JumpController.useBoost()
 	Api.fire("UseAirBoost")
 	local angle = math.rad(Config.AirBoost.AngleDeg)
 	local push = Vector3.new(0, math.sin(angle), math.cos(angle)) * Formulas.airBoostSpeed(p.launchSpeed)
-	for _, part in character:GetDescendants() do
-		-- Once per assembly: welded parts share their root's velocity.
-		if part:IsA("BasePart") and part.AssemblyRootPart == part then
-			part.AssemblyLinearVelocity += push
-		end
+	for _, part in assemblies(character) do
+		part.AssemblyLinearVelocity += push
 	end
 	fovKick = math.max(fovKick, 14)
 	if State.setting("shake") then
@@ -195,26 +220,100 @@ function JumpController.useBoost()
 	SoundController.play("Sfx_Launch", 0.8, 1.25)
 end
 
+-- Snow drag, low gravity and ice. Runs while ragdolled, in Flight and in Results, so the
+-- body also settles after the run has been measured.
+local function environmentStep(character: Model, course: number, dt: number)
+	local mountain = RampPath.mountain(course)
+	local length = mountain.slopeLength
+	local drag = P.SnowDrag * dt
+	local lift = if mountain.gimmick == "lowgrav" then P.Gravity * Config.Gimmicks.LowGravity * dt else 0
+	local iceSheets = if mountain.gimmick == "ice" then Courses.gimmicks(course) else nil
+	for _, part in assemblies(character) do
+		local position = part.Position
+		local velocity = part.AssemblyLinearVelocity
+		if lift > 0 then
+			velocity += Vector3.new(0, lift, 0)
+		end
+		if drag > 0 and position.Z > -W.SlopeBack then
+			local ground = if position.Z >= length then W.BaseY else RampPath.slopeY(course, position.Z)
+			if position.Y - ground < P.SnowDragHeight then
+				local onIce = false
+				if iceSheets then
+					for _, sheet in iceSheets do
+						if Courses.inside(course, sheet, position) then
+							onIce = true
+							break
+						end
+					end
+				end
+				local speed = velocity.Magnitude
+				if not onIce and speed > 0.5 then
+					velocity *= math.max(0, 1 - drag / speed)
+				end
+			end
+		end
+		part.AssemblyLinearVelocity = velocity
+	end
+end
+
+-- Course gimmicks: each one triggers once per run when the torso enters its volume.
+local function gimmickStep(character: Model, torso: BasePart, course: number)
+	local position = torso.Position
+	for _, gimmick in Courses.gimmicks(course) do
+		if not usedGimmicks[gimmick.index] and math.abs(position.Z - gimmick.z) < 200 then
+			if Courses.inside(course, gimmick, position) then
+				usedGimmicks[gimmick.index] = true
+				Api.fire("UseGimmick", gimmick.index)
+				if gimmick.kind ~= "ice" then
+					for _, part in assemblies(character) do
+						part.AssemblyLinearVelocity += gimmick.impulse
+					end
+					fovKick = math.max(fovKick, 12)
+					if State.setting("shake") then
+						shake = math.max(shake, 0.35)
+					end
+					SoundController.play("Sfx_Launch", 0.6, 1.4)
+				end
+				local callback = JumpController.onGimmick
+				if callback then
+					callback(gimmick.kind)
+				end
+			end
+		end
+	end
+end
+
 local function flightStep(dt: number)
 	local character, _, torso = getRig()
-	if not character or not torso or character:GetAttribute("Ragdolled") ~= true then
+	local p = payload
+	if not character or not torso or not p or character:GetAttribute("Ragdolled") ~= true then
 		lastVelocity = nil
 		return
 	end
+	environmentStep(character, p.tier, dt)
+	if State.phase ~= "Flight" then
+		return
+	end
+	gimmickStep(character, torso, p.tier)
 	local velocity = torso.AssemblyLinearVelocity
 
-	-- Lean: sideways steer and a small forward tuck. Camera looks down +Z, so screen-right
-	-- is world -X.
-	if controls and velocity.Magnitude > P.LeanMinSpeed then
-		local ok, move = pcall(function()
-			return controls:GetMoveVector()
-		end)
-		if ok and typeof(move) == "Vector3" and move.Magnitude > 0.1 then
-			local push = Vector3.new(-move.X * P.LeanSteerAccel, 0, math.max(-move.Z, 0) * P.LeanForwardAccel) * dt
-			for _, child in character:GetChildren() do
-				if child:IsA("BasePart") and child.Name ~= "HumanoidRootPart" then
-					child.AssemblyLinearVelocity += push
-				end
+	-- Lean: steer left / right, tuck forward for speed, lean back to brake. The camera looks
+	-- down +Z, so screen-right is world -X.
+	if velocity.Magnitude > P.LeanMinSpeed then
+		local move = touchLean
+		if move.Magnitude < 0.1 and controls then
+			local ok, result = pcall(function()
+				return controls:GetMoveVector()
+			end)
+			if ok and typeof(result) == "Vector3" then
+				move = result
+			end
+		end
+		if move.Magnitude > 0.1 then
+			local along = if move.Z < 0 then -move.Z * P.LeanForwardAccel else -move.Z * P.LeanBrakeAccel
+			local push = Vector3.new(-move.X * P.LeanSteerAccel, 0, along) * dt
+			for _, part in assemblies(character) do
+				part.AssemblyLinearVelocity += push
 			end
 		end
 	end
@@ -381,7 +480,8 @@ local function makeFlag(parent: Instance, tier: number, distance: number, text: 
 end
 
 local function refreshFlags(data: Types.PublicState)
-	local key = string.format("%d:%.1f", data.tier, data.best)
+	local course = data.course
+	local key = string.format("%d:%.1f", course, data.best)
 	if key == flagKey then
 		return
 	end
@@ -399,13 +499,13 @@ local function refreshFlags(data: Types.PublicState)
 	if data.jumps < 1 or data.best <= 0 then
 		return
 	end
-	local length = RampPath.slopeLength(data.tier)
+	local length = RampPath.slopeLength(course)
 	if data.best < length then
-		makeFlag(folder, data.tier, data.best, "BEST", Color3.fromRGB(70, 150, 255), -1)
+		makeFlag(folder, course, data.best, "BEST", Color3.fromRGB(70, 150, 255), -1)
 	end
 	local goal = Formulas.nextGoal(data.best, length)
-	if goal > data.best then
-		makeFlag(folder, data.tier, goal, "GOAL", Color3.fromRGB(60, 210, 120), 1)
+	if goal > data.best and goal <= length then
+		makeFlag(folder, course, goal, "GOAL", Color3.fromRGB(60, 210, 120), 1)
 	end
 end
 
@@ -485,6 +585,8 @@ function JumpController.start(overlay: ScreenGui)
 			return
 		end
 		payload = p
+		usedGimmicks = {}
+		touchLean = Vector3.zero
 		State.setBoost(p.airBoost == true)
 		orbit = 0
 		cameraPosition = nil
@@ -521,18 +623,21 @@ function JumpController.start(overlay: ScreenGui)
 		end
 	end)
 
-	-- Respawn / reset / death: always fall back to the lobby with controls visible.
+	-- Respawn / reset / death: fall back to the lobby with controls visible. A results screen
+	-- that is already showing stays up (the server keeps the finished run through a respawn).
 	player.CharacterAdded:Connect(function()
 		stopRail()
 		payload = nil
 		State.setBoost(false)
-		State.setPhase("Lobby")
 		restoreCamera()
+		if State.phase ~= "Results" then
+			State.setPhase("Lobby")
+		end
 	end)
 
 	State.changed:connect(refreshFlags)
 	RunService.PreSimulation:Connect(function(dt: number)
-		if State.phase == "Flight" then
+		if State.phase == "Flight" or State.phase == "Results" then
 			flightStep(dt)
 		end
 	end)

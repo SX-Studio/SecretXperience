@@ -153,7 +153,20 @@ function Kit.button(props: Props?, parent: Instance?): TextButton
 	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(205, 205, 215))
 	gradient.Parent = button
 
+	-- A soft dark edge under the text keeps labels readable on bright course colours.
+	button.TextStrokeColor3 = Color3.new(0, 0, 0)
+	button.TextStrokeTransparency = 0.75
+
 	local scale = Theme.scaleOf(button)
+	-- Hover lift for mouse players; press squash for everyone.
+	button.MouseEnter:Connect(function()
+		if button.Active then
+			Theme.tween(scale, Theme.Tweens.Fast, { Scale = 1.04 })
+		end
+	end)
+	button.MouseLeave:Connect(function()
+		Theme.tween(scale, Theme.Tweens.Fast, { Scale = 1 })
+	end)
 	button.InputBegan:Connect(function(input: InputObject)
 		if
 			input.UserInputType == Enum.UserInputType.MouseButton1
@@ -257,6 +270,15 @@ function Kit.panel(props: Props?, parent: Instance?): GuiObject
 	gradient.Rotation = 90
 	gradient.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(170, 185, 225))
 	gradient.Parent = frame
+	-- Glossy border: the stroke fades from bright at the top to deep blue at the bottom,
+	-- which reads as a lit edge with a shadow underneath.
+	local stroke = frame:FindFirstChildOfClass("UIStroke")
+	if stroke then
+		local edge = Instance.new("UIGradient")
+		edge.Rotation = 90
+		edge.Color = ColorSequence.new(Color3.new(1, 1, 1), Color3.fromRGB(70, 110, 190))
+		edge.Parent = stroke
+	end
 	return frame
 end
 

@@ -34,6 +34,26 @@
 	more than ~3 jumps away. All upgrades reach the cap around minute 20-30; from then on the
 	HUD bar shows progress to the rebirth itself.
 
+	AFTER THE FIRST PLAYTEST (ragdolls rolled to the end wall on every run)
+	----------------------------------------------------------------------------
+	A rolling ragdoll is not slowed by friction, so the "total = 2 x flight" assumption above
+	was wrong in practice: every run reached the end of the slope. Physics.SnowDrag (a constant
+	60 studs/s^2 deceleration while touching snow, net 36 after gravity on the 14 degree slope)
+	restores it. Estimate with drag: slide ~= (0.8 * landing speed)^2 / 72, which gives
+	  first jump (rookie boost)   ~160 flight + ~210 slide  = ~370 m   (ratio 2.3)
+	  mid first rebirth           ~600 flight + ~750 slide  = ~1,350 m (ratio 2.2)
+	  all upgrades at cap         ~1,150 flight + ~1,350 slide = ~2,500 m: just short of the
+	                              2,600 m mountain, so clearing it needs a good line, a gimmick
+	                              or a Mega Launch. That is the intended "summit" moment.
+	So income is ~10-15% above the table and the minutes are about that much shorter. If the
+	measured ratio differs, change SnowDrag first (higher = shorter runs), not the prices.
+	Additions on top of the table:
+	  * Clearing a mountain pays Coins.FinishBonus (x1.5) on that run.
+	  * Course gimmicks add roughly 5-15% distance on a run that hits two or three of them.
+	  * Bonus course "Pinewood Dash" (2,000 m, boost rings, +10% coins) unlocks at a 500 m
+	    best, which the model reaches in 3-5 jumps (2-3 minutes). It is shorter, so it is
+	    cleared (and pays the summit bonus) earlier than mountain 1: a deliberate mid goal.
+
 	Upgrade cost = floor(baseCost * growth ^ level). Growth 1.30 for the three launch
 	upgrades and 1.50 for Bounce. Raising growth to 1.33 lengthens the first rebirth by about a
 	third, lowering it to 1.27 shortens it by about a quarter.

@@ -7,8 +7,89 @@ rebirth unlocks a taller mountain plus a permanent coin multiplier.
 Everything (map, UI, lighting) is built from code. There are no models, images or sounds in
 the place file; art and audio are optional and plug into one module later.
 
-> Status: written and statically checked only. **It has never been run in Roblox Studio.**
-> See "Untested features" and "First playtest checklist" before trusting any behaviour.
+> Status: the first version was played once by the owner ("runs and is okay"). Everything
+> in "Playtest pass 1" below was written afterwards and is **statically checked only, not
+> run**. See "Untested features" and "First playtest checklist".
+
+## Playtest pass 1 (what changed after the owner's first session)
+
+None of the changes in this section has been run; they are statically checked only.
+
+**The end-wall bug.** Reported: the ragdoll hits the back wall and the game says the run
+does not count. Cause, found by reading the code (not reproduced, there is no Studio here):
+
+1. A tumbling ragdoll rolls, and rolling is not slowed by friction, so on the 14 degree
+   slope it never stopped. Every run reached the end of the slope. The design had assumed
+   sliding friction would stop it after roughly twice the flight distance.
+2. The server's speed check compared each run with that wrong model. A run that kept
+   gaining speed all the way down collected "strikes", was flagged, and a flagged run was
+   reported as `rejected`: the client showed "JUMP NOT COUNTED" and paid nothing. The
+   verdict was only delivered when the run ended, which for these runs was the bottom of
+   the slope, a moment before the wall. A second clamp (`maxPlausibleDistance`) silently
+   cut any distance the model thought too long and cancelled the finish.
+3. After the result, the ragdoll was still a live body. The old wall was 6 studs thick and
+   120 tall; a fast limb could pass it, fall out of the world, die and respawn, which closed
+   the results screen and dropped the player in the lobby.
+
+Fixes:
+
+- There is no rejection any more. `result.rejected` and "JUMP NOT COUNTED" are gone. The
+  server keeps a credit cap that advances at the fastest honest speed
+  (`Formulas.maxPlausibleSpeed`); a run is paid for `min(actual distance, cap)`. An honest
+  run is always under the cap, so it is paid in full; a teleport is simply paid less.
+- Reaching the bottom of the slope is the best outcome: distance = full slope length,
+  coins x `Coins.FinishBonus` (1.5), "MOUNTAIN CLEARED!" title, confetti, and a line that
+  longer runs are on the next mountain (rebirth).
+- `Physics.SnowDrag` (new, applied by the owning client to parts touching snow) makes runs
+  end on the slope, so the wall is rare before upgrades are near their cap.
+- Side walls are 500 tall, the outrun is boxed in (walls, roof, a 60 stud thick end wall).
+- Out of bounds, death mid-flight and the flight timeout (45 s + length / 120) all pay the
+  distance reached so far. A sled that gets stuck on the ramp restarts once automatically
+  (a Mega Launch charge is refunded); a second failure returns to the lobby with a neutral
+  "Sled reset" toast and nothing lost.
+- A finished run survives a respawn: the results screen stays up, and a ragdoll that leaves
+  the mountain after the result is stood up in the lobby instead of dying.
+
+**Controls.** Lean is stronger (`LeanSteerAccel` 45, `LeanForwardAccel` 16, new
+`LeanBrakeAccel` 14) and now includes leaning back to brake. `UI/Hints` shows chips (key cap
+plus two or three words) for the device in use: on the ramp the course trick and the lean
+keys, in the air steer / speed / brake and Air Boost when it is ready. Full size for the
+first 5 jumps, small until jump 30, then hidden. Touch players get three on-screen hold
+buttons while flying (left, right, speed) at mid-height on the screen edges. The results
+card's button reads "JUMP AGAIN [E]" / "(X)". Settings has a "HOW TO PLAY" page. There is
+no "hold to tuck" on the ramp: the in-run is a rail with a fixed speed, so no hint claims one.
+
+**Courses.** Seven courses, each with a theme, palette, decoration style, lighting and one
+gimmick (positions in `shared/Courses`, strengths in `Config.Gimmicks`):
+
+| Course | Unlock | Theme | Gimmick |
+| --- | --- | --- | --- |
+| Bunny Bump (2,600 m) | start | pine forest | bounce pads |
+| Pinewood Dash (2,000 m, +10% coins) | best of 500 m | sunset woods | boost rings |
+| Frostbite Ridge (3,900 m) | rebirth 1 | ice canyon | slick ice sheets (no snow drag) |
+| Mount Wobble (5,600 m) | rebirth 2 | night aurora | tailwind gates |
+| Avalanche Alley (7,800 m) | rebirth 3 | volcano | lava geysers |
+| Skyshatter Peak (10,500 m) | rebirth 4 | cloud peaks | cloud cushions |
+| The Moonshot (13,800 m) | rebirth 5 | moon | low gravity for the whole run |
+
+A pill above JUMP shows the current course and opens the course selector (appears when a
+second course is unlocked or the full HUD is revealed). Locked courses are teasers with
+their requirement. The selection is saved (`data.course`) and validated by the server.
+Upgrade caps still follow the rebirth tier, not the selected course. Gimmicks are applied
+by the owning client and reported with `UseGimmick`; the server accepts each one once per
+run, only near its position, and widens the credit cap by that gimmick's speed.
+
+**Visuals.** `WorldBuilder` now builds themed slopes with rounded snow drifts, a ramp with
+rails, neon rail tops, striped kicker, start gate, lip beacons and cross-braced pillars,
+a finish arch with a checkered line, flags every 100 m and arches every 500 m, clustered
+scenery (pines with snow caps, ice spikes, crystals, charred stumps, cloud puffs, moon
+rocks) outside the banks, a fence, and a lobby with plaza, cabins, stands, lamps and a
+course board. Lighting has Atmosphere, bloom, colour correction and sun rays; `Ambience`
+blends them per course on each client and adds falling snow / embers / stardust. UI: glossy
+panel borders, button hover and text edge, larger numbers, the course pill. Coins already
+flew to the counter. **Part count: about 3,300** (estimate; the exact number is printed at
+start-up), up from about 1,450. See the header of `WorldBuilder.luau` for the split and
+which constants lower it.
 
 ## Open it
 
@@ -52,6 +133,7 @@ src/shared/                 -> ReplicatedStorage.Shared
   Assets.luau               named image / sound ids (all 0 = fallback visuals)
   Formulas.luau             shared maths: costs, launch speed, plausibility limits, rewards
   RampPath.luau             mountain geometry as pure maths (builder, client rail, server checks)
+  Courses.luau              gimmick positions per course as pure maths (builder, client, server)
   Net.luau                  list of every remote + accessors
   Types.luau, Format.luau   data shapes, number formatting
 src/server/                 -> ServerScriptService.Server
@@ -61,7 +143,7 @@ src/server/                 -> ServerScriptService.Server
   DataService.luau          profiles: UpdateAsync, retries, session lock, autosave, BindToClose
   PlayerState.luau          wallet, coin multiplier, leaderstats, public snapshot, UI reveal
   WorldBuilder.luau         procedural map, collision groups, lighting
-  JumpService.luau          jump cycle, distance measurement, anti-cheat checks
+  JumpService.luau          jump cycle, distance measurement, credit cap (never rejects)
   Ragdoll.luau, Sled.luau   R15 ragdoll on/off, sled model + rail constraints
   EconomyService.luau       upgrades, sleds, rebirth, settings
   RewardsService.luau       daily streak, daily objectives, weekly chest, codes, playtime
@@ -75,13 +157,17 @@ src/server/                 -> ServerScriptService.Server
   AdminService.luau, Analytics.luau, RateLimiter.luau, Session.luau
 src/client/                 -> StarterPlayer.StarterPlayerScripts.Client
   Main.client.luau          builds UI, wires remotes, fallback message if start-up fails
-  JumpController.luau       in-run rail, lean, chase camera, shake, speed lines, goal flags
+  JumpController.luau       in-run rail, lean, snow drag, gimmicks, low gravity, chase
+                            camera, shake, speed lines, goal flags
+  Ambience.luau             per-course sky / light / weather on this client
   State.luau, Api.luau, Store.luau, Prices.luau, SoundController.luau, ChatTags.luau
   UI/Theme.luau, UI/Kit.luau          shared theme and builders
   UI/Hud.luau, UI/ResultsPopup.luau   HUD, JUMP button, results
   UI/Panels.luau + ShopPanel, RebirthPanel, RewardsPanel, GoalsPanel (daily objectives,
   weekly chest, milestones), IndexPanel (collection silhouettes, sled paint / trail),
   MiscPanels (codes, settings, leaders), AdminPanel
+  UI/CoursesPanel.luau      course selector
+  UI/Hints.luau             control hint chips, touch lean buttons, How to play page
 ```
 
 **Reusable core vs game content.** A later game can copy these unchanged or nearly so:
@@ -105,14 +191,14 @@ server / shared side and `Signal`, `State`, `Api`, `Store`, `Prices`, `SoundCont
   predictable and gives the server a precise number to check against.
 - **The server never accepts a distance or coin value.** It ragdolls the character, samples
   the replicated position 10 times a second and measures horizontal distance from the lip to
-  the resting point (or timeout / finish wall). It rejects jumps that launch too early, too
-  fast or away from the lip, or that break an energy bound
-  (`speed^2 <= launch^2 + 2 g * height lost`, with margins), and clamps the final distance
-  to `Formulas.maxPlausibleDistance`.
+  the resting point (or timeout / bottom of the slope). It never rejects a run. Instead a
+  credit cap grows each sample by the fastest honest speed
+  (`speed^2 <= launch^2 + 2 g * height lost`, with margins, plus Air Boost and gimmick
+  allowances) and the run is paid for `min(distance, cap)`.
 - **Gravity is 100** (not 196.2) for longer, floatier flights.
 - **Mega Launch** charges are used automatically on the next jump.
-- **Part budget:** about 1,450 anchored primitives for the whole map (printed at start-up),
-  shadows off, no textures, three small particle emitters per active jumper.
+- **Part budget:** about 3,300 anchored primitives for the whole map (estimate; the exact
+  number is printed at start-up), shadows off, no textures, decoration without collision.
 
 ## Tuning guide
 
@@ -129,12 +215,19 @@ All in `src/shared/Config.luau`. The comment at the top holds the tuning table.
 | More / less tumbling after landing | `Physics.SlopeFriction`, `RagdollFriction`, `BaseElasticity`, `ElasticityPerLevel` |
 | First-jump wow factor | `Onboarding.RookiePower` |
 | Mountain size / caps | `Config.Mountains` |
-| Anti-cheat strictness | `Formulas.maxPlausibleDistance`, `Formulas.maxPlausibleSpeed` |
+| Anti-cheat strictness (how fast the credit cap grows) | `Formulas.maxPlausibleSpeed` |
+| How far a run slides after landing | `Physics.SnowDrag` (60; must stay above 24; higher = shorter) |
+| Lean strength | `Physics.LeanSteerAccel`, `LeanForwardAccel`, `LeanBrakeAccel` |
+| Gimmick strength and spacing | `Config.Gimmicks` |
+| Courses, themes, unlocks | `Config.Mountains` |
+| Summit bonus | `Coins.FinishBonus` |
+| How long hints stay | `Config.Hints` |
 | Live, without publishing | admin panel > tunables (`CoinMultiplier`, `DailyRewardScale`, ...) |
 
-The economy table assumes total distance is about 2x the ballistic flight distance. That
-ratio is a guess until someone measures it in Studio; if the real ratio is `r`, multiply
-`Coins.PerStud` by `2 / r` to keep the pacing.
+The economy table assumes total distance is about 2x the ballistic flight distance. The
+first playtest showed runs never stopped at all; `SnowDrag` was added to bring the ratio
+back to an estimated 2.2-2.3. Measure it: if runs are too long or short, change `SnowDrag`
+first; only if the ratio `r` still differs, multiply `Coins.PerStud` by `2 / r`.
 
 ## First minute (as implemented)
 
@@ -218,12 +311,13 @@ mountain, your title above your head, your sled, its paint and its trail.
    `JumpController.startRail`; if it clips the ramp, raise `Physics.SledClearance`.
 2. **Rider pose.** `Sled.RIDER_OFFSET` (prone, head first). Adjust height / rotation.
 3. **Launch.** Character should leave the lip at 20 degrees with the sled falling away. If
-   the server log says "rejected an implausible jump" on honest jumps, loosen the checks in
-   `JumpService.launchNow` / `Formulas.maxPlausibleSpeed`.
+   an honest run is ever paid less than the distance shown on screen, the credit cap is too
+   tight: raise the margins in `Formulas.maxPlausibleSpeed`.
 4. **Ragdoll stability.** Limbs flailing or exploding: lower joint cone angles in
    `Ragdoll.LIMITS`, raise `MaxFrictionTorque`. Limbs sinking into snow: collider size.
-5. **Coming to rest.** The ragdoll must stop on the 14 degree slope. If it slides forever,
-   raise `SlopeFriction` / `RagdollFriction`; if it stops dead, lower them. Check
+5. **Coming to rest.** The ragdoll must stop on the 14 degree slope. This is the number one
+   thing to check after playtest pass 1: `Physics.SnowDrag`. Runs still reach the wall
+   early: raise it (try 80). Runs stop dead after landing: lower it (try 45). Check
    `RestSpeed` / `RestTime` and that results appear within 15-40 s.
 6. **Flight / tumble ratio** (see tuning guide) and whether the first jump feels great.
 7. **Stand-up after results** (`JumpService.standUp`): character should stand in the lobby
@@ -272,12 +366,14 @@ mountain, your title above your head, your sled, its paint and its trail.
 - All upgrades at the tier cap but far from the rebirth cost (rows say "MAX", the Rebirth
   button shows progress).
 - After a rebirth: coins and upgrades are zero on a new, taller mountain.
-- Reached the finish wall: nothing further to gain on this tier.
+- Mountain cleared: the results card points at rebirth, but a player far from the rebirth
+  cost has nothing longer to do on this course except the bonus course.
+- Course pill above JUMP: is it understood as a button?
 - Results auto-return to the lobby after 25 s of doing nothing.
-- "Jump not counted" (server rejected the jump): the player is not told why.
+- A sled that got stuck restarts by itself; a second failure shows "Sled reset".
 - Data failed to load: the player is kicked with a message.
 
-### Untested features (all of them: nothing here has been run)
+### Untested features (the author has run none of this)
 
 Static checks passed, but none of this has executed in Roblox:
 
@@ -299,6 +395,10 @@ Static checks passed, but none of this has executed in Roblox:
 - TextChatService VIP tag and system messages.
 - AnalyticsService events.
 - Economy pacing (from an offline model with an assumed tumble ratio).
+- Everything in "Playtest pass 1": snow drag value, credit cap, summit bonus, results
+  surviving a respawn, stuck-sled restart, course selector, all seven gimmicks (trigger
+  volumes, strengths, server acceptance), low gravity, per-course lighting and particles,
+  hint chips, touch lean buttons, How to play page, new scenery placement and part count.
 
 ## Tooling used for the static checks
 

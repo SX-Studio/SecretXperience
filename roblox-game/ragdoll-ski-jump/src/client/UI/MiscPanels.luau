@@ -1,6 +1,6 @@
 --!strict
--- MiscPanels: the three small panels (Codes, Settings, Leaders). Codes and Invite are
--- reached from the Settings panel so the HUD keeps only four buttons per side.
+-- MiscPanels: the three small panels (Codes, Settings, Leaders). How to play, Codes and
+-- Invite are reached from the Settings panel so the HUD keeps only four buttons per side.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
@@ -120,20 +120,30 @@ local function buildSettings(handlers: Handlers)
 	end
 	Kit.button({
 		Position = UDim2.fromScale(0.04, 0.75),
-		Size = UDim2.fromScale(0.44, 0.22),
+		Size = UDim2.fromScale(0.29, 0.22),
+		BackgroundColor3 = C.Purple,
+		Text = "HOW TO PLAY",
+		_maxText = 20,
+		_onClick = function()
+			handlers.onOpen("HowToPlay")
+		end,
+	}, body)
+	Kit.button({
+		Position = UDim2.fromScale(0.355, 0.75),
+		Size = UDim2.fromScale(0.29, 0.22),
 		BackgroundColor3 = C.Blue,
 		Text = "ENTER CODE",
-		_maxText = 22,
+		_maxText = 20,
 		_onClick = function()
 			handlers.onOpen("Codes")
 		end,
 	}, body)
 	Kit.button({
-		Position = UDim2.fromScale(0.52, 0.75),
-		Size = UDim2.fromScale(0.44, 0.22),
+		Position = UDim2.fromScale(0.67, 0.75),
+		Size = UDim2.fromScale(0.29, 0.22),
 		BackgroundColor3 = C.Primary,
-		Text = "INVITE FRIENDS",
-		_maxText = 22,
+		Text = "INVITE",
+		_maxText = 20,
 		_onClick = function()
 			Panels.close()
 			handlers.onInvite()

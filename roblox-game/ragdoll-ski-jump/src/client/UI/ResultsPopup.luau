@@ -10,6 +10,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 
 local Config = require(ReplicatedStorage.Shared.Config)
 local Format = require(ReplicatedStorage.Shared.Format)
@@ -37,6 +38,7 @@ local goalLabel: TextLabel
 local giftRow: Frame
 local giftLabel: TextLabel
 local shopButton: TextButton
+local jumpAgainButton: TextButton
 local lobbyButton: TextButton
 local showToken = 0
 
@@ -99,7 +101,7 @@ function ResultsPopup.build(screen: ScreenGui, handlers: Handlers)
 		_maxText = 20,
 	}, giftRow)
 
-	Kit.button({
+	jumpAgainButton = Kit.button({
 		Name = "JumpAgain",
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.965),
@@ -156,22 +158,31 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 
 	goalRow.Visible = false
 	giftRow.Visible = false
-	if result.rejected then
-		title.Text = "JUMP NOT COUNTED"
-		title.TextColor3 = C.Danger
+	-- Device-specific reminder of the one key that matters here.
+	local input = UserInputService:GetLastInputType()
+	jumpAgainButton.Text = if input.Name:find("Gamepad")
+		then "JUMP AGAIN  (X)"
+		elseif input == Enum.UserInputType.Keyboard or input.Name:find("Mouse") then "JUMP AGAIN  [E]"
+		else "JUMP AGAIN"
+	-- Reaching the end of the slope is the best possible outcome, so it gets the top billing.
+	if result.finished then
+		title.Text = if result.newBest then "MOUNTAIN CLEARED! NEW BEST!" else "MOUNTAIN CLEARED!"
+		title.TextColor3 = C.Primary
 	elseif result.newBest then
 		title.Text = "NEW BEST!"
 		title.TextColor3 = C.Accent
-	elseif result.finished then
-		title.Text = "FINISH LINE!"
-		title.TextColor3 = C.Primary
 	else
 		title.Text = "LANDED!"
 		title.TextColor3 = C.Text
 	end
 	distanceLabel.Text = Format.distance(0)
-	coinsLabel.Text =
-		string.format("+%s coins   (%s)", Format.short(result.coins), Format.multiplier(result.multiplier))
+	coinsLabel.Text = if result.finished and result.finishBonus > 0
+		then string.format(
+			"+%s coins   (summit bonus +%s)",
+			Format.short(result.coins),
+			Format.short(result.finishBonus)
+		)
+		else string.format("+%s coins   (%s)", Format.short(result.coins), Format.multiplier(result.multiplier))
 	if data then
 		shopButton.Visible = data.ui.shop
 		lobbyButton.Visible = data.ui.extras
@@ -197,7 +208,7 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 	end)
 
 	Hud.coinBurst(result.coins)
-	if result.newBest then
+	if result.newBest or result.finished then
 		Hud.celebrate()
 		Theme.bump(title)
 	else
@@ -211,7 +222,15 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 		end
 		local text = "Next goal: " .. Format.distance(result.nextGoal)
 		local latest = State.data
-		if latest and latest.ui.shop then
+		if result.finished then
+			-- The slope is used up: point at where longer runs happen.
+			local mountain = Config.Mountains[result.tier]
+			local final = mountain ~= nil and mountain.unlock.rebirths == Config.TierCount - 1
+			text = if final
+				then "You cleared the final mountain. Legend!"
+				elseif latest and latest.ui.rebirth then "Longer runs: REBIRTH to the next mountain!"
+				else "End of the mountain! Longer ones unlock with REBIRTH"
+		elseif latest and latest.ui.shop then
 			local id, cost = Formulas.cheapestUpgrade(latest.upgrades, latest.tier)
 			if id and latest.coins >= cost then
 				text ..= "   -   " .. Config.Upgrades[id].name .. " ready!"
@@ -233,6 +252,9 @@ function ResultsPopup.show(result: Types.JumpResultPayload)
 			),
 			coins = Config.Onboarding.GiftCoins,
 		})
+	end
+	if result.courseUnlocked then
+		table.insert(bonuses, { text = "NEW COURSE: " .. result.courseUnlocked .. "! Pick it above JUMP", coins = 0 })
 	end
 	if result.airBoostUnlocked then
 		table.insert(bonuses, { text = "NEW: AIR BOOST! Tap BOOST while flying", coins = 0 })

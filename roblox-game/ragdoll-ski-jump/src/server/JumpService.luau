@@ -317,7 +317,6 @@ local function launchNow(player: Player, st: JumpState)
 		return
 	end
 	local root = st.root
-	local lip = RampPath.lip(st.tier)
 
 	-- Free the sled: it tumbles away on its own and is cleaned up shortly after.
 	local sled = st.sled

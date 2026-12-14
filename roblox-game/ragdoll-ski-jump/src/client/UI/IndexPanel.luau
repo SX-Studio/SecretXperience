@@ -152,9 +152,12 @@ function IndexPanel.build()
 	local mountains = section("MOUNTAINS")
 	for index, mountain in Config.Mountains do
 		addTile(mountains, index, function(data)
-			local unlocked = data.tier >= index
-			local sub = if unlocked then Format.distance(mountain.slopeLength) else "Rebirth " .. tostring(index - 1)
-			return unlocked, mountain.accent, mountain.name, sub, data.tier == index
+			local unlocked = Formulas.courseUnlocked(index, data.best, data.rebirths)
+			local need = if mountain.unlock.rebirths
+				then "Rebirth " .. tostring(mountain.unlock.rebirths)
+				else "Reach " .. Format.distance(mountain.unlock.best or 0)
+			local sub = if unlocked then Format.distance(mountain.slopeLength) else need
+			return unlocked, mountain.accent, mountain.name, sub, data.course == index
 		end, nil)
 	end
 

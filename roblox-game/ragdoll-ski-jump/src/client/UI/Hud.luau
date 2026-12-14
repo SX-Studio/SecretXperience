@@ -7,7 +7,8 @@
 	                 event banner, live distance
 	  left middle    Shop, Rebirth, Rewards, Goals
 	  right middle   Index, Leaders, Settings (also holds Codes and Invite), Admin
-	  bottom centre  the one big JUMP button; mid-air it is replaced by BOOST once unlocked
+	  bottom centre  the one big JUMP button with the course pill above it (opens the course
+	                 selector); mid-air JUMP is replaced by BOOST once unlocked
 
 	Progressive reveal: which of these exist on screen is decided by state.ui, which the
 	server derives from the saved onboarding stage. A brand new player sees ONLY the coin
@@ -71,6 +72,7 @@ local progressBar: Frame
 local progressFill: Frame
 local progressLabel: TextLabel
 local boostButton: TextButton
+local courseButton: TextButton
 local objectiveReported = false
 
 local shownCoins = 0
@@ -98,7 +100,7 @@ local function pill(order: number, assetName: string, glyph: string, color: Colo
 		Size = UDim2.fromScale(0.66, 0.76),
 		Font = Theme.Fonts.Title,
 		Text = "0",
-		_maxText = 26,
+		_maxText = 30,
 	}, frame)
 	return frame, label
 end
@@ -228,7 +230,7 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 		Size = UDim2.fromScale(0.4, 0.11),
 		Font = Theme.Fonts.Title,
 		Visible = false,
-		_maxText = 54,
+		_maxText = 64,
 	}, screen)
 	Kit.new("UIStroke", { Thickness = 3, Color = Color3.fromRGB(20, 40, 90) }, nil, liveLabel)
 
@@ -302,6 +304,25 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 		end,
 	}, screen)
 
+	-- Course pill: which course JUMP will use; opens the course selector ----------------------
+	courseButton = Kit.button({
+		Name = "Course",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.75),
+		Size = UDim2.fromScale(0.3, 0.06),
+		BackgroundColor3 = C.Panel,
+		Visible = false,
+		_corner = Theme.Radius.Pill,
+		_stroke = C.PanelStroke,
+		_strokeWidth = 2,
+		_max = Vector2.new(360, 38),
+		_min = Vector2.new(0, 24),
+		_maxText = 20,
+		_onClick = function()
+			handlers.onOpen("Courses")
+		end,
+	}, screen)
+
 	-- JUMP -----------------------------------------------------------------------------------
 	jumpButton = Kit.button({
 		Name = "Jump",
@@ -347,7 +368,7 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	-- Bouncing arrow above JUMP for a player's very first jump (no words needed).
 	jumpArrow = Kit.label({
 		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.74),
+		Position = UDim2.fromScale(0.5, 0.66),
 		Size = UDim2.fromScale(0.1, 0.12),
 		Font = Theme.Fonts.Title,
 		TextColor3 = C.Accent,
@@ -359,7 +380,7 @@ function Hud.init(gui: ScreenGui, overlayGui: ScreenGui, callbacks: Handlers)
 	Theme.tween(
 		jumpArrow,
 		TweenInfo.new(0.45, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut, -1, true),
-		{ Position = UDim2.fromScale(0.5, 0.77) }
+		{ Position = UDim2.fromScale(0.5, 0.69) }
 	)
 	-- Arrow pointing at the shop button the first time an upgrade is affordable.
 	shopArrow = Kit.label({
@@ -522,6 +543,20 @@ function Hud.refresh()
 	boostButton.Visible = phase == "Flight" and State.boostReady
 
 	jumpButton.Visible = inLobby
+	-- The course pill appears once there is a choice to make (or the full HUD is unlocked).
+	local hasChoice = false
+	for index in Config.Mountains do
+		if index ~= 1 and Formulas.courseUnlocked(index, data.best, data.rebirths) then
+			hasChoice = true
+			break
+		end
+	end
+	local mountain = Config.Mountains[data.course]
+	courseButton.Visible = inLobby and (hasChoice or ui.extras) and mountain ~= nil
+	if mountain then
+		courseButton.Text = mountain.name .. "  -  change course"
+		courseButton.BackgroundColor3 = mountain.accent:Lerp(C.Panel, 0.45)
+	end
 	if inLobby and not jumpWasVisible then
 		Theme.pulse(jumpButton, 0.05) -- a press animation cancels the pulse; restart it
 	end

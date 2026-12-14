@@ -1,8 +1,9 @@
 # Ragdoll Ski Jump: development report
 
-Status: **code complete, statically checked, never run.** No part of this game has been
-executed in Roblox Studio or on a device. Everything below that describes behaviour
-describes what the code is written to do, not what has been observed.
+Status: **code complete and statically checked. The author has never run it.** The owner
+played the first version once ("runs and is okay") and reported the issues handled in
+section 2b; nothing written after that session has been run. Everything below that
+describes behaviour describes what the code is written to do, not what has been observed.
 
 Installation and the Studio settings checklist are in `README.md`. A ready-made brief for
 an AI agent with Studio access is in `STUDIO_AGENT_PROMPT.md`.
@@ -47,6 +48,16 @@ at 50% of its cost, everything else after onboarding (3 jumps including one with
 upgrade, or 8 jumps), store tabs only after onboarding and five minutes (or a later
 session), and only between rounds.
 
+## 2b. Playtest pass 1
+
+The owner played the first version once: it ran and was "okay". Four requests followed
+(end-wall bug, control guidance, visual upgrade, more courses). What was done, and the
+root cause of the bug, is in the README section "Playtest pass 1". In short: ragdolls roll
+and never stopped, so every run reached the bottom; the server's speed model flagged those
+runs and reported them as rejected. Rejection no longer exists, the bottom of the slope
+pays a summit bonus, and a snow drag makes runs end on the slope. The cause was found by
+reading the code; it has not been reproduced or the fix verified in Studio.
+
 ## 3. Progression curve
 
 All numbers come from an offline Python model, not from play. The model assumes the tumble
@@ -85,7 +96,14 @@ minute 20-30; after that the HUD bar tracks the rebirth cost.
 | 4 to 5 | 50,000,000 | x97.6 | 191 | 105 | 10,500 |
 | 5 to 6 | 250,000,000 | x244 | 242-256 | 147-155 | 13,800 |
 
-Rebirths 7 to 10 only raise the multiplier; there is no seventh mountain.
+Rebirths 7 to 10 only raise the multiplier; there is no seventh rebirth mountain.
+
+After playtest pass 1: with `SnowDrag` the estimated tumble ratio is 2.2-2.3 instead of the
+model's 2.0, so income is roughly 10-15% above the tables and times correspondingly shorter
+(first rebirth estimate 24-34 minutes instead of 27-38). Clearing a mountain pays x1.5 on
+that run. The bonus course Pinewood Dash (2,000 m, +10% coins, boost rings) unlocks at a
+best of 500 m, which the model reaches in 3-5 jumps. Course gimmicks add an estimated
+5-15% distance when hit. These are estimates on top of the old model, not a new simulation.
 
 Other timed content: sleds at 750 / 12,000 / 250,000 / 6,000,000 / 150,000,000 coins
 (+5% to +50% coins); jump milestones at 5 / 15 / 30 / 60 / 100 / 200 / 400 / 800 jumps;
@@ -142,7 +160,9 @@ jumps without buying anything shows step 12 only after steps 09-11 happen.
 
 ## 6. Testing
 
-Performed (static only, final run on all 48 `.luau` files, about 9,400 lines):
+Performed (static only, final run after playtest pass 1 on all 52 `.luau` files, about
+11,300 lines; one unused-variable finding from `luau-lsp` and two `selene` findings were
+fixed during the pass):
 
 | Check | Result |
 | --- | --- |
@@ -155,7 +175,7 @@ Performed (static only, final run on all 48 `.luau` files, about 9,400 lines):
 | API existence check of uncertain members against the current API dump | done for about 20 members |
 | Offline economy simulation | results in section 3 |
 
-Not performed: opening the place in Studio, any play session, any device or emulator test,
+Not performed by the author: opening the place in Studio, any play session, any device or emulator test,
 any multiplayer test, any DataStore or MessagingService call, any purchase, any analytics
 delivery, any performance measurement, any playtest with a human.
 
@@ -163,7 +183,16 @@ delivery, any performance measurement, any playtest with a human.
 
 - The whole physics feel (rail, launch hand-over, ragdoll, rest detection, tumble length)
   is untuned. The economy assumes a tumble ratio nobody has measured.
-- The anti-cheat thresholds may reject honest jumps or miss dishonest ones.
+- The credit cap may pay an honest run slightly short, or a dishonest one too much.
+- `SnowDrag` (60) is a calculated guess. Too low and runs still reach the wall early; too
+  high and the tumble is cut short.
+- Snow drag, gimmick pushes and low gravity are applied by the owning client. A modified
+  client can skip the drag; the server's credit cap still bounds what it can earn.
+- About 3,300 parts (was 1,450). Not measured on a low-end phone.
+- Falling snow uses the default particle texture (no asset ids), so it reads as sparkles.
+- Panels have no drop shadow (a child cannot render behind its parent); borders are glossy
+  instead.
+- No "hold to tuck" on the ramp: the in-run is a fixed-speed rail.
 - The server measures distance from client-owned physics; a determined exploiter can still
   gain within the plausibility bounds.
 - UI was laid out by reasoning about scale values, never seen on a screen.
@@ -177,7 +206,8 @@ delivery, any performance measurement, any playtest with a human.
 
 ## 8. Recommended next experiments
 
-1. Measure the real tumble ratio and time-to-first-landing, then rescale `Coins.PerStud`.
+1. Measure the real tumble ratio and time-to-first-landing with `SnowDrag` 45 / 60 / 80,
+   then rescale `Coins.PerStud` if needed.
 2. Rookie boost on versus off: effect on 05 to 08 funnel conversion.
 3. Gift size (ramp +2 and 60 coins) versus none: effect on step 10 within five minutes.
 4. Air Boost unlock at 40 versus 70 jumps: effect on 20-minute retention.
@@ -231,6 +261,6 @@ held down because there is no evidence, not because the design is believed to be
 
 By the directive's own bands, 54 is "reconsider". The honest reading is narrower: this is
 an unverified build. The score is dominated by three things that static work cannot fix:
-the game has never run, the physics feel is unknown, and there is no art or audio. A first
+the current build has not been run, the physics feel is unknown, and there is no art or audio. A first
 Studio session that gets the jump loop feeling good, plus a basic sound and icon pass,
 would be the cheapest way to move the largest categories.

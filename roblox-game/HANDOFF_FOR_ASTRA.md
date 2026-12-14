@@ -85,3 +85,26 @@ Suggested order from the research report: Melt a Frozen City, Don't Look Away, t
 - Masty, Retention Maxxing: https://youtu.be/t5Q3XT1xYAc
 - Roblox discovery docs: https://create.roblox.com/docs/production/promotion/discovery
 - Roblox Studio MCP docs: https://create.roblox.com/docs/studio/mcp
+
+## Update 2026-12-14: playtest pass 1
+
+The owner played the first build in Studio and reported four things: it needs to look better, the controls are unclear, hitting the end wall showed "run not counted" and forced a restart, and they wanted more courses. All four were addressed in code. **None of this pass has been run in Studio yet.**
+
+- **End-wall bug.** Cause found by reading the code, not by reproducing it: ragdolls roll instead of slide, so every run reached the bottom; the server's speed check then flagged the run and paid nothing. Rejection is removed. The server now pays `min(distance, honest cap)`, and reaching the bottom pays the full slope with a x1.5 bonus. A new `Physics.SnowDrag` (60) is meant to stop early runs on the slope.
+- **Controls.** Device-specific hint chips, touch hold-buttons in flight, a "How to play" page in Settings.
+- **Courses.** Seven themed mountains, each with one gimmick, in `src/shared/Courses.luau`. Second course unlocks at a 500 m best; the rest unlock by rebirth.
+- **Visuals.** Themed slopes, scenery, lobby, per-course lighting. About 3,300 parts (estimate), up from about 1,450.
+- **Icons.** Five shared icons are uploaded, approved by Roblox moderation, and wired in. IDs are in `shared-ui-kit/ASSET_IDS.md`.
+
+Static checks on 52 files (compile, strict type analysis, lint, format, build) all pass.
+
+### Test first in Studio
+
+1. Do early runs stop on the slope? If they still reach the wall, raise `Physics.SnowDrag` (try 80); if they stop dead, lower it (try 45).
+2. Does the paid distance match the distance shown in flight?
+3. Clearing a mountain: bonus and card appear, the body stays inside the end wall, the card survives a respawn.
+4. Each course's gimmick, and whether the night, volcano and moon themes are too dark.
+5. New UI on a small phone: course pill, hint chips, touch buttons, course grid.
+6. Frame rate on a phone profile. `DECOR_CLUSTERS` in `WorldBuilder.luau` is the quick lever.
+
+The economy numbers are estimates on the old model, not a new simulation. Full detail is in `ragdoll-ski-jump/README.md` under "Playtest pass 1".

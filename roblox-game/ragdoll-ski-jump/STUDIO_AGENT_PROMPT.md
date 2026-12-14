@@ -8,7 +8,8 @@ and stop playtests, read the Output console) and can read / edit this folder on 
 
 You are finishing the first playtest of **Ragdoll Ski Jump**, a Roblox game whose code lives
 in this folder (`src/`, `default.project.json`, `README.md`). The code was written and
-statically checked but has **never been run**. Your job is to make one full loop work in
+statically checked. Its first version was played once by the owner; the current version
+(after "Playtest pass 1" in the README) has **not been run**. Your job is to make one full loop work in
 Studio and report honestly what you changed and what is still broken.
 
 ## Hard rules
@@ -77,7 +78,9 @@ flight distance to first contact, final distance, time from JUMP to results. Com
 1. **Full jump cycle:** JUMP -> seated on sled -> in-run -> launch -> ragdoll flight ->
    comes to rest -> results popup with a plausible distance and coins -> JUMP AGAIN starts
    the next cycle, and LOBBY / auto-return stands the character up in the lobby.
-   No "rejected an implausible jump" warning on honest jumps.
+   The run must stop ON the slope in early jumps (if it reaches the end wall, raise
+   `Config.Physics.SnowDrag`; if it stops dead, lower it) and the distance paid must match
+   the distance shown while flying. No run may ever be refused.
 2. **First minute:** on a fresh profile only the coin counter and JUMP are visible; results
    show NEW BEST, then the goal row, then the gift row; the shop button appears with its
    arrow. No pop-up opens by itself.
@@ -96,9 +99,24 @@ flight distance to first contact, final distance, time from JUMP to results. Com
 7. **Later-game systems** (use the probe to set `stats.jumps` / coins instead of grinding):
    daily objectives progress and can be claimed once; the weekly chest fills; a jump
    milestone shows its bonus row; at 70 jumps the BOOST button appears mid-air, works once
-   per flight and does not cause a rejected jump; the Index panel scrolls and a tapped
+   per flight and the run is still paid in full; the Index panel scrolls and a tapped
    paint / trail shows on the next sled; a second test player sees the first player's
    name flag on the slope and the title above the head.
+
+8. **Playtest pass 1 items:**
+   - Mountain cleared: with the probe give max upgrades and a Mega Launch, reach the bottom
+     of the slope; expect "MOUNTAIN CLEARED!", full slope distance, the x1.5 bonus, and the
+     body caught by the end wall. Reset Character while the results card is up: the card
+     must stay and JUMP AGAIN must work.
+   - Courses: reach a best of 500 m, expect the "NEW COURSE" row and the course pill above
+     JUMP; select Pinewood Dash, jump, fly through a ring and feel the push. With the probe
+     set `rebirths` 1 to 5 and try each course: ice sheets (no drag), wind gates, geysers,
+     cloud cushions, low gravity. Each course should change sky and light when selected.
+   - Hints: fresh profile, keyboard then gamepad then touch emulation: chips show the right
+     keys; on touch the three lean buttons appear only while flying and steer correctly
+     (left button moves the rider to screen-left).
+   - Settings > HOW TO PLAY opens.
+   - Report the "[WorldBuilder] built N parts" number and the frame rate on a phone profile.
 
 Also run the device emulator once on a small phone and report anything that overlaps or is
 too small to tap.
